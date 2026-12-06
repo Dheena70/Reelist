@@ -162,6 +162,10 @@ export default function MovieModal({
 }) {
   const [activeId, setActiveId] = useState(movieId);
   const [details, setDetails] = useState(null);
+  const isTv =
+    details?.media_type === 'tv' ||
+    (details?.media_type !== 'movie' &&
+      (Boolean(details?.number_of_seasons) || (Boolean(details?.first_air_date) && !details?.release_date)));
   const [collectionInfo, setCollectionInfo] = useState(null);
   const [error, setError] = useState(null);
   const [imgError, setImgError] = useState(false);
@@ -704,8 +708,6 @@ export default function MovieModal({
     }
     return unique;
   }, [details, activeId]);
-
-  const isTv = details?.media_type === 'tv' || (details?.media_type !== 'movie' && (Boolean(details?.number_of_seasons) || (Boolean(details?.first_air_date) && !details?.release_date)));
 
   const releaseYear =
     (details?.release_date && details.release_date.length >= 4)

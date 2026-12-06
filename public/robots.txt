@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /api/
 
-Sitemap: https://reelist.vercel.app/sitemap.xml
+Sitemap: https://reelist-ufzq.vercel.app/sitemap.xml

@@ -82,6 +82,13 @@ export async function submitContactMessage({ name, email, topic, message }) {
       .insert(payload);
 
     if (error) {
+      if (error.message?.includes('Contact inquiry rate limit reached')) {
+        return {
+          success: false,
+          data: null,
+          error: 'Too many messages sent from this email recently. Please try again later.',
+        };
+      }
       return {
         success: false,
         data: null,

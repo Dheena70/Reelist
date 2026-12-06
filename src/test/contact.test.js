@@ -150,6 +150,17 @@ describe('Contact Inquiries Data Layer', () => {
       });
       expect(r2.success).toBe(false);
       expect(r2.error).toContain('Could not send your message');
+
+      const insertRateErr = vi.fn().mockResolvedValue({ error: { message: 'Contact inquiry rate limit reached' } });
+      mockFrom.mockReturnValue({ insert: insertRateErr });
+      const r3 = await submitContactMessage({
+        name: 'User',
+        email: 'user@example.com',
+        topic: 'Other',
+        message: 'Testing rate limit error mapping.',
+      });
+      expect(r3.success).toBe(false);
+      expect(r3.error).toContain('Too many messages sent');
     });
   });
 });

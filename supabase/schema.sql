@@ -381,6 +381,25 @@ create table if not exists public.contact_messages (
 
 alter table public.contact_messages enable row level security;
 
+alter table public.contact_messages drop constraint if exists contact_messages_email_format;
+alter table public.contact_messages add constraint contact_messages_email_format
+  check (email ~* '^[^\s@]+@[^\s@]+\.[^\s@]+$');
+
+create or replace function public.enforce_contact_limits() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if (select count(*) from public.contact_messages
+      where lower(email) = lower(new.email)
+        and created_at > now() - interval '1 hour') >= 3 then
+    raise exception 'Contact inquiry rate limit reached';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists contact_messages_limit on public.contact_messages;
+create trigger contact_messages_limit before insert on public.contact_messages
+  for each row execute function public.enforce_contact_limits();
+
 drop policy if exists "anyone can submit contact messages" on public.contact_messages;
 create policy "anyone can submit contact messages" on public.contact_messages
   for insert to anon, authenticated

@@ -365,3 +365,27 @@ create trigger list_items_limit before insert on public.list_items for each row 
 
 drop trigger if exists reviews_limit on public.reviews;
 create trigger reviews_limit before insert on public.reviews for each row execute function public.enforce_user_limits();
+
+-- ============================================================================
+-- Contact & Support Inquiries (Insert-only for anon & authenticated)
+-- ============================================================================
+create table if not exists public.contact_messages (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete set null,
+  name text not null check (char_length(name) between 1 and 100),
+  email text not null check (char_length(email) between 3 and 254),
+  topic text not null check (topic in ('Feedback', 'Movie Request', 'Showtimes', 'Partnership', 'Other')),
+  message text not null check (char_length(message) between 10 and 5000),
+  created_at timestamptz not null default now()
+);
+
+alter table public.contact_messages enable row level security;
+
+drop policy if exists "anyone can submit contact messages" on public.contact_messages;
+create policy "anyone can submit contact messages" on public.contact_messages
+  for insert to anon, authenticated
+  with check (user_id is null or (select auth.uid()) = user_id);
+
+-- Insert-only grant: clients cannot read, update, or delete contact inquiries
+grant insert on public.contact_messages to anon, authenticated;
+

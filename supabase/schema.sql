@@ -329,6 +329,10 @@ alter table public.profiles add constraint profiles_bio_len check (char_length(b
 alter table public.profiles drop constraint if exists profiles_avatar_len;
 alter table public.profiles add constraint profiles_avatar_len check (char_length(avatar_url) <= 500);
 
+alter table public.profiles drop constraint if exists profiles_avatar_https;
+alter table public.profiles add constraint profiles_avatar_https
+  check (avatar_url is null or avatar_url = '' or avatar_url ~* '^https://');
+
 alter table public.lists drop constraint if exists lists_desc_len;
 alter table public.lists add constraint lists_desc_len check (char_length(description) <= 500);
 

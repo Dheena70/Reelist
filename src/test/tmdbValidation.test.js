@@ -30,6 +30,7 @@ describe('TMDB Path Validation', () => {
 
   it('blocks path traversal and disallowed characters', () => {
     expect(validateTmdbPath('movie/../../etc/passwd')).toBe(false); // contains dots
+    expect(validateTmdbPath('movie//123')).toBe(false); // contains double slashes
     expect(validateTmdbPath('movie/123?api_key=evil')).toBe(false); // contains ?
     expect(validateTmdbPath('movie/123&foo=bar')).toBe(false); // contains &
     expect(validateTmdbPath('movie/123%20test')).toBe(false); // contains %

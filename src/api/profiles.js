@@ -111,7 +111,20 @@ export async function upsertMyProfile({ username, avatar_url, bio }) {
     }
 
     if (avatar_url !== undefined) {
-      payload.avatar_url = typeof avatar_url === 'string' ? avatar_url.trim().slice(0, 500) : null;
+      if (avatar_url === null || avatar_url === '') {
+        payload.avatar_url = null;
+      } else if (typeof avatar_url === 'string') {
+        const trimmedUrl = avatar_url.trim().slice(0, 500);
+        if (trimmedUrl === '') {
+          payload.avatar_url = null;
+        } else if (/^https:\/\/[^\s]+$/i.test(trimmedUrl)) {
+          payload.avatar_url = trimmedUrl;
+        } else {
+          return { data: null, error: 'Avatar URL must start with https://' };
+        }
+      } else {
+        return { data: null, error: 'Invalid avatar URL.' };
+      }
     }
 
     if (bio !== undefined) {

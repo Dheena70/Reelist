@@ -63,11 +63,10 @@ export default function InTheatersSection({ onSelectMovie, onOpenShowtimes }) {
     Promise.allSettled([
       tmdb.nowPlaying(1, 'IN'),
       tmdb.nowPlaying(1, 'US'),
-      tmdb.discoverTheatrical({ region: 'IN' }),
       tmdb.upcoming(1, 'IN'),
       tmdb.upcoming(1, 'US'),
     ])
-      .then(([nowInRes, nowUsRes, discInRes, upInRes, upUsRes]) => {
+      .then(([nowInRes, nowUsRes, upInRes, upUsRes]) => {
         if (cancelled) return;
 
         const collectedNow = [];
@@ -76,9 +75,6 @@ export default function InTheatersSection({ onSelectMovie, onOpenShowtimes }) {
         }
         if (nowUsRes.status === 'fulfilled' && nowUsRes.value?.results) {
           collectedNow.push(...nowUsRes.value.results);
-        }
-        if (discInRes.status === 'fulfilled' && discInRes.value?.results) {
-          collectedNow.push(...discInRes.value.results);
         }
 
         if (collectedNow.length > 0) {

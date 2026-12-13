@@ -142,6 +142,17 @@ describe('Profiles Data Layer', () => {
       expect(res.data).toBeNull();
       expect(res.error).toContain('This username is already taken');
     });
+
+    it('rejects non-HTTPS avatar URLs like javascript: or http:', async () => {
+      const r1 = await upsertMyProfile({ avatar_url: 'javascript:alert(1)' });
+      expect(r1.data).toBeNull();
+      expect(r1.error).toContain('https://');
+
+      const r2 = await upsertMyProfile({ avatar_url: 'http://example.com/pic.png' });
+      expect(r2.data).toBeNull();
+      expect(r2.error).toContain('https://');
+      expect(mockFrom).not.toHaveBeenCalled();
+    });
   });
 
   describe('getProfilesByIds (secondary profile query for reviewer usernames)', () => {

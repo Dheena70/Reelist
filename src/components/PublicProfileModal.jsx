@@ -638,7 +638,7 @@ export default function PublicProfileModal({
             onClose();
             if (onSelectMovie) onSelectMovie(movie);
           }}
-          currentUser={currentUser}
+          currentUserId={currentUser?.id}
         />
       )}
     </>

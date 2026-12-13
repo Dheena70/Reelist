@@ -77,6 +77,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
+  const [selectedMediaType, setSelectedMediaType] = useState('movie');
   const [showtimesMovie, setShowtimesMovie] = useState(null);
   const [show404Page, setShow404Page] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -111,11 +112,19 @@ export default function App() {
       } else if (hash === '#/contact' || hash === '#contact') {
         setActiveLegalModal('contact');
       } else if (hash.startsWith('#/user/')) {
-        const u = decodeURIComponent(hash.slice('#/user/'.length).trim());
-        if (u) setPublicProfileUsername(u);
+        try {
+          const u = decodeURIComponent(hash.slice('#/user/'.length).trim());
+          if (u) setPublicProfileUsername(u);
+        } catch {
+          setPublicProfileUsername(null);
+        }
       } else if (hash.startsWith('#user/')) {
-        const u = decodeURIComponent(hash.slice('#user/'.length).trim());
-        if (u) setPublicProfileUsername(u);
+        try {
+          const u = decodeURIComponent(hash.slice('#user/'.length).trim());
+          if (u) setPublicProfileUsername(u);
+        } catch {
+          setPublicProfileUsername(null);
+        }
       } else {
         setPublicProfileUsername(null);
       }
@@ -326,11 +335,11 @@ export default function App() {
         setActiveQuery(pendingAction.query);
         analytics.recordSearch(pendingAction.query);
       } else if (pendingAction.type === 'rate' && pendingAction.movieId && pendingAction.score) {
-        setRating('movie', pendingAction.movieId, pendingAction.score);
+        setRating(pendingAction.mediaType || 'movie', pendingAction.movieId, pendingAction.score);
       } else if (pendingAction.type === 'reaction' && pendingAction.movieId && pendingAction.key) {
-        toggleReaction('movie', pendingAction.movieId, pendingAction.key);
+        toggleReaction(pendingAction.mediaType || 'movie', pendingAction.movieId, pendingAction.key);
       } else if (pendingAction.type === 'watchlist' && pendingAction.movieId) {
-        addToWatchlist('movie', pendingAction.movieId);
+        addToWatchlist(pendingAction.mediaType || 'movie', pendingAction.movieId);
       }
       setPendingAction(null);
     }
@@ -360,6 +369,8 @@ export default function App() {
 
   const handleSelectMovie = useCallback((movie) => {
     analytics.recordMovieView();
+    const resolvedType = movie?.media_type === 'tv' || (!movie?.release_date && Boolean(movie?.first_air_date)) ? 'tv' : 'movie';
+    setSelectedMediaType(resolvedType);
     setSelectedId(movie.id);
   }, []);
 
@@ -933,6 +944,7 @@ export default function App() {
             onLogout={handleLogout}
             onSelectMovie={(movie) => {
               setShowProfileModal(false);
+              setSelectedMediaType(movie?.media_type === 'tv' ? 'tv' : 'movie');
               setSelectedId(movie.id);
             }}
           />
@@ -947,6 +959,7 @@ export default function App() {
             onClose={handleClosePublicProfile}
             onSelectMovie={(movie) => {
               handleClosePublicProfile();
+              setSelectedMediaType(movie?.media_type === 'tv' ? 'tv' : 'movie');
               setSelectedId(movie.id);
             }}
             currentUser={currentUser}
@@ -962,8 +975,12 @@ export default function App() {
         <Suspense fallback={null}>
           <MovieModal
             movieId={selectedId}
+            initialMediaType={selectedMediaType}
             onClose={() => setSelectedId(null)}
-            onSelectMovie={(movie) => setSelectedId(movie.id)}
+            onSelectMovie={(movie) => {
+              setSelectedMediaType(movie?.media_type === 'tv' ? 'tv' : 'movie');
+              setSelectedId(movie.id);
+            }}
             onSelectArtist={(artist) => {
               setSelectedId(null);
               handleSelectArtist(artist);
@@ -982,6 +999,7 @@ export default function App() {
             onSelectMovie={(movie) => setShowtimesMovie(movie)}
             onWatchTrailer={(movie) => {
               setShowtimesMovie(null);
+              setSelectedMediaType(movie?.media_type === 'tv' ? 'tv' : 'movie');
               setSelectedId(movie.id);
             }}
           />

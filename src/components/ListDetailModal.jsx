@@ -43,7 +43,7 @@ export default function ListDetailModal({
       if (data.items && data.items.length > 0) {
         const detailsPromises = data.items.map(async (item) => {
           try {
-            const movie = await tmdb.movieDetails(item.tmdb_id);
+            const movie = await tmdb.details(item.tmdb_id, item.media_type || 'movie');
             return { id: item.tmdb_id, movie };
           } catch {
             return { id: item.tmdb_id, movie: null };
@@ -214,7 +214,7 @@ export default function ListDetailModal({
                         <div
                           onClick={() => {
                             if (onSelectMovie) {
-                              onSelectMovie({ id: item.tmdb_id, title });
+                              onSelectMovie({ id: item.tmdb_id, media_type: item.media_type || 'movie', title });
                               onClose();
                             }
                           }}
@@ -251,7 +251,7 @@ export default function ListDetailModal({
                             <span
                               onClick={() => {
                                 if (onSelectMovie) {
-                                  onSelectMovie({ id: item.tmdb_id, title });
+                                  onSelectMovie({ id: item.tmdb_id, media_type: item.media_type || 'movie', title });
                                   onClose();
                                 }
                               }}

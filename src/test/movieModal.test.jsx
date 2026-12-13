@@ -82,5 +82,11 @@ describe('MovieModal Component', () => {
     await waitFor(() => {
       expect(screen.getByText('Fight Club')).toBeDefined();
     });
+
+    // Ensure no fabricated metrics or false claims are rendered
+    expect(screen.queryByText(/watching now/i)).toBeNull();
+    expect(screen.queryByText(/Included with Prime/i)).toBeNull();
+    expect(screen.queryByText(/15 Videos/i)).toBeNull();
+    expect(screen.queryByText(/81,420/i)).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Mail, MapPin, Send, X, Clock, AlertCircle } from 'lucide-react';
 import { CONTACT_EMAIL } from '../config/constants.js';
+import { submitContactMessage } from '../api/contact.js';
 
 export default function ContactModal({ onClose, onSuccess }) {
   const [name, setName] = useState('');
@@ -8,10 +9,12 @@ export default function ContactModal({ onClose, onSuccess }) {
   const [topic, setTopic] = useState('Feedback');
   const [message, setMessage] = useState('');
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError('');
     const newErrors = {};
 
     if (!name.trim()) newErrors.name = 'Please enter your name.';
@@ -25,10 +28,15 @@ export default function ContactModal({ onClose, onSuccess }) {
     }
 
     setSubmitting(true);
-    setTimeout(() => {
-      setSubmitting(false);
-      onSuccess({ name, email, topic, message });
-    }, 600);
+    const res = await submitContactMessage({ name, email, topic, message });
+    setSubmitting(false);
+
+    if (!res.success) {
+      setSubmitError(res.error || 'Could not send your message. Please try again.');
+      return;
+    }
+
+    onSuccess(res.data);
   };
 
   return (
@@ -145,6 +153,12 @@ export default function ContactModal({ onClose, onSuccess }) {
               />
               {errors.message && <span className="form-err-msg"><AlertCircle size={12} /> {errors.message}</span>}
             </div>
+
+            {submitError && (
+              <div className="form-err-msg" role="alert" style={{ marginBottom: '0.75rem' }}>
+                <AlertCircle size={14} /> <span>{submitError}</span>
+              </div>
+            )}
 
             <button type="submit" className="btn-primary contact-submit-btn" disabled={submitting}>
               <Send size={15} />

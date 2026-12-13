@@ -2,18 +2,48 @@
 // Secure server-side user deletion invoked with authenticated user JWT
 // Deletes auth.users record; child rows in watchlist, ratings, reactions cascade delete automatically.
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.118.0";
 
-const allowedOriginEnv = Deno.env.get("ALLOWED_ORIGIN")?.trim();
-const allowedOrigin = allowedOriginEnv || "*";
+function parseAllowedOrigins(): string[] {
+  const raw = Deno.env.get("ALLOWED_ORIGIN") || "";
+  return raw
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": allowedOrigin,
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+function buildCorsHeaders(origin: string | null, allowedOrigins: string[]): Record<string, string> {
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+  if (origin && allowedOrigins.includes(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
+  return headers;
+}
 
 Deno.serve(async (req) => {
+  const allowedOrigins = parseAllowedOrigins();
+  const requestOrigin = req.headers.get("Origin");
+  const corsHeaders = buildCorsHeaders(requestOrigin, allowedOrigins);
+
+  if (allowedOrigins.length === 0) {
+    console.error("Configuration error: ALLOWED_ORIGIN secret is not set");
+    return new Response(
+      JSON.stringify({ error: "Service configuration error. Please try again later." }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+
+  if (requestOrigin && !allowedOrigins.includes(requestOrigin)) {
+    return new Response(
+      JSON.stringify({ error: "Origin not allowed" }),
+      { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }

@@ -10,6 +10,7 @@ export const ALLOWED_PATH_PREFIXES = [
   'search/',
   'person/',
   'genre/',
+  'collection/',
 ];
 
 export const ALLOWED_QUERY_PARAMS = new Set([
@@ -36,6 +37,7 @@ export function validateTmdbPath(rawPath) {
   const clean = sanitizePath(rawPath);
   if (!clean) return false;
   if (!/^[a-z0-9/_-]+$/i.test(clean)) return false;
+  if (clean.includes('//')) return false;
 
   const lower = clean.toLowerCase();
   return ALLOWED_PATH_PREFIXES.some((prefix) => lower.startsWith(prefix));

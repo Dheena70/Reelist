@@ -10,6 +10,8 @@ import {
   Bookmark,
   CheckCircle2,
   AlertTriangle,
+  AtSign,
+  Edit2,
 } from 'lucide-react';
 import { analytics } from '../api/analytics.js';
 import { getSupabase } from '../lib/supabase.js';
@@ -19,13 +21,50 @@ import {
   importUserDataToDB,
   clearLegacyLocalUserData,
 } from '../api/userData.js';
+import {
+  getMyProfile,
+  upsertMyProfile,
+  isValidUsername,
+  sanitizeUsername,
+} from '../api/profiles.js';
+import {
+  getUserLists,
+  createList,
+  deleteList,
+} from '../api/lists.js';
+import {
+  ListPlus,
+  Lock,
+  Globe,
+  List as ListIcon,
+  ChevronRight,
+} from 'lucide-react';
+import ListDetailModal from './ListDetailModal.jsx';
 
-export default function UserProfileModal({ currentUser, onClose, onLogout }) {
+export default function UserProfileModal({ currentUser, onClose, onLogout, onSelectMovie }) {
   const [watchlistCount, setWatchlistCount] = useState(0);
   const [feedbackMsg, setFeedbackMsg] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteConfirmationText, setDeleteConfirmationText] = useState('');
+
+  // Profile states
+  const [profile, setProfile] = useState(null);
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [usernameInput, setUsernameInput] = useState('');
+  const [bioInput, setBioInput] = useState('');
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState('');
+
+  // Custom Lists states
+  const [userLists, setUserLists] = useState([]);
+  const [showCreateList, setShowCreateList] = useState(false);
+  const [newListTitle, setNewListTitle] = useState('');
+  const [newListDesc, setNewListDesc] = useState('');
+  const [newListPrivate, setNewListPrivate] = useState(false);
+  const [listCreating, setListCreating] = useState(false);
+  const [listError, setListError] = useState('');
+  const [activeListId, setActiveListId] = useState(null);
 
   useEffect(() => {
     let mounted = true;
@@ -34,10 +73,86 @@ export default function UserProfileModal({ currentUser, onClose, onLogout }) {
         setWatchlistCount(data.length);
       }
     });
+    getMyProfile().then(({ data }) => {
+      if (mounted && data) {
+        setProfile(data);
+        setUsernameInput(data.username || '');
+        setBioInput(data.bio || '');
+      }
+    });
+    getUserLists().then(({ data }) => {
+      if (mounted && Array.isArray(data)) {
+        setUserLists(data);
+      }
+    });
     return () => {
       mounted = false;
     };
   }, []);
+
+  const handleCreateList = async (e) => {
+    e.preventDefault();
+    setListError('');
+    if (!newListTitle.trim()) {
+      setListError('List title is required.');
+      return;
+    }
+    setListCreating(true);
+    const { data, error } = await createList({
+      title: newListTitle.trim(),
+      description: newListDesc.trim(),
+      isPrivate: newListPrivate,
+    });
+    setListCreating(false);
+    if (error) {
+      setListError(error);
+    } else {
+      setUserLists((prev) => [data, ...prev]);
+      setShowCreateList(false);
+      setNewListTitle('');
+      setNewListDesc('');
+      setNewListPrivate(false);
+      setFeedbackMsg('Custom list created successfully!');
+      setTimeout(() => setFeedbackMsg(''), 4000);
+    }
+  };
+
+  const handleDeleteList = async (listId) => {
+    if (!window.confirm('Are you sure you want to delete this list?')) return;
+    const { success, error } = await deleteList(listId);
+    if (success) {
+      setUserLists((prev) => prev.filter((l) => l.id !== listId));
+      setFeedbackMsg('List deleted.');
+      setTimeout(() => setFeedbackMsg(''), 3000);
+    } else {
+      setFeedbackMsg(error || 'Failed to delete list.');
+    }
+  };
+
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    setProfileError('');
+    setProfileSaving(true);
+    const clean = sanitizeUsername(usernameInput);
+    if (!isValidUsername(clean)) {
+      setProfileError('Username must be 3-20 characters: letters, numbers, and underscores only.');
+      setProfileSaving(false);
+      return;
+    }
+    const { data, error } = await upsertMyProfile({
+      username: clean,
+      bio: bioInput.trim(),
+    });
+    setProfileSaving(false);
+    if (error) {
+      setProfileError(error);
+    } else {
+      setProfile(data);
+      setIsEditingProfile(false);
+      setFeedbackMsg('Profile updated successfully!');
+      setTimeout(() => setFeedbackMsg(''), 4000);
+    }
+  };
 
   const handleExportBackup = async () => {
     try {
@@ -157,8 +272,35 @@ export default function UserProfileModal({ currentUser, onClose, onLogout }) {
               <span>{(currentUser?.name || currentUser?.email || 'U').charAt(0).toUpperCase()}</span>
             </div>
             <div className="user-profile__info">
-              <h3 className="user-profile__name">{currentUser?.name || 'Reelist Member'}</h3>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                <h3 className="user-profile__name">{currentUser?.name || 'Reelist Member'}</h3>
+                {!isEditingProfile && (
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    onClick={() => setIsEditingProfile(true)}
+                    style={{ padding: '4px 10px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                    title="Edit profile & username"
+                  >
+                    <Edit2 size={12} />
+                    <span>{profile?.username ? 'Edit Handle' : 'Set Handle'}</span>
+                  </button>
+                )}
+              </div>
               <p className="user-profile__email">{currentUser?.email}</p>
+              
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '4px 0 8px' }}>
+                <span style={{ fontSize: '13px', color: '#f5c518', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                  <AtSign size={13} />
+                  <span>{profile?.username ? profile.username : 'no_handle_set'}</span>
+                </span>
+                {profile?.bio && (
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontStyle: 'italic' }}>
+                    • &ldquo;{profile.bio}&rdquo;
+                  </span>
+                )}
+              </div>
+
               <div className="user-profile__badges">
                 <span className="badge badge--verified" title="Email format verified">
                   <ShieldCheck size={13} />
@@ -171,8 +313,101 @@ export default function UserProfileModal({ currentUser, onClose, onLogout }) {
             </div>
           </section>
 
+          {/* Edit Profile Form */}
+          {isEditingProfile && (
+            <form onSubmit={handleSaveProfile} className="user-profile__section" style={{ background: 'rgba(245, 197, 24, 0.05)', border: '1px solid rgba(245, 197, 24, 0.25)', borderRadius: '8px', padding: '14px' }}>
+              <h4 className="user-profile__section-title" style={{ color: '#f5c518', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <AtSign size={16} />
+                <span>Choose Public Cinephile Handle</span>
+              </h4>
+              <p className="user-profile__section-desc" style={{ marginBottom: '10px' }}>
+                Your username is displayed on your movie reviews, helpful votes, and shared custom lists. 3-20 characters (letters, numbers, underscores).
+              </p>
+
+              {profileError && (
+                <div style={{ background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.4)', color: '#f87171', padding: '6px 10px', borderRadius: '6px', fontSize: '12px', marginBottom: '10px' }}>
+                  {profileError}
+                </div>
+              )}
+
+              <div style={{ marginBottom: '10px' }}>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', marginBottom: '4px', color: '#cbd5e1' }}>
+                  Username
+                </label>
+                <div style={{ position: 'relative' }}>
+                  <span style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', fontSize: '13px' }}>@</span>
+                  <input
+                    type="text"
+                    value={usernameInput}
+                    onChange={(e) => setUsernameInput(e.target.value)}
+                    placeholder="e.g. cinema_lover"
+                    maxLength={20}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px 8px 28px',
+                      borderRadius: '6px',
+                      border: '1px solid #475569',
+                      background: '#0f172a',
+                      color: '#f8fafc',
+                      fontSize: '13px',
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ marginBottom: '12px' }}>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', marginBottom: '4px', color: '#cbd5e1' }}>
+                  Bio (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={bioInput}
+                  onChange={(e) => setBioInput(e.target.value)}
+                  placeholder="e.g. Kollywood enthusiast & Nolan admirer"
+                  maxLength={160}
+                  style={{
+                    width: '100%',
+                    padding: '8px 12px',
+                    borderRadius: '6px',
+                    border: '1px solid #475569',
+                    background: '#0f172a',
+                    color: '#f8fafc',
+                    fontSize: '13px',
+                    boxSizing: 'border-box',
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => {
+                    setIsEditingProfile(false);
+                    setProfileError('');
+                    setUsernameInput(profile?.username || '');
+                    setBioInput(profile?.bio || '');
+                  }}
+                  disabled={profileSaving}
+                  style={{ padding: '6px 14px', fontSize: '12px' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  disabled={profileSaving}
+                  style={{ padding: '6px 14px', fontSize: '12px' }}
+                >
+                  {profileSaving ? 'Saving...' : 'Save Handle'}
+                </button>
+              </div>
+            </form>
+          )}
+
           {/* Data & Watchlist Metrics */}
-          <section className="user-profile__stats-grid">
+          <section className="user-profile__stats-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
             <div className="user-profile__stat-card">
               <div className="user-profile__stat-icon">
                 <Bookmark size={18} />
@@ -182,13 +417,198 @@ export default function UserProfileModal({ currentUser, onClose, onLogout }) {
                 <span className="user-profile__stat-lbl">Titles in Watchlist</span>
               </div>
             </div>
+
+            <div className="user-profile__stat-card">
+              <div className="user-profile__stat-icon" style={{ background: 'rgba(59, 130, 246, 0.12)', color: '#60a5fa' }}>
+                <ListIcon size={18} />
+              </div>
+              <div>
+                <span className="user-profile__stat-val">{userLists.length}</span>
+                <span className="user-profile__stat-lbl">Custom Collections</span>
+              </div>
+            </div>
+          </section>
+
+          {/* Custom Lists Manager */}
+          <section className="user-profile__section">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+              <div>
+                <h4 className="user-profile__section-title" style={{ margin: 0 }}>My Custom Lists</h4>
+                <p className="user-profile__section-desc" style={{ margin: '2px 0 0' }}>
+                  Create themed movie collections (e.g. &ldquo;Best Interval Bangs&rdquo;, &ldquo;Sci-Fi Masterpieces&rdquo;).
+                </p>
+              </div>
+              {!showCreateList && (
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={() => setShowCreateList(true)}
+                  style={{ padding: '4px 10px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}
+                >
+                  <ListPlus size={13} />
+                  <span>New List</span>
+                </button>
+              )}
+            </div>
+
+            {/* Create List Form */}
+            {showCreateList && (
+              <form onSubmit={handleCreateList} style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '8px', padding: '12px', margin: '10px 0 14px' }}>
+                <h5 style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 700, color: '#f5c518' }}>Create New List</h5>
+
+                {listError && (
+                  <div style={{ background: 'rgba(239, 68, 68, 0.15)', color: '#f87171', padding: '6px 10px', borderRadius: '6px', fontSize: '12px', marginBottom: '8px' }}>
+                    {listError}
+                  </div>
+                )}
+
+                <div style={{ marginBottom: '8px' }}>
+                  <input
+                    type="text"
+                    value={newListTitle}
+                    onChange={(e) => setNewListTitle(e.target.value)}
+                    placeholder="List Title (e.g. Kamal Haasan Classics)"
+                    maxLength={100}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: '6px',
+                      border: '1px solid #475569',
+                      background: '#0f172a',
+                      color: '#ffffff',
+                      fontSize: '13px',
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                </div>
+
+                <div style={{ marginBottom: '10px' }}>
+                  <input
+                    type="text"
+                    value={newListDesc}
+                    onChange={(e) => setNewListDesc(e.target.value)}
+                    placeholder="Description (optional)"
+                    maxLength={250}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: '6px',
+                      border: '1px solid #475569',
+                      background: '#0f172a',
+                      color: '#ffffff',
+                      fontSize: '13px',
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#cbd5e1', cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={newListPrivate}
+                      onChange={(e) => setNewListPrivate(e.target.checked)}
+                      style={{ cursor: 'pointer' }}
+                    />
+                    {newListPrivate ? <Lock size={12} color="#f87171" /> : <Globe size={12} color="#34d399" />}
+                    <span>{newListPrivate ? 'Private list (Only visible to you)' : 'Public list (Discoverable by cinephiles)'}</span>
+                  </label>
+
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => {
+                        setShowCreateList(false);
+                        setListError('');
+                      }}
+                      disabled={listCreating}
+                      style={{ padding: '5px 12px', fontSize: '12px' }}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="btn-primary"
+                      disabled={listCreating}
+                      style={{ padding: '5px 14px', fontSize: '12px', fontWeight: 700 }}
+                    >
+                      {listCreating ? 'Creating...' : 'Create List'}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            )}
+
+            {/* Existing Lists */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '10px' }}>
+              {userLists.length === 0 ? (
+                <div style={{ padding: '12px', textAlign: 'center', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '6px', border: '1px dashed rgba(255, 255, 255, 0.08)', fontSize: '12px', color: '#94a3b8' }}>
+                  No custom lists created yet. Click &ldquo;New List&rdquo; to build your first collection.
+                </div>
+              ) : (
+                userLists.map((lst) => (
+                  <div
+                    key={lst.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '10px 12px',
+                      background: 'rgba(255, 255, 255, 0.02)',
+                      border: '1px solid rgba(255, 255, 255, 0.06)',
+                      borderRadius: '8px',
+                    }}
+                  >
+                    <div
+                      onClick={() => setActiveListId(lst.id)}
+                      style={{ cursor: 'pointer', flex: 1, paddingRight: '12px' }}
+                      title="Open collection details"
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <span style={{ fontSize: '13px', fontWeight: 700, color: '#f8fafc' }}>{lst.title}</span>
+                        {lst.is_private ? (
+                          <span style={{ fontSize: '10px', background: 'rgba(239, 68, 68, 0.15)', color: '#f87171', padding: '1px 5px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                            <Lock size={10} />
+                            <span>Private</span>
+                          </span>
+                        ) : (
+                          <span style={{ fontSize: '10px', background: 'rgba(16, 185, 129, 0.15)', color: '#34d399', padding: '1px 5px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                            <Globe size={10} />
+                            <span>Public</span>
+                          </span>
+                        )}
+                        <ChevronRight size={13} color="#64748b" />
+                      </div>
+                      {lst.description && (
+                        <p style={{ margin: '2px 0 0', fontSize: '11px', color: '#94a3b8' }}>{lst.description}</p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteList(lst.id)}
+                      title="Delete list"
+                      style={{
+                        background: 'transparent',
+                        border: 'none',
+                        color: '#64748b',
+                        cursor: 'pointer',
+                        padding: '4px',
+                      }}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
           </section>
 
           {/* Data Backup & Restore */}
           <section className="user-profile__section">
             <h4 className="user-profile__section-title">Data Backup & Restore</h4>
             <p className="user-profile__section-desc">
-              Your watchlist and preferences are currently stored locally in your browser. You can export a JSON backup or restore a previous backup anytime.
+              Your watchlist, reviews, and preferences are synchronized to your account in Supabase with RLS isolation. You can export a JSON backup or restore a previous backup anytime.
             </p>
             <div className="user-profile__btn-row">
               <button
@@ -300,6 +720,15 @@ export default function UserProfileModal({ currentUser, onClose, onLogout }) {
           </button>
         </footer>
       </div>
+
+      {activeListId && (
+        <ListDetailModal
+          listId={activeListId}
+          currentUserId={currentUser?.id}
+          onClose={() => setActiveListId(null)}
+          onSelectMovie={onSelectMovie}
+        />
+      )}
     </div>
   );
 }

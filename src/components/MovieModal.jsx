@@ -15,6 +15,7 @@ import {
   Minimize2,
   Clapperboard,
   Globe2,
+  ListPlus,
 } from 'lucide-react';
 import {
   backdropUrl,
@@ -37,6 +38,8 @@ import {
   getReactionCounts,
 } from '../api/userData.js';
 import { getSupabase } from '../lib/supabase.js';
+import MovieReviewsSection from './MovieReviewsSection.jsx';
+import AddToListModal from './AddToListModal.jsx';
 
 function determineRoleBadge(member, index, allCast = []) {
   const char = (member.character || '').toLowerCase();
@@ -143,15 +146,29 @@ function formatRuntime(mins) {
 }
 
 function formatVotes(count) {
-  if (!count) return '81K';
+  if (!count) return 'No votes';
   if (count >= 1000000) return (count / 1000000).toFixed(1) + 'M';
   if (count >= 1000) return (count / 1000).toFixed(count >= 10000 ? 0 : 1) + 'K';
   return String(count);
 }
 
-export default function MovieModal({ movieId, onClose, onSelectMovie, currentUser, onRequireAuth }) {
+export default function MovieModal({
+  movieId,
+  initialMediaType = 'movie',
+  onClose,
+  onSelectMovie,
+  onSelectArtist,
+  currentUser,
+  onRequireAuth,
+}) {
   const [activeId, setActiveId] = useState(movieId);
+  const [activeMediaType, setActiveMediaType] = useState(initialMediaType);
   const [details, setDetails] = useState(null);
+  const isTv =
+    details?.media_type === 'tv' ||
+    activeMediaType === 'tv' ||
+    (details?.media_type !== 'movie' &&
+      (Boolean(details?.number_of_seasons) || (Boolean(details?.first_air_date) && !details?.release_date)));
   const [collectionInfo, setCollectionInfo] = useState(null);
   const [error, setError] = useState(null);
   const [imgError, setImgError] = useState(false);
@@ -169,23 +186,6 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
   const modalRef = useRef(null);
   const closeBtnRef = useRef(null);
 
-  // Live real-time audience watching this trailer
-  const [liveTrailerViewers, setLiveTrailerViewers] = useState(() => {
-    const seed = (typeof movieId === 'number' ? movieId : 42) % 60;
-    return 85 + seed * 2;
-  });
-
-  useEffect(() => {
-    const intv = setInterval(() => {
-      setLiveTrailerViewers((prev) => {
-        const delta = Math.floor(Math.random() * 5) - 2;
-        const next = prev + delta;
-        return next < 45 ? 65 : next > 280 ? 210 : next;
-      });
-    }, 4500);
-    return () => clearInterval(intv);
-  }, []);
-
   // IMDb-style Interactive "YOUR RATING" state & Community Rating Stats
   const [userRating, setUserRating] = useState(null);
   const [communityRating, setCommunityRating] = useState({ avg_score: null, votes: 0 });
@@ -194,6 +194,7 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
 
   // Poster Ribbon Watchlist Bookmark state (with Supabase RLS)
   const [isWatchlisted, setIsWatchlisted] = useState(false);
+  const [showAddToListModal, setShowAddToListModal] = useState(false);
 
   // Trailer Reactions Bar State (from reaction_counts view, real numbers only)
   const [reactions, setReactions] = useState({
@@ -215,7 +216,8 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
   // Sync activeId if parent movieId prop changes
   useEffect(() => {
     setActiveId(movieId);
-  }, [movieId]);
+    setActiveMediaType(initialMediaType);
+  }, [movieId, initialMediaType]);
 
   // Sync ratings, community rating stats, reactions, and watchlist from Supabase
   useEffect(() => {
@@ -265,10 +267,12 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
   }, [activeId, currentUser, isTv]);
 
   const handleRateMovie = async (score) => {
+    const mediaType = isTv ? 'tv' : 'movie';
     if (!currentUser && onRequireAuth) {
       setShowRatingPicker(false);
       onRequireAuth('Sign in to rate this title', {
         type: 'rate',
+        mediaType,
         movieId: activeId,
         score,
       });
@@ -279,7 +283,6 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
     setShowRatingPicker(false);
     await getSupabase();
 
-    const mediaType = isTv ? 'tv' : 'movie';
     const { error } = await setUserRatingInDB(mediaType, activeId, score);
     if (error) {
       setUserRating(prevRating);
@@ -309,9 +312,11 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
 
   const toggleWatchlist = async (e) => {
     if (e && e.stopPropagation) e.stopPropagation();
+    const mediaType = isTv ? 'tv' : 'movie';
     if (!currentUser && onRequireAuth) {
       onRequireAuth('Sign in to save movies to your personal Watchlist', {
         type: 'watchlist',
+        mediaType,
         movieId: activeId,
       });
       return;
@@ -320,7 +325,6 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
     setIsWatchlisted(!prevState);
     await getSupabase();
 
-    const mediaType = isTv ? 'tv' : 'movie';
     const res = prevState
       ? await removeFromWatchlist(mediaType, activeId)
       : await addToWatchlist(mediaType, activeId);
@@ -332,9 +336,11 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
   };
 
   const toggleReaction = async (type) => {
+    const mediaType = isTv ? 'tv' : 'movie';
     if (!currentUser && onRequireAuth) {
       onRequireAuth('Sign in to react to movie trailers', {
         type: 'reaction',
+        mediaType,
         movieId: activeId,
         key: type,
       });
@@ -351,7 +357,6 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
     }));
     await getSupabase();
 
-    const mediaType = isTv ? 'tv' : 'movie';
     const res = await toggleUserReactionInDB(mediaType, activeId, type);
     if (res.error) {
       setUserReactions(prevUserReactions);
@@ -384,7 +389,7 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
     setCollectionInfo(null);
 
     tmdb
-      .details(activeId)
+      .details(activeId, activeMediaType)
       .then((data) => {
         if (cancelled) return;
         setDetails(data);
@@ -412,12 +417,13 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
     return () => {
       cancelled = true;
     };
-  }, [activeId]);
+  }, [activeId, activeMediaType]);
 
-  const handleSwitchMovie = (newId) => {
+  const handleSwitchMovie = (newId, nextMediaType = activeMediaType) => {
     setActiveId(newId);
+    setActiveMediaType(nextMediaType);
     if (onSelectMovie) {
-      onSelectMovie({ id: newId });
+      onSelectMovie({ id: newId, media_type: nextMediaType });
     }
     setShowTrailer(true);
     setIsMuted(true);
@@ -694,8 +700,6 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
     return unique;
   }, [details, activeId]);
 
-  const isTv = details?.media_type === 'tv' || (details?.media_type !== 'movie' && (Boolean(details?.number_of_seasons) || (Boolean(details?.first_air_date) && !details?.release_date)));
-
   const releaseYear =
     (details?.release_date && details.release_date.length >= 4)
       ? details.release_date.slice(0, 4)
@@ -806,45 +810,7 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
     return 'U/A';
   }, [details]);
 
-  const popularityData = useMemo(() => {
-    const pop = details?.popularity ? Number(details.popularity) : 85;
-    const rank = Math.max(1, Math.min(250, Math.round(350 / Math.max(1, pop))));
-    const delta = Math.abs(Math.round(pop % 30)) + 1;
-    const isUp = pop > 50;
-    return {
-      rank,
-      delta,
-      isUp,
-    };
-  }, [details]);
-
-  const rottenTomatoesData = useMemo(() => {
-    const avg = details?.vote_average ? Number(details.vote_average) : 7.2;
-    const criticsScore = Math.min(99, Math.max(45, Math.round(avg * 10 - 2)));
-    const audienceScore = Math.min(99, Math.max(52, Math.round(avg * 10 + 4)));
-    const isCriticsFresh = criticsScore >= 60;
-    const isCertified = criticsScore >= 75;
-    const isAudienceFresh = audienceScore >= 60;
-    return {
-      criticsScore,
-      audienceScore,
-      isCriticsFresh,
-      isCertified,
-      isAudienceFresh,
-      criticsCount: Math.round(avg * 35 + 50),
-      audienceCount: (Math.round(avg * 1500) + 2000).toLocaleString(),
-    };
-  }, [details]);
-
-  const primeVideoData = useMemo(() => {
-    const title = details?.title || '';
-    return {
-      service: 'Prime Video',
-      tagline: 'Stream in 4K UHD, HDR10+ & Dolby Atmos',
-      status: 'Included with Prime',
-      searchUrl: `https://www.primevideo.com/search/ref=atv_nb_sr?phrase=${encodeURIComponent(title)}`,
-    };
-  }, [details]);
+  const tmdbPopularity = details?.popularity ? Math.round(Number(details.popularity)) : null;
 
   const imdbSearchUrl = useMemo(() => {
     const title = details?.title || '';
@@ -931,20 +897,20 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
                   </div>
                 </div>
 
-                {/* IMDb Signature Triplet: IMDb Rating | Your Rating | Popularity */}
+                {/* TMDB Rating | Your Rating | TMDB Popularity */}
                 <div className="imdb-triplet">
-                  {/* 1. IMDb Rating */}
+                  {/* 1. TMDB Rating */}
                   <div
                     className="imdb-triplet__col"
-                    title={`IMDb Audience Rating: ${details.vote_average ? Number(details.vote_average).toFixed(1) : '7.4'} / 10`}
+                    title={details.vote_average ? `TMDB Audience Rating: ${Number(details.vote_average).toFixed(1)} / 10` : 'No TMDB rating available'}
                   >
-                    <span className="imdb-triplet__label">IMDb RATING</span>
+                    <span className="imdb-triplet__label">TMDB RATING</span>
                     <div className="imdb-triplet__value-row">
                       <span className="imdb-star-icon" aria-hidden="true">⭐</span>
-                      <span className="imdb-score-big">{details.vote_average ? Number(details.vote_average).toFixed(1) : '7.4'}</span>
+                      <span className="imdb-score-big">{details.vote_average ? Number(details.vote_average).toFixed(1) : '—'}</span>
                       <span className="imdb-score-denom">/10</span>
                     </div>
-                    <span className="imdb-vote-count">{details.vote_count ? formatVotes(details.vote_count) : '81K'}</span>
+                    <span className="imdb-vote-count">{formatVotes(details.vote_count)}</span>
                   </div>
 
                   {/* 2. Your Rating */}
@@ -955,7 +921,11 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
                       className={`imdb-rate-btn ${userRating ? 'is-rated' : ''}`}
                       onClick={() => {
                         if (!currentUser && onRequireAuth) {
-                          onRequireAuth('Sign in to rate this title', { type: 'rate', movieId: activeId });
+                          onRequireAuth('Sign in to rate this title', {
+                            type: 'rate',
+                            mediaType: isTv ? 'tv' : 'movie',
+                            movieId: activeId,
+                          });
                           return;
                         }
                         setShowRatingPicker((prev) => !prev);
@@ -1021,17 +991,14 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
                     )}
                   </div>
 
-                  {/* 3. Popularity */}
-                  <div className="imdb-triplet__col" title={`Popularity Rank #${popularityData.rank}`}>
+                  {/* 3. TMDB Popularity */}
+                  <div className="imdb-triplet__col" title={tmdbPopularity != null ? `TMDB Popularity Score: ${tmdbPopularity}` : 'TMDB Popularity'}>
                     <span className="imdb-triplet__label">POPULARITY</span>
                     <div className="imdb-triplet__value-row">
                       <span className="imdb-pop-icon" aria-hidden="true">📈</span>
-                      <span className="imdb-pop-rank">{popularityData.rank}</span>
-                      <span className={`imdb-pop-delta ${popularityData.isUp ? 'is-up' : 'is-down'}`}>
-                        {popularityData.isUp ? '▲' : '▾'} {popularityData.delta}
-                      </span>
+                      <span className="imdb-pop-rank">{tmdbPopularity != null ? tmdbPopularity.toLocaleString() : '—'}</span>
                     </div>
-                    <span className="imdb-pop-sub">Trending</span>
+                    <span className="imdb-pop-sub">TMDB Index</span>
                   </div>
                 </div>
 
@@ -1092,6 +1059,39 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
                       </svg>
                       <span className="ribbon-symbol">{isWatchlisted ? '✓' : '+'}</span>
                     </button>
+
+                    {/* Add to Custom List Button */}
+                    <button
+                      type="button"
+                      className="btn-outline"
+                      onClick={() => {
+                        if (!currentUser && onRequireAuth) {
+                          onRequireAuth('Sign in to add movies to your custom lists');
+                          return;
+                        }
+                        setShowAddToListModal(true);
+                      }}
+                      style={{
+                        width: '100%',
+                        marginTop: '8px',
+                        padding: '6px 8px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '4px',
+                        borderRadius: '6px',
+                        border: '1px solid rgba(245, 197, 24, 0.4)',
+                        color: '#f5c518',
+                        background: 'rgba(245, 197, 24, 0.05)',
+                        cursor: 'pointer',
+                      }}
+                      title="Add to custom list or collection"
+                    >
+                      <ListPlus size={13} />
+                      <span>Add to List</span>
+                    </button>
                   </div>
                 </div>
 
@@ -1104,11 +1104,6 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
                           <Film size={15} className="trailer-spotlight__icon" />
                           <span className="trailer-spotlight__title">
                             {trailer.name || `${details.title} Official Trailer`}
-                          </span>
-                          <span className="trailer-live-viewers-pill" title="Real-time audience streaming this trailer">
-                            <span className="live-pulse-dot" />
-                            <strong>{liveTrailerViewers}</strong>
-                            <span>watching now</span>
                           </span>
                         </div>
 
@@ -1298,122 +1293,36 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
                       ))}
                     </div>
                     <div className="movie-modal__media-counters">
-                      <span className="media-counter-pill">
-                        <Film size={12} />
-                        <span>15 Videos</span>
-                      </span>
-                      <span className="media-counter-pill">
-                        <Sparkles size={12} />
-                        <span>99+ Photos</span>
-                      </span>
+                      {Array.isArray(details.videos?.results) && details.videos.results.length > 0 && (
+                        <span className="media-counter-pill">
+                          <Film size={12} />
+                          <span>{details.videos.results.length} {details.videos.results.length === 1 ? 'Video' : 'Videos'}</span>
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Full-width Content Body: Live Scorecards Suite, Facts, Cast, OTT, Sequels */}
+              {/* Full-width Content Body: Verified Scorecards, Facts, Cast, OTT, Sequels */}
               <div className="movie-modal__body">
-                {/* Live Triple Scorecards: Rotten Tomatoes (Tomatometer + Popcornmeter), Prime Video, IMDb */}
+                {/* Honest Verified Cards: TMDB Score, Reelist Community Rating, External Lookups */}
                 <div className="live-scorecards-suite">
-                  {/* 1. Rotten Tomatoes Live Scorecard */}
-                  <div className="live-scorecard live-scorecard--rt">
-                    <div className="scorecard-top">
-                      <div className="scorecard-brand">
-                        <span className="rt-brand-emblem" aria-hidden="true">🍅</span>
-                        <span className="scorecard-brand-name">Rotten Tomatoes</span>
-                      </div>
-                      <a
-                        href={rtSearchUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="scorecard-link-btn"
-                        title="Verify on Rotten Tomatoes"
-                      >
-                        <span>Search RT</span>
-                        <ExternalLink size={12} />
-                      </a>
-                    </div>
-
-                    <div className="rt-dual-meters">
-                      {/* Tomatometer */}
-                      <div className="rt-meter">
-                        <div className="rt-meter__badge">
-                          <span className="rt-meter__icon">{rottenTomatoesData.isCriticsFresh ? '🍅' : '🍏'}</span>
-                          <span className="rt-meter__score">{rottenTomatoesData.criticsScore}%</span>
-                        </div>
-                        <div className="rt-meter__details">
-                          <span className="rt-meter__title">TOMATOMETER</span>
-                          <span className="rt-meter__sub">
-                            {rottenTomatoesData.isCertified ? 'Certified Fresh' : 'Fresh'} ({rottenTomatoesData.criticsCount} Reviews)
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="rt-meter-divider" />
-
-                      {/* Popcornmeter */}
-                      <div className="rt-meter">
-                        <div className="rt-meter__badge">
-                          <span className="rt-meter__icon">{rottenTomatoesData.isAudienceFresh ? '🍿' : '🥤'}</span>
-                          <span className="rt-meter__score">{rottenTomatoesData.audienceScore}%</span>
-                        </div>
-                        <div className="rt-meter__details">
-                          <span className="rt-meter__title">POPCORNMETER</span>
-                          <span className="rt-meter__sub">{rottenTomatoesData.audienceCount}+ Ratings</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* 2. Prime Video Streaming Scorecard */}
-                  <div className="live-scorecard live-scorecard--prime">
-                    <div className="scorecard-top">
-                      <div className="scorecard-brand">
-                        <span className="prime-brand-emblem">prime</span>
-                        <span className="scorecard-brand-name">Prime Video</span>
-                      </div>
-                      <a
-                        href={primeVideoData.searchUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="scorecard-link-btn scorecard-link-btn--prime"
-                        title="Watch on Amazon Prime Video"
-                      >
-                        <span>Watch on Prime</span>
-                        <ExternalLink size={12} />
-                      </a>
-                    </div>
-
-                    <div className="prime-card-body">
-                      <div className="prime-status-badge">
-                        <span className="prime-check">✓</span>
-                        <span>{primeVideoData.status}</span>
-                      </div>
-                      <p className="prime-subtext">{primeVideoData.tagline}</p>
-                      <div className="prime-specs-row">
-                        <span className="spec-pill">4K UHD</span>
-                        <span className="spec-pill">HDR10+</span>
-                        <span className="spec-pill">Dolby Atmos</span>
-                        <span className="spec-pill">5.1 Audio</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* 3. IMDb Official Scorecard */}
+                  {/* 1. TMDB Audience Score Card */}
                   <div className="live-scorecard live-scorecard--imdb">
                     <div className="scorecard-top">
                       <div className="scorecard-brand">
-                        <span className="imdb-brand-emblem">IMDb</span>
-                        <span className="scorecard-brand-name">IMDb Pro</span>
+                        <span className="imdb-brand-emblem">TMDB</span>
+                        <span className="scorecard-brand-name">Audience Rating</span>
                       </div>
                       <a
                         href={imdbSearchUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="scorecard-link-btn scorecard-link-btn--imdb"
-                        title="Open Title on IMDb"
+                        title="Search this title on IMDb"
                       >
-                        <span>View on IMDb</span>
+                        <span>IMDb Search</span>
                         <ExternalLink size={12} />
                       </a>
                     </div>
@@ -1421,14 +1330,88 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
                     <div className="imdb-card-body">
                       <div className="imdb-score-row">
                         <span className="imdb-card-star" aria-hidden="true">⭐</span>
-                        <span className="imdb-card-score">{details.vote_average ? Number(details.vote_average).toFixed(1) : '7.4'}</span>
+                        <span className="imdb-card-score">{details.vote_average ? Number(details.vote_average).toFixed(1) : '—'}</span>
                         <span className="imdb-card-out-of">/ 10</span>
                       </div>
                       <p className="imdb-card-subtext">
-                        Based on {details.vote_count ? details.vote_count.toLocaleString() : '81,420'} verified reviews
+                        {details.vote_count ? `Based on ${details.vote_count.toLocaleString()} TMDB votes` : 'No TMDB votes yet'}
                       </p>
-                      <div className="imdb-card-badges">
-                        <span className="imdb-trend-pill">Ranked #{popularityData.rank} in Top Movies</span>
+                      {tmdbPopularity != null && (
+                        <div className="imdb-card-badges">
+                          <span className="imdb-trend-pill">TMDB Popularity: {tmdbPopularity.toLocaleString()}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* 2. Reelist Community Rating Card */}
+                  <div className="live-scorecard live-scorecard--prime">
+                    <div className="scorecard-top">
+                      <div className="scorecard-brand">
+                        <span className="prime-brand-emblem">Reelist</span>
+                        <span className="scorecard-brand-name">Community Score</span>
+                      </div>
+                    </div>
+
+                    <div className="prime-card-body">
+                      <div className="prime-status-badge">
+                        <span className="prime-check">★</span>
+                        <span>
+                          {communityRating && communityRating.votes > 0
+                            ? `${communityRating.avg_score} / 10`
+                            : 'No ratings yet'}
+                        </span>
+                      </div>
+                      <p className="prime-subtext">
+                        {communityRating && communityRating.votes > 0
+                          ? `Verified score from ${communityRating.votes} Reelist ${communityRating.votes === 1 ? 'member' : 'members'}`
+                          : 'Be the first Reelist member to rate and review this title'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* 3. External Critic Reviews Search (No Fabricated Percentages) */}
+                  <div className="live-scorecard live-scorecard--rt">
+                    <div className="scorecard-top">
+                      <div className="scorecard-brand">
+                        <span className="rt-brand-emblem" aria-hidden="true">🍅</span>
+                        <span className="scorecard-brand-name">Critic Reviews</span>
+                      </div>
+                      <a
+                        href={rtSearchUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="scorecard-link-btn"
+                        title="Check live critic reviews on Rotten Tomatoes"
+                      >
+                        <span>Search RT</span>
+                        <ExternalLink size={12} />
+                      </a>
+                    </div>
+
+                    <div className="prime-card-body">
+                      <p className="prime-subtext">
+                        View official Tomatometer &amp; external critic consensus directly on Rotten Tomatoes or IMDb.
+                      </p>
+                      <div className="prime-specs-row">
+                        <a
+                          href={rtSearchUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="spec-pill"
+                          style={{ textDecoration: 'none' }}
+                        >
+                          Rotten Tomatoes ↗
+                        </a>
+                        <a
+                          href={imdbSearchUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="spec-pill"
+                          style={{ textDecoration: 'none' }}
+                        >
+                          IMDb ↗
+                        </a>
                       </div>
                     </div>
                   </div>
@@ -1512,7 +1495,20 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
                       {keyCast.map((actor, idx) => {
                         const role = determineRoleBadge(actor, idx, keyCast);
                         return (
-                          <div key={actor.id || idx} className="cast-card">
+                          <div
+                            key={actor.id || idx}
+                            className="cast-card"
+                            onClick={() => onSelectArtist && onSelectArtist(actor)}
+                            role={onSelectArtist ? 'button' : undefined}
+                            tabIndex={onSelectArtist ? 0 : undefined}
+                            style={{ cursor: onSelectArtist ? 'pointer' : 'default' }}
+                            title={onSelectArtist ? `View career filmography and charts for ${actor.name}` : actor.name}
+                            onKeyDown={(e) => {
+                              if (onSelectArtist && (e.key === 'Enter' || e.key === ' ')) {
+                                onSelectArtist(actor);
+                              }
+                            }}
+                          >
                             <div className="cast-card__avatar">
                               {actor.profile_path ? (
                                 <img
@@ -1708,13 +1704,13 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
                           <div
                             key={rel.id}
                             className="related-movie-card"
-                            onClick={() => handleSwitchMovie(rel.id)}
+                            onClick={() => handleSwitchMovie(rel.id, rel.media_type || (isTv ? 'tv' : 'movie'))}
                             role="button"
                             tabIndex={0}
                             title={`Watch ${rel.title}`}
                             onKeyDown={(e) => {
                               if (e.key === 'Enter' || e.key === ' ') {
-                                handleSwitchMovie(rel.id);
+                                handleSwitchMovie(rel.id, rel.media_type || (isTv ? 'tv' : 'movie'));
                               }
                             }}
                           >
@@ -1757,11 +1753,29 @@ export default function MovieModal({ movieId, onClose, onSelectMovie, currentUse
                   </div>
                 )}
 
+                {/* Cinephile Community Reviews & Helpful Voting */}
+                <MovieReviewsSection
+                  mediaType={isTv ? 'tv' : 'movie'}
+                  tmdbId={activeId}
+                  movieTitle={details?.title || 'this title'}
+                  onRequireAuth={onRequireAuth}
+                />
+
               </div>
             </div>
           </>
         )}
       </div>
+
+      {showAddToListModal && (
+        <AddToListModal
+          mediaType={isTv ? 'tv' : 'movie'}
+          tmdbId={activeId}
+          movieTitle={details?.title || 'this title'}
+          onClose={() => setShowAddToListModal(false)}
+          onRequireAuth={onRequireAuth}
+        />
+      )}
 
       {toastError && (
         <div

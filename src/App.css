@@ -4197,7 +4197,8 @@ body {
 /* ==========================================================================
    Showtimes Modal
    ========================================================================== */
-.showtimes-backdrop {
+.showtimes-backdrop,
+.showtimes-modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 2100;
@@ -4211,17 +4212,23 @@ body {
   animation: modalFadeIn 0.2s ease;
 }
 
-.showtimes-modal {
+.showtimes-modal,
+.showtimes-modal-container {
   background: #12131c;
   border: 1px solid #2c2e3f;
   border-radius: var(--radius-lg);
   width: 100%;
-  max-width: 680px;
-  max-height: 88vh;
+  max-width: 720px;
+  max-height: 90vh;
   overflow-y: auto;
   box-shadow: 0 25px 70px rgba(0, 0, 0, 0.85), 0 0 35px rgba(232, 181, 77, 0.12);
   position: relative;
   padding: 1.75rem;
+  transition: max-width 0.25s ease;
+}
+
+.showtimes-modal-container--seats {
+  max-width: 980px;
 }
 
 .showtimes-modal__close {
@@ -8277,5 +8284,66 @@ body {
   margin-bottom: 1rem;
   opacity: 0.9;
 }
+
+/* Phase 2: Seat Selection & Screen View from Seat Split Layout */
+.seat-booking-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.seat-grid-panel {
+  background: #0e0f17;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 1rem;
+}
+
+.showtime-slots-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.showtime-slot-pill {
+  background: rgba(232, 181, 77, 0.08);
+  border: 1px solid rgba(232, 181, 77, 0.35);
+  color: #f3f1ea;
+  border-radius: 8px;
+  padding: 6px 11px;
+  cursor: pointer;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: background 0.15s ease, transform 0.12s ease, border-color 0.15s ease;
+}
+
+.showtime-slot-pill:hover {
+  background: rgba(232, 181, 77, 0.2);
+  border-color: #e8b54d;
+  transform: translateY(-1px);
+}
+
+.showtime-slot-pill__time {
+  font-size: 12px;
+  font-weight: 800;
+  color: #e8b54d;
+}
+
+.showtime-slot-pill__fmt {
+  font-size: 9.5px;
+  color: #94a3b8;
+  letter-spacing: 0.03em;
+}
+
+@media (max-width: 820px) {
+  .seat-booking-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 
 

@@ -20,6 +20,25 @@ import {
   getSavedCity,
   saveCity,
 } from '../data/theaters.js';
+import { DEFAULT_SHOW_SLOTS } from '../utils/seatLayout.js';
+import SeatSelectorView from './SeatSelectorView.jsx';
+
+function getUpcomingDates() {
+  const days = [];
+  const base = new Date();
+  for (let i = 0; i < 3; i++) {
+    const d = new Date(base.getTime() + i * 24 * 60 * 60 * 1000);
+    const iso = d.toISOString().slice(0, 10);
+    const label =
+      i === 0
+        ? 'Today'
+        : i === 1
+        ? 'Tomorrow'
+        : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+    days.push({ iso, label });
+  }
+  return days;
+}
 
 export default function ShowtimesModal({
   movie,
@@ -27,10 +46,15 @@ export default function ShowtimesModal({
   onWatchTrailer,
   _onSelectMovie,
   initialCityId,
+  currentUser,
+  onRequireAuth,
 }) {
   const [viewMode, setViewMode] = useState('by_movie'); // 'by_movie' | 'by_theater'
   const [selectedCityId, setSelectedCityId] = useState(() => initialCityId || getSavedCity());
   const [districtSearch, setDistrictSearch] = useState('');
+  const upcomingDates = useMemo(() => getUpcomingDates(), []);
+  const [selectedDate, setSelectedDate] = useState(() => getUpcomingDates()[0].iso);
+  const [activeSeatSession, setActiveSeatSession] = useState(null); // { theater, slot } | null
 
   const cityDetails = useMemo(() => getCityDetails(selectedCityId), [selectedCityId]);
   const theaters = useMemo(() => getTheatersForCity(selectedCityId), [selectedCityId]);
@@ -108,7 +132,7 @@ export default function ShowtimesModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="showtimes-modal-container" ref={modalRef}>
+      <div className={`showtimes-modal-container ${activeSeatSession ? 'showtimes-modal-container--seats' : ''}`} ref={modalRef}>
         {/* Close Button */}
         <button
           type="button"
@@ -118,6 +142,23 @@ export default function ShowtimesModal({
         >
           <X size={18} />
         </button>
+
+        {activeSeatSession ? (
+          <SeatSelectorView
+            movie={currentMovie}
+            theater={activeSeatSession.theater}
+            cityDetails={cityDetails}
+            showSlot={activeSeatSession.slot}
+            showDate={selectedDate}
+            bmsSearchUrl={bmsSearchUrl}
+            mapsUrl={getMapsUrl(activeSeatSession.theater)}
+            currentUser={currentUser}
+            onRequireAuth={onRequireAuth}
+            onBack={() => setActiveSeatSession(null)}
+            onClose={onClose}
+          />
+        ) : (
+          <>
 
         {/* City / District Selector Bar */}
         <div className="showtimes-city-selector-section">
@@ -211,7 +252,7 @@ export default function ShowtimesModal({
         >
           <span style={{ fontSize: '1rem' }}>ℹ️</span>
           <span>
-            <strong>Theater Directory Notice:</strong> Showtimes and live seat availability are on BookMyShow; Reelist provides the regional theater directory and quick links.
+            <strong>Ticket Booking &amp; Seat Preview:</strong> Pick any showtime below to explore our interactive seat map &amp; <strong>Screen View from Seat</strong> preview (save ₹0 Demo Holds in your account) or book paid tickets on BookMyShow.
           </span>
         </div>
 
@@ -298,11 +339,34 @@ export default function ShowtimesModal({
               </div>
             </div>
 
-            {/* Theaters Directory in Selected City */}
+            {/* Date Picker + Theaters Directory in Selected City */}
             <div className="showtimes-theaters-list">
-              <h3 style={{ fontSize: '1rem', color: '#f1f5f9', margin: '8px 0 12px', fontWeight: 600 }}>
-                Cinemas in {cityDetails.name} ({theaters.length})
-              </h3>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', margin: '8px 0 12px' }}>
+                <h3 style={{ fontSize: '1rem', color: '#f1f5f9', margin: 0, fontWeight: 600 }}>
+                  Cinemas in {cityDetails.name} ({theaters.length})
+                </h3>
+                <div style={{ display: 'flex', gap: '6px' }} role="tablist" aria-label="Select show date">
+                  {upcomingDates.map((d) => (
+                    <button
+                      key={d.iso}
+                      type="button"
+                      onClick={() => setSelectedDate(d.iso)}
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: '999px',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        border: selectedDate === d.iso ? '1px solid #e8b54d' : '1px solid rgba(255,255,255,0.14)',
+                        background: selectedDate === d.iso ? 'rgba(232, 181, 77, 0.18)' : 'transparent',
+                        color: selectedDate === d.iso ? '#e8b54d' : '#cbd5e1',
+                      }}
+                    >
+                      {d.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               {theaters.map((theater) => (
                 <div key={theater.id} className="theater-schedule-card">
                   <div className="theater-schedule-card__info">
@@ -322,6 +386,22 @@ export default function ShowtimesModal({
                       <MapPin size={12} />
                       <span>{theater.location}</span>
                     </div>
+                  </div>
+
+                  {/* Interactive Showtime Slots -> Opens Seat Selector + Screen View */}
+                  <div className="showtime-slots-row" role="group" aria-label={`Showtimes at ${theater.name}`}>
+                    {DEFAULT_SHOW_SLOTS.map((slot) => (
+                      <button
+                        key={slot.id}
+                        type="button"
+                        className="showtime-slot-pill"
+                        onClick={() => setActiveSeatSession({ theater, slot })}
+                        title={`Select seats & preview screen view for ${slot.time} at ${theater.name}`}
+                      >
+                        <span className="showtime-slot-pill__time">{slot.time}</span>
+                        <span className="showtime-slot-pill__fmt">{slot.format}</span>
+                      </button>
+                    ))}
                   </div>
 
                   {/* Actions: Book on BMS & Directions on Google Maps */}
@@ -404,6 +484,15 @@ export default function ShowtimesModal({
                 </div>
 
                 <div style={{ display: 'flex', gap: '10px', marginTop: '16px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => setActiveSeatSession({ theater: selectedTheater, slot: DEFAULT_SHOW_SLOTS[2] })}
+                    style={{ padding: '10px 16px', fontSize: '0.85rem', borderRadius: '8px' }}
+                  >
+                    <Ticket size={14} />
+                    <span>Select Seats &amp; Screen View</span>
+                  </button>
                   <a
                     href={`https://in.bookmyshow.com/explore/cinemas-${bmsCitySlug}`}
                     target="_blank"
@@ -439,6 +528,8 @@ export default function ShowtimesModal({
               </div>
             )}
           </div>
+        )}
+          </>
         )}
       </div>
     </div>

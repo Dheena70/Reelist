@@ -31,6 +31,28 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+
+  const handleGoogleSignIn = async () => {
+    setError("");
+    setSuccessMsg("");
+    if (!isSupabaseConfigured) {
+      setError("Accounts are unavailable right now.");
+      return;
+    }
+    setIsGoogleLoading(true);
+    try {
+      const res = await analytics.loginWithGoogle();
+      if (!res.success) {
+        setError(res.error || "Could not connect with Google.");
+        setIsGoogleLoading(false);
+      }
+      // On success, browser redirects to Google OAuth
+    } catch {
+      setError("Could not start Google sign-in. Please try again.");
+      setIsGoogleLoading(false);
+    }
+  };
 
   // Preload Supabase client when auth modal opens
   useEffect(() => {
@@ -543,6 +565,54 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
           opacity: 0.65;
           cursor: not-allowed;
           box-shadow: none;
+        }
+
+        /* Google OAuth Divider & Button */
+        .verso-oauth-divider {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin: 14px 0 12px;
+          color: #64748b;
+          font-size: 12px;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.06em;
+        }
+        .verso-oauth-divider::before,
+        .verso-oauth-divider::after {
+          content: "";
+          flex: 1;
+          height: 1px;
+          background: #dfd8c8;
+        }
+        .verso-google-btn {
+          width: 100%;
+          background: #ffffff;
+          color: #0f172a;
+          border: 1.5px solid #d5cebf;
+          border-radius: 9999px;
+          padding: 11px 20px;
+          font-size: 14px;
+          font-weight: 700;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+          box-sizing: border-box;
+          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+        }
+        .verso-google-btn:hover:not(:disabled) {
+          background: #faf8f2;
+          border-color: #17382c;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+        }
+        .verso-google-btn:disabled {
+          opacity: 0.65;
+          cursor: not-allowed;
         }
 
         /* Switch Mode Footer Links */
@@ -1217,7 +1287,7 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
                 <button
                   type="submit"
                   className="verso-submit-btn"
-                  disabled={isSubmitting || !isSupabaseConfigured}
+                  disabled={isSubmitting || isGoogleLoading || !isSupabaseConfigured}
                 >
                   {isSubmitting ? (
                     <>
@@ -1226,6 +1296,32 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
                     </>
                   ) : (
                     "Sign in"
+                  )}
+                </button>
+
+                <div className="verso-oauth-divider"><span>or</span></div>
+
+                <button
+                  type="button"
+                  className="verso-google-btn"
+                  onClick={handleGoogleSignIn}
+                  disabled={isSubmitting || isGoogleLoading || !isSupabaseConfigured}
+                >
+                  {isGoogleLoading ? (
+                    <>
+                      <Loader2 size={16} className="animate-spin" />
+                      <span>Connecting to Google...</span>
+                    </>
+                  ) : (
+                    <>
+                      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+                        <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+                      </svg>
+                      <span>Continue with Google</span>
+                    </>
                   )}
                 </button>
 
@@ -1339,7 +1435,7 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
               <button
                 type="submit"
                 className="verso-submit-btn"
-                disabled={isSubmitting || !isSupabaseConfigured}
+                disabled={isSubmitting || isGoogleLoading || !isSupabaseConfigured}
               >
                 {isSubmitting ? (
                   <>
@@ -1348,6 +1444,32 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
                   </>
                 ) : (
                   "Create account"
+                )}
+              </button>
+
+              <div className="verso-oauth-divider"><span>or</span></div>
+
+              <button
+                type="button"
+                className="verso-google-btn"
+                onClick={handleGoogleSignIn}
+                disabled={isSubmitting || isGoogleLoading || !isSupabaseConfigured}
+              >
+                {isGoogleLoading ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" />
+                    <span>Connecting to Google...</span>
+                  </>
+                ) : (
+                  <>
+                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                      <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+                      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+                      <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+                      <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+                    </svg>
+                    <span>Continue with Google</span>
+                  </>
                 )}
               </button>
 

@@ -327,6 +327,34 @@ export const analytics = {
     }
   },
 
+  async loginWithGoogle() {
+    const supabase = await getSupabase();
+    if (!supabase || !isSupabaseConfigured) {
+      return { success: false, error: 'Google sign-in is unavailable right now.' };
+    }
+
+    try {
+      const redirectTo = typeof window !== 'undefined' ? window.location.origin : undefined;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo,
+        },
+      });
+
+      if (error) {
+        return {
+          success: false,
+          error: error.message || 'Could not start Google sign-in. Please ensure Google OAuth is enabled.',
+        };
+      }
+
+      return { success: true };
+    } catch {
+      return { success: false, error: 'Could not start Google sign-in. Please try again later.' };
+    }
+  },
+
   async resetPassword(email) {
     const supabase = await getSupabase();
     if (!supabase || !isSupabaseConfigured) {

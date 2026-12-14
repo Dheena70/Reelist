@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useRef, useCallback, lazy, Suspense } from 'react';
+import { useEffect, useMemo, useState, useRef, useCallback, Suspense } from 'react';
 import {
   DoorOpen,
   Film,
@@ -15,6 +15,7 @@ import { tmdb, getLanguageLabel } from './api/tmdb.js';
 import { analytics } from './api/analytics.js';
 import { hasPersistedSession, getSupabase } from './lib/supabase.js';
 import { updatePageMeta } from './utils/meta.js';
+import { lazyWithRetry } from './utils/lazyWithRetry.js';
 import SearchBar from './components/SearchBar.jsx';
 import MovieGrid from './components/MovieGrid.jsx';
 import MonsterAuth from './components/MonsterAuth.jsx';
@@ -30,16 +31,16 @@ import {
   getReelistTopRated,
 } from './api/userData.js';
 
-const MovieModal = lazy(() => import('./components/MovieModal.jsx'));
-const ShowtimesModal = lazy(() => import('./components/ShowtimesModal.jsx'));
-const TheaterScreen = lazy(() => import('./components/TheaterScreen.jsx'));
-const NotFound = lazy(() => import('./components/NotFound.jsx'));
-const PrivacyPolicyModal = lazy(() => import('./components/PrivacyPolicyModal.jsx'));
-const TermsModal = lazy(() => import('./components/TermsModal.jsx'));
-const ContactModal = lazy(() => import('./components/ContactModal.jsx'));
-const ThankYouModal = lazy(() => import('./components/ThankYouModal.jsx'));
-const UserProfileModal = lazy(() => import('./components/UserProfileModal.jsx'));
-const PublicProfileModal = lazy(() => import('./components/PublicProfileModal.jsx'));
+const MovieModal = lazyWithRetry(() => import('./components/MovieModal.jsx'));
+const ShowtimesModal = lazyWithRetry(() => import('./components/ShowtimesModal.jsx'));
+const TheaterScreen = lazyWithRetry(() => import('./components/TheaterScreen.jsx'));
+const NotFound = lazyWithRetry(() => import('./components/NotFound.jsx'));
+const PrivacyPolicyModal = lazyWithRetry(() => import('./components/PrivacyPolicyModal.jsx'));
+const TermsModal = lazyWithRetry(() => import('./components/TermsModal.jsx'));
+const ContactModal = lazyWithRetry(() => import('./components/ContactModal.jsx'));
+const ThankYouModal = lazyWithRetry(() => import('./components/ThankYouModal.jsx'));
+const UserProfileModal = lazyWithRetry(() => import('./components/UserProfileModal.jsx'));
+const PublicProfileModal = lazyWithRetry(() => import('./components/PublicProfileModal.jsx'));
 
 function getUserInitials(user) {
   if (!user) return 'U';

@@ -9,7 +9,7 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "கள்ளக்குறிச்சி",
     "bmsSlug": "kallakurichi",
     "region": "Central",
-    "theatersCount": 13
+    "theatersCount": 14
   },
   {
     "id": "salem",
@@ -401,6 +401,13 @@ export const CITY_THEATERS = {
       "shortName": "Barkath Sankarapuram",
       "location": "Palapattu / Poottai Main Rd, Sankarapuram 606401",
       "format": "Single Screen"
+    },
+    {
+      "id": "kallakurichi-th-14",
+      "name": "Jai Sairam Theater",
+      "shortName": "Jai Sairam Ulundurpet",
+      "location": "Ulundurpet, Kallakurichi Dist 606107",
+      "format": "Regional Cinema"
     }
   ],
   "salem": [

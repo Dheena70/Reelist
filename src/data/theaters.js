@@ -233,7 +233,7 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "மதுரை",
     "bmsSlug": "madurai",
     "region": "South",
-    "theatersCount": 4
+    "theatersCount": 27
   },
   {
     "id": "dindigul",
@@ -241,7 +241,7 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "திண்டுக்கல்",
     "bmsSlug": "dindigul",
     "region": "South",
-    "theatersCount": 2
+    "theatersCount": 5
   },
   {
     "id": "theni",
@@ -249,31 +249,31 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "தேனி",
     "bmsSlug": "theni",
     "region": "South",
-    "theatersCount": 2
+    "theatersCount": 8
   },
   {
     "id": "virudhunagar",
     "name": "Virudhunagar (Sivakasi)",
     "tamilName": "விருதுநகர்",
-    "bmsSlug": "sivakasi",
+    "bmsSlug": "virudhunagar",
     "region": "South",
-    "theatersCount": 2
+    "theatersCount": 8
   },
   {
     "id": "sivagangai",
     "name": "Sivagangai (Karaikudi)",
     "tamilName": "சிவகங்கை",
-    "bmsSlug": "karaikudi",
+    "bmsSlug": "sivaganga",
     "region": "South",
-    "theatersCount": 2
+    "theatersCount": 8
   },
   {
     "id": "ramanathapuram",
     "name": "Ramanathapuram",
     "tamilName": "ராமநாதபுரம்",
-    "bmsSlug": "madurai",
+    "bmsSlug": "ramanathapuram",
     "region": "South",
-    "theatersCount": 2
+    "theatersCount": 4
   },
   {
     "id": "tirunelveli",
@@ -281,7 +281,7 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "திருநெல்வேலி",
     "bmsSlug": "tirunelveli",
     "region": "South",
-    "theatersCount": 3
+    "theatersCount": 8
   },
   {
     "id": "thoothukudi",
@@ -289,15 +289,15 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "தூத்துக்குடி",
     "bmsSlug": "tuticorin",
     "region": "South",
-    "theatersCount": 2
+    "theatersCount": 14
   },
   {
     "id": "tenkasi",
     "name": "Tenkasi",
     "tamilName": "தென்காசி",
-    "bmsSlug": "tirunelveli",
+    "bmsSlug": "tenkasi",
     "region": "South",
-    "theatersCount": 2
+    "theatersCount": 8
   },
   {
     "id": "kanyakumari",
@@ -305,7 +305,7 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "கன்னியாகுமரி",
     "bmsSlug": "nagercoil",
     "region": "South",
-    "theatersCount": 2
+    "theatersCount": 8
   }
 ];
 
@@ -2595,205 +2595,707 @@ export const CITY_THEATERS = {
   "madurai": [
     {
       "id": "madurai-th-1",
-      "name": "Vetri Cinemas",
-      "shortName": "Vetri Cinemas",
-      "location": "Villapuram, Madurai",
-      "distance": "2.5 km",
-      "format": "RGB Laser • Dolby Atmos"
+      "name": "Vetri Cinemas (Mattuthavani)",
+      "shortName": "Vetri Mattuthavani",
+      "location": "Uthangudi (Opp. Mattuthavani Bus Stand), Madurai",
+      "format": "5-Screen Multiplex"
     },
     {
       "id": "madurai-th-2",
-      "name": "INOX: Vishaal De Mal",
-      "shortName": "INOX Vishaal De Mal",
-      "location": "Gokhale Road, Madurai",
-      "distance": "3.8 km",
-      "format": "4K Laser • Dolby Atmos"
+      "name": "Vetri Cinemas (Villapuram)",
+      "shortName": "Vetri Villapuram",
+      "location": "Avaniyapuram Main Rd, Villapuram, Madurai",
+      "format": "3-Screen (Vetri, Laksha, Lakshan)"
     },
     {
       "id": "madurai-th-3",
-      "name": "Midland Multiplex",
-      "shortName": "Midland Multiplex",
-      "location": "Madurai Town",
-      "distance": "1.2 km",
-      "format": "Qube 4K • 7.1 Audio"
+      "name": "PVR INOX (Vishaal De Mall)",
+      "shortName": "PVR Vishaal De Mall",
+      "location": "Gokhale Rd, Chinna Chokkikulam, Madurai",
+      "format": "5-Screen Mall Multiplex"
     },
     {
       "id": "madurai-th-4",
+      "name": "Radiance Cinema",
+      "shortName": "Radiance Koodal Nagar",
+      "location": "Sikkandar Savadi, Koodal Nagar, Madurai",
+      "format": "5-Screen Multiplex • R-EPIQ"
+    },
+    {
+      "id": "madurai-th-5",
       "name": "Gopuram Cinemas",
-      "shortName": "Gopuram Cinemas",
-      "location": "Madurai Bye Pass",
-      "distance": "4.0 km",
-      "format": "Laser 4K • Dolby Surround"
+      "shortName": "Gopuram Sellur",
+      "location": "50 Feet Rd, Sellur, Madurai",
+      "format": "3-Screen Multiplex"
+    },
+    {
+      "id": "madurai-th-6",
+      "name": "Priya Complex (Cinipriya, Minipriya, Sugapriya)",
+      "shortName": "Priya Complex",
+      "location": "Anna Bus Stand, Shenoy Nagar, Madurai",
+      "format": "3-Screen Complex"
+    },
+    {
+      "id": "madurai-th-7",
+      "name": "Starline Cinemas",
+      "shortName": "Starline Milan'em",
+      "location": "Milan'em Mall, Managiri, Madurai",
+      "format": "3-Screen Mall Multiplex"
+    },
+    {
+      "id": "madurai-th-8",
+      "name": "Jazz & Arsh Cinemas",
+      "shortName": "Jazz & Arsh",
+      "location": "80 Feet Rd, K.K. Nagar, Madurai",
+      "format": "2-Screen Cinema"
+    },
+    {
+      "id": "madurai-th-9",
+      "name": "Ritzy Sha Cinemas",
+      "shortName": "Ritzy Sha",
+      "location": "Gandhi Nagar / Anna Nagar, Madurai",
+      "format": "2-Screen Cinema"
+    },
+    {
+      "id": "madurai-th-10",
+      "name": "Tamil Jaya Cinemas",
+      "shortName": "Tamil Jaya",
+      "location": "Natham Rd, Reserve Line, Madurai",
+      "format": "2-Screen Cinema"
+    },
+    {
+      "id": "madurai-th-11",
+      "name": "Shanmuga Cine Complex",
+      "shortName": "Shanmuga Kalavasal",
+      "location": "Kalavasal Junction, Madurai",
+      "format": "2-Screen Complex"
+    },
+    {
+      "id": "madurai-th-12",
+      "name": "Solamalai Cinemas",
+      "shortName": "Solamalai Arasaradi",
+      "location": "T.B. Main Rd, Arasaradi, Madurai",
+      "format": "City Cinema"
+    },
+    {
+      "id": "madurai-th-13",
+      "name": "Guru Theatre",
+      "shortName": "Guru Arapalayam",
+      "location": "Bypass Rd, Arapalayam, Madurai",
+      "format": "City Cinema"
+    },
+    {
+      "id": "madurai-th-14",
+      "name": "Midlaand Cinemas",
+      "shortName": "Midlaand Arasaradi",
+      "location": "Sammattipuram Main Rd, Arasaradi, Madurai",
+      "format": "City Cinema"
+    },
+    {
+      "id": "madurai-th-15",
+      "name": "Thanga Regal",
+      "shortName": "Thanga Regal",
+      "location": "West Veli St (Near Madurai Junction), Madurai",
+      "format": "City Cinema"
+    },
+    {
+      "id": "madurai-th-16",
+      "name": "Sakthi Cinemas",
+      "shortName": "Sakthi Simmakkal",
+      "location": "Naicker New St, Simmakkal, Madurai",
+      "format": "City Cinema"
+    },
+    {
+      "id": "madurai-th-17",
+      "name": "Ganesh Theatre",
+      "shortName": "Ganesh Kamarajar Salai",
+      "location": "Kamarajar Salai, Madurai",
+      "format": "City Cinema"
+    },
+    {
+      "id": "madurai-th-18",
+      "name": "Annamalai Theatre",
+      "shortName": "Annamalai Simmakkal",
+      "location": "Simmakkal, Madurai",
+      "format": "City Cinema"
+    },
+    {
+      "id": "madurai-th-19",
+      "name": "Dhevi Kalaivani Theater",
+      "shortName": "Dhevi Kalaivani",
+      "location": "Thirunagar, Madurai",
+      "format": "City Cinema"
+    },
+    {
+      "id": "madurai-th-20",
+      "name": "Palani Aarumuga Theatre",
+      "shortName": "Palani Aarumuga",
+      "location": "Anuppanadi, Madurai",
+      "format": "City Cinema"
+    },
+    {
+      "id": "madurai-th-21",
+      "name": "Sri Lakshmi Theatre",
+      "shortName": "Lakshmi Avaniyapuram",
+      "location": "Avaniyapuram, Madurai",
+      "format": "City Cinema"
+    },
+    {
+      "id": "madurai-th-22",
+      "name": "Ganesh Cinemas (Melur)",
+      "shortName": "Ganesh Melur",
+      "location": "Melur, Madurai Dist",
+      "format": "4-Screen Cinema"
+    },
+    {
+      "id": "madurai-th-23",
+      "name": "Ritzy Banu",
+      "shortName": "Ritzy Thirumangalam",
+      "location": "Thirumangalam, Madurai Dist",
+      "format": "Taluk Cinema"
+    },
+    {
+      "id": "madurai-th-24",
+      "name": "G2 Cinemas",
+      "shortName": "G2 Vadipatti",
+      "location": "Vadipatti, Madurai Dist",
+      "format": "2-Screen Cinema"
+    },
+    {
+      "id": "madurai-th-25",
+      "name": "Muneeswara Theatre",
+      "shortName": "Muneeswara Alanganallur",
+      "location": "Alanganallur, Madurai Dist",
+      "format": "Taluk Cinema"
+    },
+    {
+      "id": "madurai-th-26",
+      "name": "MVM Marudhu Cinema",
+      "shortName": "MVM Sholavandan",
+      "location": "Sholavandan, Madurai Dist",
+      "format": "Taluk Cinema"
+    },
+    {
+      "id": "madurai-th-27",
+      "name": "V Cinemas",
+      "shortName": "V Cinemas Mullippallam",
+      "location": "Mullippallam (Sholavandan), Madurai Dist",
+      "format": "Taluk Cinema"
     }
   ],
   "dindigul": [
     {
       "id": "dindigul-th-1",
-      "name": "Rajendra Multiplex",
-      "shortName": "Rajendra Multiplex",
-      "location": "Palani Road, Dindigul",
-      "distance": "1.8 km",
-      "format": "Laser 4K • Dolby Atmos"
+      "name": "Aarthi Grand Cineplex",
+      "shortName": "Aarthi Dindigul",
+      "location": "Aarthi Theatre Rd, Karunanidhi Nagar, Dindigul",
+      "format": "5-Screen Multiplex"
     },
     {
       "id": "dindigul-th-2",
-      "name": "NVGB Cinema",
-      "shortName": "NVGB Cinema",
-      "location": "Dindigul Town",
-      "distance": "1.0 km",
-      "format": "Qube 4K • 7.1 Audio"
+      "name": "Umaa Rajendra Cinemas",
+      "shortName": "Umaa Rajendra",
+      "location": "Round Rd / Canara Colony, Dindigul",
+      "format": "2-Screen (Umaa & Rajendra)"
+    },
+    {
+      "id": "dindigul-th-3",
+      "name": "Vijay Theatre 4K",
+      "shortName": "Vijay Dindigul",
+      "location": "Natham Rd, Rajalakshmi Nagar, Dindigul",
+      "format": "4K Projection"
+    },
+    {
+      "id": "dindigul-th-4",
+      "name": "Carnival Lakshmi Naga Cinemas / Ganesh Hall",
+      "shortName": "Lakshmi Naga",
+      "location": "Dindigul Bazaar / Round Rd, Dindigul",
+      "format": "City Cinema Hall"
+    },
+    {
+      "id": "dindigul-th-5",
+      "name": "J Cinemas",
+      "shortName": "J Cinemas Chinnalapatti",
+      "location": "Balasubramanian St, Chinnalapatti, Dindigul Dist",
+      "format": "Taluk Cinema"
     }
   ],
   "theni": [
     {
       "id": "theni-th-1",
-      "name": "Vetri Cinemas Theni",
+      "name": "Vetri Cinemas",
       "shortName": "Vetri Theni",
-      "location": "Madurai Main Road, Theni",
-      "distance": "1.5 km",
-      "format": "Laser 4K • Dolby Atmos"
+      "location": "Bhoothipuram Rd / RMTC Colony, Allinagaram, Theni",
+      "format": "4-Screen Multiplex"
     },
     {
       "id": "theni-th-2",
-      "name": "Rajendra Complex",
-      "shortName": "Rajendra Theni",
-      "location": "Bodinayakkanur Road, Theni",
-      "distance": "2.2 km",
-      "format": "Qube 4K • 7.1 Audio"
+      "name": "Lucky Cinemas",
+      "shortName": "Lucky Periyakulam",
+      "location": "Vadagarai / State Bank Colony, Periyakulam",
+      "format": "2-Screen Cinema"
+    },
+    {
+      "id": "theni-th-3",
+      "name": "Pavalam Theatre",
+      "shortName": "Pavalam Periyakulam",
+      "location": "Theni Hwy, Periyakulam",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "theni-th-4",
+      "name": "Parvathy Cinemas",
+      "shortName": "Parvathy Periyakulam",
+      "location": "Cumbum Rd, Periyakulam",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "theni-th-5",
+      "name": "Vetri Theatre",
+      "shortName": "Vetri Bodi",
+      "location": "Ammankulam, Bodinayakanur",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "theni-th-6",
+      "name": "ARRA Cinemas",
+      "shortName": "ARRA Bodi",
+      "location": "P.H. Rd, Bodinayakanur",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "theni-th-7",
+      "name": "MSP Theatre (VBL Theatre)",
+      "shortName": "MSP Andipatti",
+      "location": "Theni Hwy, Andipatti",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "theni-th-8",
+      "name": "Ponnusamy Theatre",
+      "shortName": "Ponnusamy Chinnamanur",
+      "location": "NH 183, Chinnamanur",
+      "format": "Town Cinema"
     }
   ],
   "virudhunagar": [
     {
       "id": "virudhunagar-th-1",
-      "name": "Royal Cinemas (Sivakasi)",
-      "shortName": "Royal Sivakasi",
-      "location": "Sattur Road, Sivakasi / Virudhunagar",
-      "distance": "2.0 km",
-      "format": "RGB Laser 4K • Dolby Atmos"
+      "name": "Rajalakshmi Theatre",
+      "shortName": "Rajalakshmi VNR",
+      "location": "Ramamoorthy Rd, Virudhunagar",
+      "format": "Town Cinema"
     },
     {
       "id": "virudhunagar-th-2",
-      "name": "Annapoorna Cinema",
-      "shortName": "Annapoorna Virudhunagar",
-      "location": "Virudhunagar Town",
-      "distance": "1.5 km",
-      "format": "Barco 4K • 7.1 Audio"
+      "name": "Ritzy Sri Ram Cinemas",
+      "shortName": "Ritzy Sri Ram",
+      "location": "Shivanandham Rd, Hanumaan Nagar, Virudhunagar",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "virudhunagar-th-3",
+      "name": "Apsara Theatre",
+      "shortName": "Apsara Virudhunagar",
+      "location": "Railway Feeder Rd, Sivagami Puram, Virudhunagar",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "virudhunagar-th-4",
+      "name": "Amirtharaj Theatre",
+      "shortName": "Amirtharaj Virudhunagar",
+      "location": "RR Nagar, Sivagami Puram, Virudhunagar",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "virudhunagar-th-5",
+      "name": "BIG Cinemas",
+      "shortName": "BIG Sivakasi",
+      "location": "Chairman Thangaiya Rd (Near Bus Stand), Sivakasi",
+      "format": "Town Multiplex"
+    },
+    {
+      "id": "virudhunagar-th-6",
+      "name": "Palaniandavar Theatre",
+      "shortName": "Palaniandavar Sivakasi",
+      "location": "Gnanagiri Rd, Palaniandavar Colony, Sivakasi",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "virudhunagar-th-7",
+      "name": "Ganesh Balaganesh Cinemas",
+      "shortName": "Ganesh Sivakasi",
+      "location": "Near Bus Stand, Parapatti, Sivakasi",
+      "format": "2-Screen Cinema"
+    },
+    {
+      "id": "virudhunagar-th-8",
+      "name": "SK Cinemas Latcham Theatre",
+      "shortName": "SK Latcham Thiruthangal",
+      "location": "Thiruthangal, Sivakasi",
+      "format": "Town Cinema"
     }
   ],
   "sivagangai": [
     {
       "id": "sivagangai-th-1",
-      "name": "Pandian Multiplex (Karaikudi)",
+      "name": "Pandian Cinemas",
       "shortName": "Pandian Karaikudi",
-      "location": "Sekkalai Road, Karaikudi / Sivagangai",
-      "distance": "2.0 km",
-      "format": "Barco Laser • Dolby Atmos"
+      "location": "Sekkalai Rd, Karaikudi",
+      "format": "Multiplex Complex"
     },
     {
       "id": "sivagangai-th-2",
-      "name": "Royal Screen",
-      "shortName": "Royal Sivagangai",
-      "location": "Madurai Road, Sivagangai",
-      "distance": "1.5 km",
-      "format": "Qube 4K"
+      "name": "Sathiyan Cinemas",
+      "shortName": "Sathiyan Karaikudi",
+      "location": "Sekkalai Rd, Kallukatti, Karaikudi",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "sivagangai-th-3",
+      "name": "Nataraja Theatre",
+      "shortName": "Nataraja Karaikudi",
+      "location": "Keelaoorani South, Senjai, Karaikudi",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "sivagangai-th-4",
+      "name": "Yazhini Cinemas",
+      "shortName": "Yazhini Sivagangai",
+      "location": "Gandhi Rd, Aranmanai Vaasal, Sivagangai",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "sivagangai-th-5",
+      "name": "JB Cinemas Future Films",
+      "shortName": "JB Sivagangai",
+      "location": "Aranmanai Vaasal (Near Bus Stand), Sivagangai",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "sivagangai-th-6",
+      "name": "Sri Venkateswara Theatre",
+      "shortName": "Venkateswara Kalaiyarkovil",
+      "location": "Kalaiyarkovil, Sivagangai Dist",
+      "format": "Taluk Cinema"
+    },
+    {
+      "id": "sivagangai-th-7",
+      "name": "Aruna Theater",
+      "shortName": "Aruna Devakottai",
+      "location": "Manthoppu St, Devakottai",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "sivagangai-th-8",
+      "name": "Impala Sri Lakshmi Theater",
+      "shortName": "Impala Devakottai",
+      "location": "Devakottai, Sivagangai Dist",
+      "format": "Town Cinema"
     }
   ],
   "ramanathapuram": [
     {
       "id": "ramanathapuram-th-1",
-      "name": "Jothi Multiplex",
-      "shortName": "Jothi Ramanathapuram",
-      "location": "Rameswaram Road, Ramanathapuram",
-      "distance": "1.8 km",
-      "format": "Laser 4K • 7.1 Surround"
+      "name": "The Cine Lounge (GSM Mall)",
+      "shortName": "Cine Lounge GSM",
+      "location": "Mandapam Rd, Kadampa Nagar, Ramanathapuram",
+      "format": "3-Screen • Dolby 7.1"
     },
     {
       "id": "ramanathapuram-th-2",
-      "name": "Santhosh Theatres",
-      "shortName": "Santhosh Ramnad",
-      "location": "Town Center, Ramanathapuram",
-      "distance": "1.2 km",
-      "format": "Qube 4K"
+      "name": "Ramesh Theatre",
+      "shortName": "Ramesh Ramnad",
+      "location": "Railway Feeder Rd, Gandhi Nagar, Ramanathapuram",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "ramanathapuram-th-3",
+      "name": "Jagan Theatre",
+      "shortName": "Jagan Ramnad",
+      "location": "Devipattinam Rd, Vaigai Nagar, Ramanathapuram",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "ramanathapuram-th-4",
+      "name": "D Cinema",
+      "shortName": "D Cinema Ramnad",
+      "location": "East Coast Rd, Chalai Bazar, Ramanathapuram",
+      "format": "Town Cinema"
     }
   ],
   "tirunelveli": [
     {
       "id": "tirunelveli-th-1",
       "name": "Ram Muthuram Cinemas",
-      "shortName": "Ram Muthuram Cinemas",
-      "location": "Vannarpettai, Tirunelveli",
-      "distance": "2.2 km",
-      "format": "RGB 4K Laser • Dolby Atmos"
+      "shortName": "Ram Muthuram",
+      "location": "Madurai Rd, Tirunelveli Junction",
+      "format": "2-Screen Multiplex"
     },
     {
       "id": "tirunelveli-th-2",
-      "name": "Perinba Vilas Multiplex",
-      "shortName": "Perinba Vilas",
-      "location": "Tirunelveli Town",
-      "distance": "1.5 km",
-      "format": "Barco 4K • 7.1 Surround"
+      "name": "Grande Muthuram Multiplex",
+      "shortName": "Grande Muthuram",
+      "location": "Madurai Main Rd, Tirunelveli Junction",
+      "format": "2-Screen Multiplex"
     },
     {
       "id": "tirunelveli-th-3",
+      "name": "PSS Multiplex",
+      "shortName": "PSS Vannarpettai",
+      "location": "South Bypass Rd, Vannarpettai, Tirunelveli",
+      "format": "4-Screen Multiplex"
+    },
+    {
+      "id": "tirunelveli-th-4",
+      "name": "Alangar Cinemas",
+      "shortName": "Alangar Melapalayam",
+      "location": "Nethaji Rd, Melapalayam, Tirunelveli",
+      "format": "City Cinema"
+    },
+    {
+      "id": "tirunelveli-th-5",
       "name": "Bombay Cinemas",
-      "shortName": "Bombay Cinemas",
-      "location": "High Ground, Tirunelveli",
-      "distance": "3.0 km",
-      "format": "Qube 4K Projection"
+      "shortName": "Bombay Tirunelveli",
+      "location": "Maharaja Nagar (Opp. High Ground), Tirunelveli",
+      "format": "City Cinema"
+    },
+    {
+      "id": "tirunelveli-th-6",
+      "name": "Sri Senthilvel Theatre",
+      "shortName": "Senthilvel Palayamkottai",
+      "location": "Sivalaperi Rd, Palayamkottai, Tirunelveli",
+      "format": "City Cinema"
+    },
+    {
+      "id": "tirunelveli-th-7",
+      "name": "Arunagiri Theatre",
+      "shortName": "Arunagiri Tirunelveli",
+      "location": "Kurukkuthurai Rd, Tirunelveli Junction",
+      "format": "City Cinema"
+    },
+    {
+      "id": "tirunelveli-th-8",
+      "name": "Central Theatre",
+      "shortName": "Central Tirunelveli",
+      "location": "Swami Nellaiappar High Rd, Tirunelveli Junction",
+      "format": "City Cinema"
     }
   ],
   "thoothukudi": [
     {
       "id": "thoothukudi-th-1",
-      "name": "Balakrishna Multiplex",
-      "shortName": "Balakrishna Tuticorin",
-      "location": "Palayamkottai Road, Thoothukudi",
-      "distance": "2.0 km",
-      "format": "Laser 4K • Dolby Atmos"
+      "name": "KSPS Cinemas (Ganapathy Kalaiarangam)",
+      "shortName": "KSPS Thoothukudi",
+      "location": "Boltenpuram, Near Beach Rd, Thoothukudi",
+      "format": "2-Screen Cinema"
     },
     {
       "id": "thoothukudi-th-2",
-      "name": "KS Theatres",
-      "shortName": "KS Theatres Tuticorin",
-      "location": "Thoothukudi Town",
-      "distance": "1.5 km",
-      "format": "Qube 4K • 7.1 Audio"
+      "name": "Perison Plaza Cinema",
+      "shortName": "Perison Plaza",
+      "location": "Sixty Feet Rd, Polpettai East, Thoothukudi",
+      "format": "City Cinema"
+    },
+    {
+      "id": "thoothukudi-th-3",
+      "name": "Sri Balakrishna Talkies (Balki)",
+      "shortName": "Balki Thoothukudi",
+      "location": "Sivan Kovil St, Shanmugapuram, Thoothukudi",
+      "format": "2-Screen (Viki & Tani)"
+    },
+    {
+      "id": "thoothukudi-th-4",
+      "name": "Cleopatra Multiplex",
+      "shortName": "Cleopatra Thoothukudi",
+      "location": "South Cotton Rd, Shanmugapuram, Thoothukudi",
+      "format": "2-Screen Multiplex"
+    },
+    {
+      "id": "thoothukudi-th-5",
+      "name": "Raj Cine Complex",
+      "shortName": "Raj Thoothukudi",
+      "location": "Toovipuram 1st St, Thoothukudi",
+      "format": "City Cinema"
+    },
+    {
+      "id": "thoothukudi-th-6",
+      "name": "Sathya Theater",
+      "shortName": "Sathya Thalamuthu",
+      "location": "Thalamuthu Nagar / Mappilaiurani, Thoothukudi",
+      "format": "City Cinema"
+    },
+    {
+      "id": "thoothukudi-th-7",
+      "name": "Sri Murugan Theatre",
+      "shortName": "Murugan Thoothukudi",
+      "location": "Thalamuthu Nagar Main Rd, Thoothukudi",
+      "format": "City Cinema"
+    },
+    {
+      "id": "thoothukudi-th-8",
+      "name": "Sathyabama (SBT) Multiplex",
+      "shortName": "SBT Kovilpatti",
+      "location": "Kovilpatti Main Rd, Iluppaiyurani, Kovilpatti",
+      "format": "Town Multiplex"
+    },
+    {
+      "id": "thoothukudi-th-9",
+      "name": "Lakshmi Multiplex",
+      "shortName": "Lakshmi Kovilpatti",
+      "location": "Opp. Old Bus Stand, Kovilpatti",
+      "format": "Town Multiplex"
+    },
+    {
+      "id": "thoothukudi-th-10",
+      "name": "PSN Theatre",
+      "shortName": "PSN South Authoor",
+      "location": "Tiruchendur-Kanyakumari Rd, South Authoor",
+      "format": "Taluk Cinema"
+    },
+    {
+      "id": "thoothukudi-th-11",
+      "name": "Bambaiyaa Theater",
+      "shortName": "Bambaiyaa Authoor",
+      "location": "South Authoor, Thoothukudi Dist",
+      "format": "Taluk Cinema"
+    },
+    {
+      "id": "thoothukudi-th-12",
+      "name": "Thangam Theatre",
+      "shortName": "Thangam Arumuganeri",
+      "location": "Arumuganeri, Thoothukudi Dist",
+      "format": "Taluk Cinema"
+    },
+    {
+      "id": "thoothukudi-th-13",
+      "name": "Chandra Talkies",
+      "shortName": "Chandra Eral",
+      "location": "Eral, Thoothukudi Dist",
+      "format": "Taluk Cinema"
+    },
+    {
+      "id": "thoothukudi-th-14",
+      "name": "Lakshmi Theatre / Sri Lakshmi Cinemas",
+      "shortName": "Lakshmi Sathankulam",
+      "location": "Sathankulam, Thoothukudi Dist",
+      "format": "Taluk Cinema"
     }
   ],
   "tenkasi": [
     {
       "id": "tenkasi-th-1",
-      "name": "New Sri Meenakshi Theatres",
-      "shortName": "Sri Meenakshi Tenkasi",
-      "location": "Madurai Road, Tenkasi",
-      "distance": "1.5 km",
-      "format": "Barco 4K • Dolby Atmos"
+      "name": "PSS Multiplex (Tenkasi)",
+      "shortName": "PSS Tenkasi",
+      "location": "Railway Feeder Rd (Opp. Railway Station), Tenkasi",
+      "format": "3+ Screens • EPIQ"
     },
     {
       "id": "tenkasi-th-2",
-      "name": "Ganapathy Cinema",
-      "shortName": "Ganapathy Tenkasi",
+      "name": "Sri Padmam Theatre",
+      "shortName": "Sri Padmam Tenkasi",
       "location": "Tenkasi Town",
-      "distance": "1.0 km",
-      "format": "Qube 4K 7.1"
+      "format": "Town Cinema"
+    },
+    {
+      "id": "tenkasi-th-3",
+      "name": "Geethalaya Cinemas",
+      "shortName": "Geethalaya Sankarankovil",
+      "location": "Bharathiyar 8th St, Sankarankovil",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "tenkasi-th-4",
+      "name": "Gomathi Sankar Cinema Theatre",
+      "shortName": "Gomathi Sankar",
+      "location": "SH 41, Sankarankovil",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "tenkasi-th-5",
+      "name": "TPV Multiplex",
+      "shortName": "TPV Alangulam",
+      "location": "Alangulam, Tenkasi Dist",
+      "format": "Town Multiplex"
+    },
+    {
+      "id": "tenkasi-th-6",
+      "name": "Kavitha Theatre",
+      "shortName": "Kavitha Surandai",
+      "location": "Surandai, Tenkasi Dist",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "tenkasi-th-7",
+      "name": "Natraj Theatre",
+      "shortName": "Natraj Surandai",
+      "location": "Surandai, Tenkasi Dist",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "tenkasi-th-8",
+      "name": "MahaRaja Theatre",
+      "shortName": "MahaRaja Kadayanallur",
+      "location": "Kadayanallur, Tenkasi Dist",
+      "format": "Town Cinema"
     }
   ],
   "kanyakumari": [
     {
       "id": "kanyakumari-th-1",
-      "name": "Chakravarthy Cinemas",
-      "shortName": "Chakravarthy Nagercoil",
-      "location": "Court Road, Nagercoil, Kanyakumari",
-      "distance": "1.5 km",
-      "format": "RGB Laser 4K • Dolby Atmos"
+      "name": "PVP Multiplex",
+      "shortName": "PVP Nagercoil",
+      "location": "M.S. Rd, Mela Theru Karai / Krishnancoil, Nagercoil",
+      "format": "3-Screen Multiplex"
     },
     {
       "id": "kanyakumari-th-2",
-      "name": "Karthik Multiplex",
-      "shortName": "Karthik Multiplex",
-      "location": "Cape Road, Kanyakumari / Nagercoil",
-      "distance": "2.5 km",
-      "format": "Barco 4K • 7.1 Surround"
+      "name": "Sri Karthigai Theatre",
+      "shortName": "Sri Karthigai Nagercoil",
+      "location": "Balamore Rd, Vadasery / Ozhuginasery, Nagercoil",
+      "format": "2-Screen Cinema"
+    },
+    {
+      "id": "kanyakumari-th-3",
+      "name": "Rajesh Theatre",
+      "shortName": "Rajesh Nagercoil",
+      "location": "Balamore Rd, Vadasery, Nagercoil",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "kanyakumari-th-4",
+      "name": "Shree Valli Theatre",
+      "shortName": "Shree Valli Nagercoil",
+      "location": "SH 46, Vadasery, Nagercoil",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "kanyakumari-th-5",
+      "name": "Shri Rama Theatre",
+      "shortName": "Shri Rama Vellichanthai",
+      "location": "Vellichanthai, Kanyakumari Dist",
+      "format": "Regional Cinema"
+    },
+    {
+      "id": "kanyakumari-th-6",
+      "name": "Anand Cinemas",
+      "shortName": "Anand Marthandam",
+      "location": "Market Rd, Gandhi Maithanam Jct, Marthandam",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "kanyakumari-th-7",
+      "name": "Lakshmi Cinemas",
+      "shortName": "Lakshmi Kuzhithurai",
+      "location": "Railway Station Rd, Kuzhithurai",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "kanyakumari-th-8",
+      "name": "Chakravarthy Cinemas",
+      "shortName": "Chakravarthy Kavalkinaru",
+      "location": "Rajas City, Kavalkinaru, Kanyakumari Dist",
+      "format": "Highway Cinema"
     }
   ]
 };

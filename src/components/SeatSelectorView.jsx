@@ -11,6 +11,7 @@ import {
   Sparkles,
   Box,
   Grid,
+  Eye,
   Minus,
   Plus,
 } from 'lucide-react';
@@ -54,9 +55,8 @@ export default function SeatSelectorView({
   const [loadingSeats, setLoadingSeats] = useState(true);
   const [selectedSeats, setSelectedSeats] = useState([]);
   const [previewSeat, setPreviewSeat] = useState('E6');
-  const [viewMode, setViewMode] = useState('2d'); // '2d' | '3d'
+  const [viewMode, setViewMode] = useState('2d'); // '2d' | 'hall' | 'seat'
   const [ticketCount, setTicketCount] = useState(2);
-  const [threeDStartCamera, setThreeDStartCamera] = useState('hall');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [confirmedBooking, setConfirmedBooking] = useState(null);
@@ -107,11 +107,6 @@ export default function SeatSelectorView({
     }
     setSelectedSeats(best);
     setPreviewSeat(best[0]);
-  };
-
-  const open3DView = (camMode = 'hall') => {
-    setThreeDStartCamera(camMode);
-    setViewMode('3d');
   };
 
   const totalInr = calculateSeatsTotal(selectedSeats);
@@ -331,7 +326,7 @@ export default function SeatSelectorView({
         </div>
       </div>
 
-      {/* Mode Switcher Bar: 2D Map vs 3D View + Best Seats Finder (inspired by seats.movie) */}
+      {/* Mode Switcher Bar: 2D Map | 3D Hall | Seat View + Best Seats Finder */}
       <div
         style={{
           display: 'flex',
@@ -378,8 +373,8 @@ export default function SeatSelectorView({
           <button
             type="button"
             role="tab"
-            aria-selected={viewMode === '3d'}
-            onClick={() => open3DView(selectedSeats.length > 0 ? 'seat' : 'hall')}
+            aria-selected={viewMode === 'hall'}
+            onClick={() => setViewMode('hall')}
             style={{
               border: 'none',
               borderRadius: '7px',
@@ -390,12 +385,34 @@ export default function SeatSelectorView({
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
-              background: viewMode === '3d' ? '#e8b54d' : 'transparent',
-              color: viewMode === '3d' ? '#0b0b0f' : '#cbd5e1',
+              background: viewMode === 'hall' ? '#e8b54d' : 'transparent',
+              color: viewMode === 'hall' ? '#0b0b0f' : '#cbd5e1',
             }}
           >
             <Box size={13} />
-            <span>3D View</span>
+            <span>3D Hall</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'seat'}
+            onClick={() => setViewMode('seat')}
+            style={{
+              border: 'none',
+              borderRadius: '7px',
+              padding: '6px 12px',
+              fontSize: '12px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              background: viewMode === 'seat' ? '#e8b54d' : 'transparent',
+              color: viewMode === 'seat' ? '#0b0b0f' : '#cbd5e1',
+            }}
+          >
+            <Eye size={13} />
+            <span>Seat View</span>
           </button>
         </div>
 
@@ -456,7 +473,7 @@ export default function SeatSelectorView({
         </div>
       </div>
 
-      {viewMode === '3d' ? (
+      {viewMode !== '2d' ? (
         <ScreenSeatPreview
           seatId={previewSeat}
           movie={movie}
@@ -465,7 +482,8 @@ export default function SeatSelectorView({
           onSelectSeat={(sid) => setPreviewSeat(sid)}
           onToggleSeat={handleToggleSeat}
           fullStage
-          initialCameraMode={threeDStartCamera}
+          cameraMode={viewMode}
+          onRequestSeatView={() => setViewMode('seat')}
         />
       ) : (
         /* Side-by-Side Split: Seat Grid (Left) + Live 3D Screen View from Seat (Right) */
@@ -615,7 +633,7 @@ export default function SeatSelectorView({
           occupiedSeats={occupiedSeats}
           onSelectSeat={(sid) => setPreviewSeat(sid)}
           onToggleSeat={handleToggleSeat}
-          initialCameraMode="seat"
+          cameraMode="seat"
         />
       </div>
       )}
@@ -687,15 +705,6 @@ export default function SeatSelectorView({
         </div>
 
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="btn-outline"
-            onClick={() => (viewMode === '3d' ? setViewMode('2d') : open3DView(selectedSeats.length > 0 ? 'seat' : 'hall'))}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 14px', fontSize: '12px', borderRadius: '8px', cursor: 'pointer' }}
-          >
-            {viewMode === '3d' ? <Grid size={13} /> : <Box size={13} />}
-            <span>{viewMode === '3d' ? '2D Map' : '3D'}</span>
-          </button>
           <a
             href={bmsSearchUrl}
             target="_blank"

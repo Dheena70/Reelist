@@ -195,7 +195,7 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
       expect(pair).not.toContain('E6');
     });
 
-    it('supports Best Seats auto-pick and switching between 2D Map, 3D View Hall, and Seat POV', async () => {
+    it('supports Best Seats auto-pick and switching between 2D Map, 3D Hall, and Seat View', async () => {
       const eqSeats = vi.fn().mockResolvedValue({ data: [], error: null });
       mockFrom.mockReturnValue({ select: vi.fn().mockReturnValue({ eq: eqSeats }) });
 
@@ -221,10 +221,14 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
       fireEvent.click(screen.getByText(/Best Seats/i));
       expect(screen.getByText(/\(2 seats\)/i)).toBeDefined();
 
-      fireEvent.click(screen.getByRole('tab', { name: /3D View/i }));
-      expect(screen.getByRole('button', { name: /^Hall$/i })).toBeDefined();
-      fireEvent.click(screen.getByRole('button', { name: /^Hall$/i }));
+      // Switch to 3D Hall tab (single clean switcher, no duplicate inner toggle)
+      fireEvent.click(screen.getByRole('tab', { name: /3D Hall/i }));
       expect(screen.getByText(/3D Auditorium • Drag to orbit/i)).toBeDefined();
+      expect(screen.queryByRole('group', { name: /3D Camera View/i })).toBeNull();
+
+      // Switch to Seat View tab
+      fireEvent.click(screen.getByRole('tab', { name: /Seat View/i }));
+      expect(screen.getByText(/Your view from/i)).toBeDefined();
     });
   });
 });

@@ -87,12 +87,12 @@ export default function ScreenSeatPreview({
   onSelectSeat,
   onToggleSeat,
   fullStage = false,
-  initialCameraMode = 'seat',
+  cameraMode = 'seat',
+  onRequestSeatView,
 }) {
   const metrics = computeSeatViewMetrics(seatId);
   const badgeStyle = COMFORT_COLORS[metrics.comfortLevel] || COMFORT_COLORS.good;
 
-  const [cameraMode, setCameraMode] = useState(initialCameraMode);
   const [lookOffset, setLookOffset] = useState({ yaw: 0, pitch: 0, zoom: 1 });
   const [hallOrbit, setHallOrbit] = useState({ yaw: -0.44, pitch: 0.44, zoom: 1 });
   const [screenRect, setScreenRect] = useState(null);
@@ -103,15 +103,17 @@ export default function ScreenSeatPreview({
   const canvasRef = useRef(null);
   const imageRef = useRef(null);
   const currentCamRef = useRef(
-    initialCameraMode === 'hall' ? getHallCameraPose(-0.44, 0.44, 1) : getSeatCameraPose(seatId, 0, 0, 1)
+    cameraMode === 'hall' ? getHallCameraPose(-0.44, 0.44, 1) : getSeatCameraPose(seatId, 0, 0, 1)
   );
   const hitboxesRef = useRef([]);
   const dragRef = useRef({ active: false, moved: false, startX: 0, startY: 0, baseYaw: 0, basePitch: 0 });
   const [imageVersion, setImageVersion] = useState(0);
 
   useEffect(() => {
-    setCameraMode(initialCameraMode);
-  }, [initialCameraMode]);
+    if (cameraMode === 'hall') {
+      setPlayingTrailer(false);
+    }
+  }, [cameraMode]);
 
   useEffect(() => {
     // Reset head look offset gently when changing active seat
@@ -301,7 +303,9 @@ export default function ScreenSeatPreview({
       setPlayingTrailer(false);
       return;
     }
-    setCameraMode('seat');
+    if (cameraMode === 'hall' && onRequestSeatView) {
+      onRequestSeatView();
+    }
     setLookOffset({ yaw: 0, pitch: 0, zoom: 1 });
     if (movie?.videos?.results?.length) {
       setTrailerUrl(pickTrailerEmbedUrl(movie, movie?.title || movie?.name));
@@ -354,87 +358,25 @@ export default function ScreenSeatPreview({
       {/* Header Bar */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-          <Eye size={15} color="#e8b54d" />
+          {cameraMode === 'hall' ? <Building2 size={15} color="#e8b54d" /> : <Eye size={15} color="#e8b54d" />}
           <span style={{ fontSize: '12px', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#f3f1ea' }}>
-            Screen View From Seat
+            {cameraMode === 'hall' ? '3D Auditorium Hall' : 'Screen View From Seat'}
           </span>
         </div>
 
-        {/* Camera Mode Toggle: Seat POV vs 3D Hall */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-          <div
-            role="group"
-            aria-label="3D Camera View"
-            style={{
-              display: 'inline-flex',
-              background: '#16161f',
-              borderRadius: '8px',
-              padding: '2px',
-              border: '1px solid rgba(255,255,255,0.1)',
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => {
-                setPlayingTrailer(false);
-                setCameraMode('seat');
-              }}
-              style={{
-                border: 'none',
-                borderRadius: '6px',
-                padding: '4px 9px',
-                fontSize: '11px',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                background: cameraMode === 'seat' ? '#e8b54d' : 'transparent',
-                color: cameraMode === 'seat' ? '#0b0b0f' : '#cbd5e1',
-              }}
-            >
-              <Eye size={12} />
-              <span>Seat</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setPlayingTrailer(false);
-                setCameraMode('hall');
-              }}
-              style={{
-                border: 'none',
-                borderRadius: '6px',
-                padding: '4px 9px',
-                fontSize: '11px',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                background: cameraMode === 'hall' ? '#e8b54d' : 'transparent',
-                color: cameraMode === 'hall' ? '#0b0b0f' : '#cbd5e1',
-              }}
-            >
-              <Building2 size={12} />
-              <span>Hall</span>
-            </button>
-          </div>
-
-          <span
-            style={{
-              fontSize: '12px',
-              fontWeight: 800,
-              padding: '3px 10px',
-              borderRadius: '999px',
-              background: 'rgba(232, 181, 77, 0.16)',
-              border: '1px solid rgba(232, 181, 77, 0.45)',
-              color: '#e8b54d',
-            }}
-          >
-            Seat {metrics.seatId} • {metrics.tierName}
-          </span>
-        </div>
+        <span
+          style={{
+            fontSize: '12px',
+            fontWeight: 800,
+            padding: '3px 10px',
+            borderRadius: '999px',
+            background: 'rgba(232, 181, 77, 0.16)',
+            border: '1px solid rgba(232, 181, 77, 0.45)',
+            color: '#e8b54d',
+          }}
+        >
+          Seat {metrics.seatId} • {metrics.tierName}
+        </span>
       </div>
 
       {/* Selected seats switcher chips (if multiple seats chosen) */}
@@ -448,7 +390,6 @@ export default function ScreenSeatPreview({
                 key={sid}
                 type="button"
                 onClick={() => {
-                  setCameraMode('seat');
                   onSelectSeat?.(sid);
                 }}
                 style={{

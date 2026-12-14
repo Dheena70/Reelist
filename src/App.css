@@ -5854,12 +5854,53 @@ body {
 .media-format-switcher {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   background: #13141f;
   border: 1.5px solid #28293d;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-lg);
   padding: 4px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  max-width: 100%;
+}
+
+.media-type-toggle {
+  display: inline-flex;
+  align-items: center;
+  background: #0b0c12;
+  border: 1px solid rgba(232, 181, 77, 0.3);
+  border-radius: var(--radius-full);
+  padding: 3px;
+  gap: 2px;
+  margin-left: 2px;
+}
+
+.media-type-toggle__opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-full);
+  padding: 0.38rem 0.9rem;
+  min-height: 32px;
+  color: var(--text-secondary);
+  font-family: var(--body);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.media-type-toggle__opt:hover {
+  color: var(--text-primary);
+}
+
+.media-type-toggle__opt.is-active {
+  background: var(--gold);
+  color: #0b0c10;
+  font-weight: 800;
+  box-shadow: 0 2px 10px rgba(232, 181, 77, 0.4);
 }
 
 .format-switch-btn {

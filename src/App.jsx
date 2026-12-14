@@ -820,16 +820,26 @@ export default function App() {
                         <span>Top Rated</span>
                       </button>
                       {(activeSection === 'trending' || (activeSection === 'top_rated' && topRatedSource === 'tmdb')) && (
-                        <button
-                          type="button"
-                          role="tab"
-                          aria-selected={mediaType === 'tv'}
-                          className={`format-switch-btn ${mediaType === 'tv' ? 'is-active' : ''}`}
-                          onClick={() => setMediaType((prev) => (prev === 'tv' ? 'movie' : 'tv'))}
-                        >
-                          <Tv size={14} />
-                          <span>{mediaType === 'tv' ? 'TV Shows' : 'Movies'}</span>
-                        </button>
+                        <div className="media-type-toggle" role="group" aria-label="Switch between Movies and TV Shows">
+                          <button
+                            type="button"
+                            aria-pressed={mediaType === 'movie'}
+                            className={`media-type-toggle__opt ${mediaType === 'movie' ? 'is-active' : ''}`}
+                            onClick={() => setMediaType('movie')}
+                          >
+                            <Film size={13} />
+                            <span>Movies</span>
+                          </button>
+                          <button
+                            type="button"
+                            aria-pressed={mediaType === 'tv'}
+                            className={`media-type-toggle__opt ${mediaType === 'tv' ? 'is-active' : ''}`}
+                            onClick={() => setMediaType('tv')}
+                          >
+                            <Tv size={13} />
+                            <span>TV Shows</span>
+                          </button>
+                        </div>
                       )}
                     </div>
                     )}

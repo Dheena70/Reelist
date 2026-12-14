@@ -185,7 +185,7 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "நாகப்பட்டினம்",
     "bmsSlug": "nagapattinam",
     "region": "Delta",
-    "theatersCount": 3
+    "theatersCount": 7
   },
   {
     "id": "tiruvarur",
@@ -2352,24 +2352,52 @@ export const CITY_THEATERS = {
   "nagapattinam": [
     {
       "id": "nagapattinam-th-1",
-      "name": "SMY CINEMAS",
+      "name": "SMY Cinemas (Pandian Talkies) A/C 4K Dolby Atmos",
       "shortName": "SMY Nagapattinam",
-      "location": "Tata Nagar, Nagapattinam 611001",
-      "format": "JBL Dolby Atmos • 3D Support"
+      "location": "Akkaraipettai-Poigainallur Rd, Tata Nagar, Nagapattinam 611001",
+      "format": "A/C • 4K • Dolby Atmos"
     },
     {
       "id": "nagapattinam-th-2",
-      "name": "Sundaram Theatre",
-      "shortName": "Sundaram Vedaranyam",
-      "location": "Vedaranyam, Nagapattinam Dist 614810",
-      "format": "Regional Screen"
+      "name": "Karthik Cinemas A/C 4K Dolby Atmos",
+      "shortName": "Karthik Nagapattinam",
+      "location": "Nagapattinam Town 611001",
+      "format": "A/C • 4K • Dolby Atmos"
     },
     {
       "id": "nagapattinam-th-3",
-      "name": "Sri Murugan Theatre",
-      "shortName": "Murugan Vedaranyam",
-      "location": "Vedaranyam, Nagapattinam Dist 614810",
-      "format": "Regional Screen"
+      "name": "Devi Cinemas 4K Dolby 7.1",
+      "shortName": "Devi Nagapattinam",
+      "location": "Public Office Rd, ASN Colony, Elancheran Nagar, Nagapattinam 611001",
+      "format": "4K • Dolby 7.1"
+    },
+    {
+      "id": "nagapattinam-th-4",
+      "name": "Ganesh Cinema Hall",
+      "shortName": "Ganesh Velippalayam",
+      "location": "Bharathi Market West St, Velippalayam, Nagapattinam 611001",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "nagapattinam-th-5",
+      "name": "Priya Theatre",
+      "shortName": "Priya Vedaranyam",
+      "location": "Nagai Rd, Vedaranyam 614810",
+      "format": "Regional Cinema"
+    },
+    {
+      "id": "nagapattinam-th-6",
+      "name": "Swastika Theatre",
+      "shortName": "Swastika Vedaranyam",
+      "location": "TTP Rd (Near Bus Stand), Vedaranyam 614810",
+      "format": "Regional Cinema"
+    },
+    {
+      "id": "nagapattinam-th-7",
+      "name": "Cinema Theatre (Arkattuthurai)",
+      "shortName": "Arkattuthurai Cinema",
+      "location": "Arkattuthurai, Vedaranyam 614810",
+      "format": "Regional Cinema"
     }
   ],
   "tiruvarur": [

@@ -10,8 +10,11 @@ export const isSupabaseConfigured = Boolean(
 
 export function hasPersistedSession() {
   try {
-    if (typeof window !== 'undefined' && window.location && window.location.hash) {
-      if (/#.*(access_token|refresh_token|type=recovery)/.test(window.location.hash)) {
+    if (typeof window !== 'undefined' && window.location) {
+      if (window.location.hash && /#.*(access_token|refresh_token|type=recovery)/.test(window.location.hash)) {
+        return true;
+      }
+      if (window.location.search && /[?&](code|access_token)=/.test(window.location.search)) {
         return true;
       }
     }

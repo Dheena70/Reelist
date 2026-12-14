@@ -9,6 +9,7 @@ function MovieCard({
   index,
   onOpenShowtimes,
   showShowtimes = false,
+  isGuestPreview = false,
   className = '',
 }) {
   const [imgError, setImgError] = useState(false);
@@ -45,8 +46,8 @@ function MovieCard({
           onSelect(movie);
         }
       }}
-      title={`Play trailer and view details for ${title}`}
-      aria-label={`Play trailer and view details for ${title} (${year})`}
+      title={isGuestPreview ? `Sign in to view ${title}, watch trailers & book seats` : `Play trailer and view details for ${title}`}
+      aria-label={isGuestPreview ? `Sign in to view ${title}` : `Play trailer and view details for ${title} (${year})`}
     >
       <div className="movie-card__poster">
         {poster && !imgError ? (
@@ -65,14 +66,19 @@ function MovieCard({
         ) : (
           <div className="movie-card__noposter">No Artwork</div>
         )}
-        <RatingBadge value={movie.vote_average} />
-        <div className="movie-card__action-hint" aria-hidden="true">
-          <Play size={11} fill="currentColor" />
-          <span>Trailer</span>
-        </div>
+        {!isGuestPreview && (
+          <>
+            <RatingBadge value={movie.vote_average} />
+            <div className="movie-card__action-hint" aria-hidden="true">
+              <Play size={11} fill="currentColor" />
+              <span>Trailer</span>
+            </div>
+          </>
+        )}
       </div>
 
-      <div className="movie-card__meta">
+      {!isGuestPreview && (
+        <div className="movie-card__meta">
         <h3 className="movie-card__title" title={title}>
           {title}
         </h3>
@@ -125,7 +131,8 @@ function MovieCard({
             </button>
           </div>
         )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

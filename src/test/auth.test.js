@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 const {
   mockSignUp,
   mockSignInWithPassword,
+  mockSignInWithOAuth,
   mockResetPasswordForEmail,
   mockUpdateUser,
   mockOnAuthStateChange,
@@ -10,6 +11,7 @@ const {
 } = vi.hoisted(() => ({
   mockSignUp: vi.fn(),
   mockSignInWithPassword: vi.fn(),
+  mockSignInWithOAuth: vi.fn(),
   mockResetPasswordForEmail: vi.fn(),
   mockUpdateUser: vi.fn(),
   mockOnAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
@@ -20,6 +22,7 @@ const mockSupabaseClient = {
   auth: {
     signUp: mockSignUp,
     signInWithPassword: mockSignInWithPassword,
+    signInWithOAuth: mockSignInWithOAuth,
     signOut: vi.fn(),
     resetPasswordForEmail: mockResetPasswordForEmail,
     updateUser: mockUpdateUser,
@@ -121,5 +124,27 @@ describe('Supabase Auth Integration', () => {
     const res = await analytics.updateUserPassword('NewStrongPass1!');
     expect(res.success).toBe(true);
     expect(mockUpdateUser).toHaveBeenCalledWith({ password: 'NewStrongPass1!' });
+  });
+
+  it('starts Google OAuth flow with origin redirect', async () => {
+    mockSignInWithOAuth.mockResolvedValueOnce({ data: {}, error: null });
+
+    const res = await analytics.loginWithGoogle();
+    expect(res.success).toBe(true);
+    expect(mockSignInWithOAuth).toHaveBeenCalledWith({
+      provider: 'google',
+      options: { redirectTo: expect.any(String) },
+    });
+  });
+
+  it('returns friendly error if Google OAuth provider fails', async () => {
+    mockSignInWithOAuth.mockResolvedValueOnce({
+      data: null,
+      error: { message: 'Unsupported provider: provider is not enabled' },
+    });
+
+    const res = await analytics.loginWithGoogle();
+    expect(res.success).toBe(false);
+    expect(res.error).toContain('Unsupported provider');
   });
 });

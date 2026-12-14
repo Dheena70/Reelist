@@ -217,6 +217,14 @@ export default function App() {
     await analytics.logout();
     setCurrentUser(null);
     setShowProfileModal(false);
+    setSelectedId(null);
+    setShowtimesMovie(null);
+    setPublicProfileUsername(null);
+    setQuery('');
+    setActiveQuery('');
+    setActiveSection('trending');
+    setCatalogLanguage('all');
+    setMediaType('movie');
     setShowCurtain(false);
   }, []);
 
@@ -224,9 +232,21 @@ export default function App() {
   useEffect(() => {
     let unsubscribe = () => {};
 
-    // Only initialize / subscribe on mount if a persisted session or recovery token might exist
+    // Only initialize / subscribe on mount if a persisted session, OAuth code, or recovery token might exist
     if (hasPersistedSession()) {
-      getSupabase().then(() => {
+      getSupabase().then((client) => {
+        if (client) {
+          client.auth.getSession().then(({ data }) => {
+            if (data?.session?.user) {
+              setCurrentUser(analytics.getCurrentUser() || {
+                id: data.session.user.id,
+                email: data.session.user.email,
+                name: data.session.user.user_metadata?.name || data.session.user.user_metadata?.full_name || data.session.user.email?.split('@')[0] || 'Viewer',
+                role: 'user',
+              });
+            }
+          }).catch(() => {});
+        }
         unsubscribe = analytics.onAuthStateChange((event, _session, user) => {
           setCurrentUser(user);
           if (event === 'PASSWORD_RECOVERY') {
@@ -334,6 +354,13 @@ export default function App() {
         setQuery(pendingAction.query);
         setActiveQuery(pendingAction.query);
         analytics.recordSearch(pendingAction.query);
+      } else if (pendingAction.type === 'open_movie' && pendingAction.movie) {
+        const m = pendingAction.movie;
+        const resolvedType = m?.media_type === 'tv' || (!m?.release_date && Boolean(m?.first_air_date)) ? 'tv' : 'movie';
+        setSelectedMediaType(resolvedType);
+        setSelectedId(m.id);
+      } else if (pendingAction.type === 'open_showtimes' && pendingAction.movie) {
+        setShowtimesMovie(pendingAction.movie);
       } else if (pendingAction.type === 'rate' && pendingAction.movieId && pendingAction.score) {
         setRating(pendingAction.mediaType || 'movie', pendingAction.movieId, pendingAction.score);
       } else if (pendingAction.type === 'reaction' && pendingAction.movieId && pendingAction.key) {
@@ -368,15 +395,29 @@ export default function App() {
   }, [currentUser, activeQuery, requireAuth]);
 
   const handleSelectMovie = useCallback((movie) => {
+    if (!currentUser) {
+      requireAuth('Sign in or continue with Google to watch trailers, book seats & explore reviews', {
+        type: 'open_movie',
+        movie,
+      });
+      return;
+    }
     analytics.recordMovieView();
     const resolvedType = movie?.media_type === 'tv' || (!movie?.release_date && Boolean(movie?.first_air_date)) ? 'tv' : 'movie';
     setSelectedMediaType(resolvedType);
     setSelectedId(movie.id);
-  }, []);
+  }, [currentUser, requireAuth]);
 
   const handleOpenShowtimes = useCallback((movie) => {
+    if (!currentUser) {
+      requireAuth('Sign in or continue with Google to check showtimes, pick seats & preview screen view', {
+        type: 'open_showtimes',
+        movie,
+      });
+      return;
+    }
     setShowtimesMovie(movie);
-  }, []);
+  }, [currentUser, requireAuth]);
 
   const handleSelectArtist = useCallback(async (artistSummary) => {
     if (!artistSummary) return;
@@ -500,11 +541,11 @@ export default function App() {
         </div>
 
         <div className="top-nav__actions">
-          {(displayedCatalogMovies[0] || movies[0]) && (
+          {currentUser && (displayedCatalogMovies[0] || movies[0]) && (
             <button
               type="button"
               className="top-nav__btn top-nav__btn--login"
-              onClick={() => setShowtimesMovie(displayedCatalogMovies[0] || movies[0])}
+              onClick={() => handleOpenShowtimes(displayedCatalogMovies[0] || movies[0])}
               title="Browse showtimes, seat map & screen view preview"
               style={{ background: 'rgba(232, 181, 77, 0.14)', border: '1px solid rgba(232, 181, 77, 0.4)', color: '#e8b54d' }}
             >
@@ -571,16 +612,34 @@ export default function App() {
       ) : (
         <>
           <header className="hero">
-            <p className="hero__eyebrow">Now screening</p>
+            <p className="hero__eyebrow">{currentUser ? 'Now screening' : 'Cinema Marquee'}</p>
             <h1 className="hero__title">Explore Cinema</h1>
-            <p className="hero__subtitle">Find what&apos;s trending, or search the whole marquee.</p>
-            <SearchBar
-              value={query}
-              onChange={setQuery}
-              onSubmit={handleSearchSubmit}
-              currentUser={currentUser}
-              onRequireAuth={requireAuth}
-            />
+            <p className="hero__subtitle">
+              {currentUser
+                ? "Find what's trending, book seats with live screen preview, or search the whole marquee."
+                : 'Sign in with Email or Google to unlock ticket booking, screen-view seat previews, trailers, and reviews.'}
+            </p>
+            {currentUser ? (
+              <SearchBar
+                value={query}
+                onChange={setQuery}
+                onSubmit={handleSearchSubmit}
+                currentUser={currentUser}
+                onRequireAuth={requireAuth}
+              />
+            ) : (
+              <div style={{ marginTop: '1.25rem', display: 'flex', justifyContent: 'center' }}>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => requireAuth('Sign in or continue with Google to unlock full access')}
+                  style={{ padding: '0 1.75rem', fontWeight: 700 }}
+                >
+                  <Sparkles size={15} />
+                  <span>Sign In / Continue with Google</span>
+                </button>
+              </div>
+            )}
             {activeQuery && (
               <div className="hero__actions">
                 <button
@@ -630,6 +689,9 @@ export default function App() {
                       error={error}
                       emptyLabel="Try another title, series, or artist name, or check the spelling."
                       onSelect={handleSelectMovie}
+                      onOpenShowtimes={handleOpenShowtimes}
+                      showShowtimes={Boolean(currentUser)}
+                      isGuestPreview={!currentUser}
                       onRetry={handleRetry}
                     />
                   </>
@@ -638,7 +700,7 @@ export default function App() {
             ) : (
               /* Home / Explore View */
               <>
-                {showOnboarding && (
+                {currentUser && showOnboarding && (
                   <div className="onboarding-guide-card" role="region" aria-label="Welcome Guide">
                     <div className="onboarding-guide-content">
                       <div className="onboarding-guide-badge">
@@ -671,7 +733,9 @@ export default function App() {
                   <div className="section-header-wrap section-header-wrap--with-toggle">
                     <div className="section-header-left">
                       <h2 id="trending-heading" className="section-heading">
-                        {catalogLanguage !== 'all'
+                        {!currentUser
+                          ? 'Featured Cinema Posters'
+                          : catalogLanguage !== 'all'
                           ? `${getLanguageLabel(catalogLanguage)} Releases`
                           : activeSection === 'now_playing'
                           ? 'In Theatres Now'
@@ -684,7 +748,9 @@ export default function App() {
                           : 'Trending Movies This Week'}
                       </h2>
                       <p className="section-subheading">
-                        {catalogLanguage !== 'all'
+                        {!currentUser
+                          ? 'Sign in to watch official trailers, reserve seats with Screen View preview, rate & review'
+                          : catalogLanguage !== 'all'
                           ? `Fresh Theatrical & Streaming Releases in ${getLanguageLabel(catalogLanguage)}`
                           : activeSection === 'now_playing'
                           ? 'Now Showing in Theatres across India & Tamil Nadu'
@@ -698,6 +764,7 @@ export default function App() {
                       </p>
                     </div>
 
+                    {currentUser && (
                     <div className="media-format-switcher" role="tablist" aria-label="Catalog section switcher">
                       <button
                         type="button"
@@ -764,9 +831,10 @@ export default function App() {
                         </button>
                       )}
                     </div>
+                    )}
                   </div>
 
-                  {activeSection === 'top_rated' && (
+                  {currentUser && activeSection === 'top_rated' && (
                     <div style={{ display: 'flex', gap: '8px', padding: '0.75rem 0 0', flexWrap: 'wrap' }} role="tablist" aria-label="Top rated source">
                       <button
                         type="button"
@@ -792,7 +860,7 @@ export default function App() {
                     </div>
                   )}
 
-                  {activeSection !== 'top_rated' && (
+                  {currentUser && activeSection !== 'top_rated' && (
                     <div className="catalog-language-bar-wrap">
                       <div className="catalog-language-bar" role="tablist" aria-label="Filter by language">
                         {[
@@ -830,6 +898,9 @@ export default function App() {
                         : 'No titles found in this language. Try another filter.'
                     }
                     onSelect={handleSelectMovie}
+                    onOpenShowtimes={handleOpenShowtimes}
+                    showShowtimes={Boolean(currentUser)}
+                    isGuestPreview={!currentUser}
                     onRetry={handleRetry}
                   />
                 </section>
@@ -886,18 +957,20 @@ export default function App() {
           <Film size={18} />
           <span>Trending</span>
         </button>
-        <button
-          type="button"
-          className="sticky-mobile-cta__item"
-          onClick={() => {
-            const topMovie = displayedCatalogMovies[0] || movies[0];
-            if (topMovie) setShowtimesMovie(topMovie);
-          }}
-          title="Check showtimes"
-        >
-          <Ticket size={18} />
-          <span>Showtimes</span>
-        </button>
+        {currentUser && (
+          <button
+            type="button"
+            className="sticky-mobile-cta__item"
+            onClick={() => {
+              const topMovie = displayedCatalogMovies[0] || movies[0];
+              if (topMovie) handleOpenShowtimes(topMovie);
+            }}
+            title="Check showtimes & seats"
+          >
+            <Ticket size={18} />
+            <span>Showtimes</span>
+          </button>
+        )}
         <button
           type="button"
           className="sticky-mobile-cta__item"

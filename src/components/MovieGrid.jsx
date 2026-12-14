@@ -2,7 +2,17 @@ import { useState } from 'react';
 import { Film, RotateCcw } from 'lucide-react';
 import MovieCard from './MovieCard.jsx';
 
-export default function MovieGrid({ movies, loading, error, emptyLabel, onSelect, onRetry }) {
+export default function MovieGrid({
+  movies,
+  loading,
+  error,
+  emptyLabel,
+  onSelect,
+  onRetry,
+  onOpenShowtimes,
+  showShowtimes = false,
+  isGuestPreview = false,
+}) {
   const [showAll, setShowAll] = useState(false);
 
   if (loading) {
@@ -62,7 +72,15 @@ export default function MovieGrid({ movies, loading, error, emptyLabel, onSelect
     <div className="movie-grid-container">
       <div className="movie-grid">
         {displayedMovies.map((movie, i) => (
-          <MovieCard movie={movie} key={movie.id} onSelect={onSelect} index={i} />
+          <MovieCard
+            movie={movie}
+            key={movie.id}
+            onSelect={onSelect}
+            index={i}
+            onOpenShowtimes={onOpenShowtimes}
+            showShowtimes={showShowtimes}
+            isGuestPreview={isGuestPreview}
+          />
         ))}
       </div>
 

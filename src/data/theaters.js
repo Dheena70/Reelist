@@ -65,7 +65,7 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "செங்கல்பட்டு",
     "bmsSlug": "chengalpattu",
     "region": "North",
-    "theatersCount": 2
+    "theatersCount": 19
   },
   {
     "id": "kanchipuram",
@@ -73,7 +73,7 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "காஞ்சிபுரம்",
     "bmsSlug": "kanchipuram",
     "region": "North",
-    "theatersCount": 2
+    "theatersCount": 6
   },
   {
     "id": "tiruvallur",
@@ -81,7 +81,7 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "திருவள்ளூர்",
     "bmsSlug": "chennai",
     "region": "North",
-    "theatersCount": 2
+    "theatersCount": 18
   },
   {
     "id": "vellore",
@@ -89,7 +89,7 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "வேலூர்",
     "bmsSlug": "vellore",
     "region": "North",
-    "theatersCount": 3
+    "theatersCount": 12
   },
   {
     "id": "ranipet",
@@ -97,13 +97,13 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "ராணிப்பேட்டை",
     "bmsSlug": "vellore",
     "region": "North",
-    "theatersCount": 2
+    "theatersCount": 3
   },
   {
     "id": "tirupattur",
     "name": "Tirupattur",
     "tamilName": "திருப்பத்தூர்",
-    "bmsSlug": "salem",
+    "bmsSlug": "vellore",
     "region": "North",
     "theatersCount": 2
   },
@@ -113,15 +113,15 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "திருவண்ணாமலை",
     "bmsSlug": "tiruvannamalai",
     "region": "North",
-    "theatersCount": 2
+    "theatersCount": 11
   },
   {
     "id": "villupuram",
     "name": "Villupuram",
     "tamilName": "விழுப்புரம்",
-    "bmsSlug": "pondicherry",
+    "bmsSlug": "villupuram",
     "region": "North",
-    "theatersCount": 2
+    "theatersCount": 7
   },
   {
     "id": "cuddalore",
@@ -1300,153 +1300,563 @@ export const CITY_THEATERS = {
   "chengalpattu": [
     {
       "id": "chengalpattu-th-1",
-      "name": "PVR Grand Southern",
-      "shortName": "PVR Grand Southern",
-      "location": "GST Road, Chengalpattu",
-      "distance": "3.5 km",
-      "format": "Laser 4K • Dolby Atmos"
+      "name": "Varadharaja Cinemas",
+      "shortName": "Varadharaja Tambaram",
+      "location": "190/2B, 1st Main Rd, Chitlapakkam, Tambaram 600064",
+      "format": "4-Screen • Barco 4K RGB Laser • Dolby Atmos"
     },
     {
       "id": "chengalpattu-th-2",
+      "name": "Vidya Theatre A/C RGB Laser",
+      "shortName": "Vidya Tambaram",
+      "location": "25/9, Kakkan St, West Tambaram 600045",
+      "format": "RGB Laser • Surround Audio"
+    },
+    {
+      "id": "chengalpattu-th-3",
+      "name": "MR Theatre",
+      "shortName": "MR Tambaram",
+      "location": "62, Chennai-Theni Hwy, Tambaram 600045",
+      "format": "4K 3D • A/C • Dolby 7.1"
+    },
+    {
+      "id": "chengalpattu-th-4",
+      "name": "Ganesh Cinemas",
+      "shortName": "Ganesh Anakaputhur",
+      "location": "9, Mannar Swamy Kovil St, Anakaputhur, Tambaram 600070",
+      "format": "Christie RGB Laser • Dolby Atmos"
+    },
+    {
+      "id": "chengalpattu-th-5",
+      "name": "MVR Cinemall",
+      "shortName": "MVR Guduvancheri",
+      "location": "121/2, Nandhivaram, Maraimalai Nagar / Guduvancheri 603202",
+      "format": "4-Screen • Barco 4K RGB Laser • Dolby Atmos / 7.1"
+    },
+    {
+      "id": "chengalpattu-th-6",
+      "name": "Seven Screen's Cinemas",
+      "shortName": "Seven Screens Kilambakkam",
+      "location": "Sky Hub Mall, 155A/1A1 GST Rd, Kilambakkam, Urapakkam 603210",
+      "format": "Multi-Screen Multiplex"
+    },
+    {
+      "id": "chengalpattu-th-7",
+      "name": "Sri Venkateswara Theater 4K A/C DTS",
+      "shortName": "Venkateswara Guduvancheri",
+      "location": "25, NH Service Rd, Nandivaram-Guduvancheri 603202",
+      "format": "A/C • 4K Projection • DTS"
+    },
+    {
+      "id": "chengalpattu-th-8",
       "name": "SRK Cinemas",
-      "shortName": "SRK Cinemas",
-      "location": "Chengalpattu Town",
-      "distance": "1.2 km",
-      "format": "Qube 4K • 7.1 Audio"
+      "shortName": "SRK Chengalpattu",
+      "location": "35/36, Kanchipuram High Rd, J C K Nagar, Chengalpattu 603002",
+      "format": "3-Screen • Barco 4K Laser 3D • Dolby Atmos"
+    },
+    {
+      "id": "chengalpattu-th-9",
+      "name": "Lathaa Cinemas",
+      "shortName": "Lathaa Chengalpattu",
+      "location": "56A, GST Rd, Varadharaja Nagar, Chengalpattu 603001",
+      "format": "A/C • 3D • Dolby Atmos"
+    },
+    {
+      "id": "chengalpattu-th-10",
+      "name": "AGS Cinemas Navalur",
+      "shortName": "AGS Navalur",
+      "location": "5th Floor, Vivira Mall, OMR, Navalur 603103",
+      "format": "Multi-Screen Mall Multiplex"
+    },
+    {
+      "id": "chengalpattu-th-11",
+      "name": "INOX - The Marina Mall",
+      "shortName": "INOX Marina Mall",
+      "location": "3rd Floor, The Marina Mall, OMR, Egattur, Navalur 600130",
+      "format": "Multi-Screen Luxury Multiplex"
+    },
+    {
+      "id": "chengalpattu-th-12",
+      "name": "PVR Heritage RSL ECR Chennai",
+      "shortName": "PVR Heritage ECR",
+      "location": "Near Uthandi Toll Gate, ECR, Uthandi 600119",
+      "format": "Multi-Screen Multiplex"
+    },
+    {
+      "id": "chengalpattu-th-13",
+      "name": "Rakki Cinemas, Kalavakkam",
+      "shortName": "Rakki Kalavakkam",
+      "location": "OMR, Thaiyur / Kalavakkam 603103",
+      "format": "EPIQ PLF Multiplex"
+    },
+    {
+      "id": "chengalpattu-th-14",
+      "name": "Arul Muruga Theatre A/C",
+      "shortName": "Arul Muruga Thiruporur",
+      "location": "Kannagapattu, Thiruporur, OMR 603110",
+      "format": "A/C • 4K Projection"
+    },
+    {
+      "id": "chengalpattu-th-15",
+      "name": "C3 Cinemas (Rohini), Laurel Mall",
+      "shortName": "C3 Laurel Mamandur",
+      "location": "Laurel Mall, GST Rd, Mamandur, Maduranthagam 603111",
+      "format": "Highway Mall Multiplex"
+    },
+    {
+      "id": "chengalpattu-th-16",
+      "name": "Kannappa Theater",
+      "shortName": "Kannappa Padappai",
+      "location": "Padappai, Chengalpattu Dist",
+      "format": "Regional Screen"
+    },
+    {
+      "id": "chengalpattu-th-17",
+      "name": "Kumaran Cinemas",
+      "shortName": "Kumaran Medavakkam",
+      "location": "Medavakkam, Chengalpattu Dist",
+      "format": "Regional Screen"
+    },
+    {
+      "id": "chengalpattu-th-18",
+      "name": "Miraj Cinemas (Sekaran Mall)",
+      "shortName": "Miraj Perumbakkam",
+      "location": "Sekaran Mall, Perumbakkam, Chengalpattu Dist",
+      "format": "Mall Multiplex"
+    },
+    {
+      "id": "chengalpattu-th-19",
+      "name": "GK Poonga Theatre 4K",
+      "shortName": "GK Poonga Uthiramerur",
+      "location": "Uthiramerur, Chengalpattu Dist",
+      "format": "4K Projection"
     }
   ],
   "kanchipuram": [
     {
       "id": "kanchipuram-th-1",
       "name": "Babu Cinemas",
-      "shortName": "Babu Cinemas",
-      "location": "Gandhi Road, Kanchipuram",
-      "distance": "1.0 km",
-      "format": "Laser 4K • Dolby Atmos"
+      "shortName": "Babu Kanchipuram",
+      "location": "Madam St, Pillaiyarpalayam, Kanchipuram 631501",
+      "format": "3-Screen • 4K RGB Laser • Dolby Atmos"
     },
     {
       "id": "kanchipuram-th-2",
-      "name": "Aruna Theatre",
-      "shortName": "Aruna Theatre",
-      "location": "Nellukkara Street, Kanchipuram",
-      "distance": "1.5 km",
-      "format": "Qube 4K • 7.1 Sound"
+      "name": "Aruna Cinemas",
+      "shortName": "Aruna Kanchipuram",
+      "location": "Railway Station Rd, Chinna Kanchipuram 631501",
+      "format": "Multi-Screen • RGB Laser 4K • Dolby Atmos"
+    },
+    {
+      "id": "kanchipuram-th-3",
+      "name": "Ram Dass Cinemas A/C DTS",
+      "shortName": "Ram Dass Sunguvarchatram",
+      "location": "SH 120, Sunguvarchatram, Sriperumbudur",
+      "format": "A/C • DTS Surround"
+    },
+    {
+      "id": "kanchipuram-th-4",
+      "name": "Parimalam Cinemas - Kovur",
+      "shortName": "Parimalam Kovur",
+      "location": "Porur Main Rd, Kovur / Kundrathur 600069",
+      "format": "Single Screen"
+    },
+    {
+      "id": "kanchipuram-th-5",
+      "name": "Karthikeyan Cinemas",
+      "shortName": "Karthikeyan Kanchipuram",
+      "location": "Kanchipuram Town 631501",
+      "format": "Local Cinema"
+    },
+    {
+      "id": "kanchipuram-th-6",
+      "name": "Sri Balasubramaniar Theatre",
+      "shortName": "Balasubramaniar Kanchi",
+      "location": "Kanchipuram Town 631501",
+      "format": "Local Cinema"
     }
   ],
   "tiruvallur": [
     {
       "id": "tiruvallur-th-1",
-      "name": "Sri Devi Cinemas",
-      "shortName": "Sri Devi Tiruvallur",
-      "location": "J.N. Road, Tiruvallur",
-      "distance": "1.5 km",
-      "format": "Barco 4K • Dolby Atmos"
+      "name": "Gokulam Cinemas",
+      "shortName": "Gokulam Poonamallee",
+      "location": "795C, Poonamallee-Avadi High Rd, Poonamallee 600123",
+      "format": "2-Screen • Barco 4K Laser • Dolby Atmos / Auro 3D"
     },
     {
       "id": "tiruvallur-th-2",
-      "name": "Venkateswara Theatres",
-      "shortName": "Venkateswara Tiruvallur",
-      "location": "Tiruvallur Town",
-      "distance": "1.0 km",
-      "format": "Qube 4K 7.1"
+      "name": "Sri Vigneshwara Theatre RGB Laser",
+      "shortName": "Vigneshwara Poonamallee",
+      "location": "Trunk Rd, MG Nagar, Poonamallee 600056",
+      "format": "Christie 4K RGB Laser • Dolby Atmos"
+    },
+    {
+      "id": "tiruvallur-th-3",
+      "name": "SB CINEMAS",
+      "shortName": "SB Kumananchavadi",
+      "location": "25, Amman Koil St, Kumananchavadi, Poonamallee 600056",
+      "format": "4K Projection • Dolby Atmos"
+    },
+    {
+      "id": "tiruvallur-th-4",
+      "name": "Meenakshi Cinemas",
+      "shortName": "Meenakshi Avadi",
+      "location": "OCF Rd, Adithanar St, Avadi 600054",
+      "format": "RGB Laser • Dolby Atmos"
+    },
+    {
+      "id": "tiruvallur-th-5",
+      "name": "Sri Lakshmi Cinemas A/C Dolby Atmos",
+      "shortName": "Lakshmi Thiruninravur",
+      "location": "59, Periyapalayam Main Rd, Thiruninravur 602024",
+      "format": "A/C • 2K Projection • Dolby Atmos"
+    },
+    {
+      "id": "tiruvallur-th-6",
+      "name": "Vela Cinemas",
+      "shortName": "Vela Thiruninravur",
+      "location": "NH 205, Thiruninravur 602024",
+      "format": "Twin Screen"
+    },
+    {
+      "id": "tiruvallur-th-7",
+      "name": "VR CINEMAS",
+      "shortName": "VR Pattabiram",
+      "location": "Chennai-Tiruvallur High Rd, Pattabiram 600072",
+      "format": "Renovated Cinema Hall"
+    },
+    {
+      "id": "tiruvallur-th-8",
+      "name": "Marvel Movie Max",
+      "shortName": "Marvel Tiruvallur",
+      "location": "Near Railway Station, Tiruvallur 602001",
+      "format": "4K Laser • Dolby Atmos"
+    },
+    {
+      "id": "tiruvallur-th-9",
+      "name": "Rakki Cinemas (Tiruvallur)",
+      "shortName": "Rakki Tiruvallur",
+      "location": "Kakkalur Rd, Tiruvallur 602001",
+      "format": "2-Screen • 4K Projection • Dolby Atmos"
+    },
+    {
+      "id": "tiruvallur-th-10",
+      "name": "Venkateswara Theatre",
+      "shortName": "Venkateswara Manavalanagar",
+      "location": "11, Kothanda Ramar Temple Main Rd, Manavalanagar, Tiruvallur 602002",
+      "format": "A/C • Dolby Atmos"
+    },
+    {
+      "id": "tiruvallur-th-11",
+      "name": "Golden Cinemas",
+      "shortName": "Golden Thiruttani",
+      "location": "Gandhi Rd, Kalaignar Nagar, Thiruttani 631209",
+      "format": "A/C • RGB Laser 3D • Dolby 7.1"
+    },
+    {
+      "id": "tiruvallur-th-12",
+      "name": "VVM Cinemas 2K 3D",
+      "shortName": "VVM Ponneri",
+      "location": "52, Newcar St, Ponneri 601204",
+      "format": "2K 3D Projection"
+    },
+    {
+      "id": "tiruvallur-th-13",
+      "name": "Vels Theatres",
+      "shortName": "Vels Chembarambakkam",
+      "location": "Chembarambakkam, Tiruvallur Dist",
+      "format": "Active Screen"
+    },
+    {
+      "id": "tiruvallur-th-14",
+      "name": "Remy Cinemas",
+      "shortName": "Remy Ambattur",
+      "location": "Ambattur, Tiruvallur Dist",
+      "format": "Active Screen"
+    },
+    {
+      "id": "tiruvallur-th-15",
+      "name": "Sri Hari Theatre",
+      "shortName": "Sri Hari Pattabiram",
+      "location": "Pattabiram, Tiruvallur Dist",
+      "format": "Active Screen"
+    },
+    {
+      "id": "tiruvallur-th-16",
+      "name": "Roja Theatre",
+      "shortName": "Roja Tiruvallur",
+      "location": "Tiruvallur Town 602001",
+      "format": "Active Screen"
+    },
+    {
+      "id": "tiruvallur-th-17",
+      "name": "Sakthi Cinemas 4K",
+      "shortName": "Sakthi Gummidipoondi",
+      "location": "Madharpakkam / Gummidipoondi Belt, Tiruvallur Dist",
+      "format": "4K Projection"
+    },
+    {
+      "id": "tiruvallur-th-18",
+      "name": "Sree Murugan Cinemas",
+      "shortName": "Murugan Pallipattu",
+      "location": "Pallipattu, Tiruvallur Dist",
+      "format": "Regional Screen"
     }
   ],
   "vellore": [
     {
       "id": "vellore-th-1",
-      "name": "PVR Velocity Mall",
-      "shortName": "PVR Velocity Vellore",
-      "location": "Velocity Mall, Katpadi Road, Vellore",
-      "distance": "2.5 km",
-      "format": "Laser 4K • Dolby Atmos"
+      "name": "Galaxy Cinemas",
+      "shortName": "Galaxy Katpadi",
+      "location": "New Thiruvalam Rd (VIT Rd), Katpadi, Vellore 632007",
+      "format": "3-Screen • G[XL] Barco RGB Laser • RealD 3D • Dolby Atmos"
     },
     {
       "id": "vellore-th-2",
-      "name": "Vishnu Cinemas",
-      "shortName": "Vishnu Cinemas",
-      "location": "Officers Line, Vellore",
-      "distance": "1.8 km",
-      "format": "Barco 4K • 7.1 Sound"
+      "name": "PVR Velocity, Silk Mill, Gandhi Nagar",
+      "shortName": "PVR Velocity",
+      "location": "Velocity Mall, Katpadi Rd, Gandhi Nagar, Vellore 632006",
+      "format": "Multi-Screen Multiplex"
     },
     {
       "id": "vellore-th-3",
-      "name": "Galaxy Cinemas",
-      "shortName": "Galaxy Cinemas",
-      "location": "Arcot Road, Vellore",
-      "distance": "3.0 km",
-      "format": "Qube 4K • Dolby Surround"
+      "name": "INOX Selvam Square",
+      "shortName": "INOX Selvam Square",
+      "location": "Selvam Square, Thiruvalam Rd, Katpadi, Vellore 632014",
+      "format": "Multi-Screen Multiplex"
+    },
+    {
+      "id": "vellore-th-4",
+      "name": "Sri Vishnu Cinemas - Vellore",
+      "shortName": "Sri Vishnu Vellore",
+      "location": "Near New Bus Stand, Viruthampattu, Vellore 632006",
+      "format": "3-Screen • RGB Laser • 360° Dolby Atmos / DTS:X"
+    },
+    {
+      "id": "vellore-th-5",
+      "name": "Venus Cinemas",
+      "shortName": "Venus Vellore",
+      "location": "Krishna Nagar / Veerasamy Nagar, Vellore 632001",
+      "format": "Surround Audio"
+    },
+    {
+      "id": "vellore-th-6",
+      "name": "Alankar Cinemas, Vellore",
+      "shortName": "Alankar Kosapet",
+      "location": "25, Infantry Rd, Kosapet, Vellore 632001",
+      "format": "A/C • 4K Projection • Dolby 7.1"
+    },
+    {
+      "id": "vellore-th-7",
+      "name": "Blue Cinemas",
+      "shortName": "Blue Arni Rd",
+      "location": "54, Arni Rd, Sainathapuram, Vellore 632002",
+      "format": "Modernized Cinema Hall"
+    },
+    {
+      "id": "vellore-th-8",
+      "name": "Thirumalai Cinemas",
+      "shortName": "Thirumalai Otteri",
+      "location": "Arts College Rd, Otteri, Vellore 632002",
+      "format": "A/C • Dolby Atmos"
+    },
+    {
+      "id": "vellore-th-9",
+      "name": "Srinivasa Theatre",
+      "shortName": "Srinivasa Sathuvachari",
+      "location": "No. 1, Arcot Rd, Sathuvachari, Vellore 632009",
+      "format": "A/C • Dolby Atmos 7.1"
+    },
+    {
+      "id": "vellore-th-10",
+      "name": "Aascars Cinemas 4K Dolby 7.1",
+      "shortName": "Aascars Katpadi",
+      "location": "Katpadi, Vellore",
+      "format": "4K • Dolby 7.1"
+    },
+    {
+      "id": "vellore-th-11",
+      "name": "Apsara Cinemas 4K Laser",
+      "shortName": "Apsara Anna Salai",
+      "location": "Anna Salai, Vellore 632001",
+      "format": "4K Laser"
+    },
+    {
+      "id": "vellore-th-12",
+      "name": "Sakthi Cinemas (Gudiyatham)",
+      "shortName": "Sakthi Gudiyatham",
+      "location": "Gudiyatham, Vellore Dist 632602",
+      "format": "Regional Screen"
     }
   ],
   "ranipet": [
     {
       "id": "ranipet-th-1",
-      "name": "Alankar Cinema",
-      "shortName": "Alankar Ranipet",
-      "location": "Bazaar Street, Ranipet",
-      "distance": "1.2 km",
-      "format": "Qube 4K • Dolby 7.1"
+      "name": "DR Theatre 4K A/C DTS",
+      "shortName": "DR Theatre Ranipet",
+      "location": "NH 4, Karai, Ranipet 632403",
+      "format": "A/C • 4K • DTS"
     },
     {
       "id": "ranipet-th-2",
-      "name": "Lakshmi Theatres",
-      "shortName": "Lakshmi Walajah",
-      "location": "Walajah Road, Ranipet",
-      "distance": "3.0 km",
-      "format": "Digital 4K"
+      "name": "Lakshmi Theatre 4K A/C",
+      "shortName": "Lakshmi Arcot",
+      "location": "Arani Rd, Arcot, Ranipet 632503",
+      "format": "A/C • 4K Digital"
+    },
+    {
+      "id": "ranipet-th-3",
+      "name": "Sindhu Cinemas",
+      "shortName": "Sindhu Arakkonam",
+      "location": "Arakkonam, Ranipet Dist 631001",
+      "format": "Local Cinema"
     }
   ],
   "tirupattur": [
     {
       "id": "tirupattur-th-1",
-      "name": "Raja Theatres",
-      "shortName": "Raja Tirupattur",
-      "location": "Railway Station Road, Tirupattur",
-      "distance": "1.2 km",
-      "format": "Barco 4K • 7.1 Sound"
+      "name": "Sakthi Cinemas",
+      "shortName": "Sakthi Vaniyambadi",
+      "location": "1209, Cutchery Rd, Amburpet, Vaniyambadi 635751",
+      "format": "A/C • 4K • 3D • Dolby Atmos"
     },
     {
       "id": "tirupattur-th-2",
-      "name": "Vasantham Cinema",
-      "shortName": "Vasantham Tirupattur",
-      "location": "Vaniyambadi Road, Tirupattur",
-      "distance": "2.5 km",
-      "format": "Qube 4K"
+      "name": "Sivaji Theatre",
+      "shortName": "Sivaji Vaniyambadi",
+      "location": "Cutchery Rd, Amburpet, Vaniyambadi 635751",
+      "format": "Local Cinema Hall"
     }
   ],
   "tiruvannamalai": [
     {
       "id": "tiruvannamalai-th-1",
-      "name": "Vasantha Multiplex",
-      "shortName": "Vasantha Multiplex",
-      "location": "Polur Road, Tiruvannamalai",
-      "distance": "2.0 km",
-      "format": "Barco 4K • Dolby Atmos"
+      "name": "Sakthi Cinemas",
+      "shortName": "Sakthi Tiruvannamalai",
+      "location": "Chengam Rd, Pavazhakundur, Tiruvannamalai 606601",
+      "format": "Dolby Atmos"
     },
     {
       "id": "tiruvannamalai-th-2",
-      "name": "Balasubramaniyar Theatre",
-      "shortName": "Balasubramaniyar",
-      "location": "Tiruvannamalai Town",
-      "distance": "1.2 km",
-      "format": "Qube 4K • 7.1 Audio"
+      "name": "Sri Balasubramaniar Cinemas",
+      "shortName": "Balasubramaniar",
+      "location": "473, Chengam Rd, Thamarai Nagar, Tiruvannamalai 606603",
+      "format": "Multi-Release Venue"
+    },
+    {
+      "id": "tiruvannamalai-th-3",
+      "name": "Annamalai Theatre",
+      "shortName": "Annamalai Theatre",
+      "location": "NH 66, Thamarai Nagar, Tiruvannamalai 606603",
+      "format": "Standalone Cinema"
+    },
+    {
+      "id": "tiruvannamalai-th-4",
+      "name": "V.A.B Theatre",
+      "shortName": "V.A.B Cheyyar",
+      "location": "149, Gandhi Salai, Alathur, Cheyyar 604407",
+      "format": "A/C • 4K / 2K Projection"
+    },
+    {
+      "id": "tiruvannamalai-th-5",
+      "name": "Sri Padmavathi Theatre A/C | Dolby 7.2",
+      "shortName": "Padmavathi Vandavasi",
+      "location": "SH 5 / Arni Rd, Vandavasi 604408",
+      "format": "A/C • 2K • Dolby 7.2"
+    },
+    {
+      "id": "tiruvannamalai-th-6",
+      "name": "Sri Lakshmi Theatre A/C",
+      "shortName": "Lakshmi Vandavasi",
+      "location": "SH 5, Vandavasi 604408",
+      "format": "A/C • 3D Screenings"
+    },
+    {
+      "id": "tiruvannamalai-th-7",
+      "name": "MKG Film Palace RGB Laser PLF",
+      "shortName": "MKG Mangalam",
+      "location": "Mangalam, Tiruvannamalai Dist",
+      "format": "RGB Laser PLF"
+    },
+    {
+      "id": "tiruvannamalai-th-8",
+      "name": "Arunachalam Cinemas",
+      "shortName": "Arunachalam",
+      "location": "Tiruvannamalai Town 606601",
+      "format": "Local Cinema"
+    },
+    {
+      "id": "tiruvannamalai-th-9",
+      "name": "Bharath Cinemas 4K Dolby Atmos",
+      "shortName": "Bharath Thanipadi",
+      "location": "Thanipadi, Tiruvannamalai Dist",
+      "format": "4K • Dolby Atmos"
+    },
+    {
+      "id": "tiruvannamalai-th-10",
+      "name": "Sri Lakshmi Theatre 4K 3D",
+      "shortName": "Lakshmi Arni",
+      "location": "Arni, Tiruvannamalai Dist 632301",
+      "format": "4K 3D"
+    },
+    {
+      "id": "tiruvannamalai-th-11",
+      "name": "Chellam Paradise",
+      "shortName": "Chellam Cheyyar",
+      "location": "Cheyyar, Tiruvannamalai Dist 604407",
+      "format": "Local Cinema"
     }
   ],
   "villupuram": [
     {
       "id": "villupuram-th-1",
-      "name": "Master Multiplex",
-      "shortName": "Master Multiplex",
-      "location": "Trichy Trunk Road, Villupuram",
-      "distance": "1.5 km",
-      "format": "Barco 4K • Dolby Atmos"
+      "name": "JANAS CINEMAS",
+      "shortName": "Janas Villupuram",
+      "location": "Maghalakshmi Plaazaa, 716 Nehruji Rd, Villupuram 605602",
+      "format": "3-Screen • 4K Laser • 3D • Dolby Atmos"
     },
     {
       "id": "villupuram-th-2",
-      "name": "Sri Venkateswara Cinema",
-      "shortName": "Venkateswara Villupuram",
-      "location": "Gingee Road, Villupuram",
-      "distance": "1.2 km",
-      "format": "Qube 4K • 7.1 Surround"
+      "name": "Kalyan Cinemas",
+      "shortName": "Kalyan Villupuram",
+      "location": "1, Ranganathan St, K.K. Nagar, Villupuram 605602",
+      "format": "Standalone Cinema"
+    },
+    {
+      "id": "villupuram-th-3",
+      "name": "Kannaiya Theatre A/C 4K RGB LASER DOLBY ATMOS",
+      "shortName": "Kannaiya Tindivanam",
+      "location": "254, Gandhi Nagar Main Rd, Tindivanam 604001",
+      "format": "4K RGB Laser • Dolby Atmos"
+    },
+    {
+      "id": "villupuram-th-4",
+      "name": "Vettri Meenakshi Theatre",
+      "shortName": "Vettri Tindivanam",
+      "location": "144, Gingee Rd, Roshanai, Tindivanam 604001",
+      "format": "4K RGB Laser • Dolby Atmos"
+    },
+    {
+      "id": "villupuram-th-5",
+      "name": "Swastik Rohini Cinemas",
+      "shortName": "Swastik Tindivanam",
+      "location": "Roshanai, Tindivanam 604001",
+      "format": "A/C • 2K • Dolby 7.1"
+    },
+    {
+      "id": "villupuram-th-6",
+      "name": "KA Cinemas",
+      "shortName": "KA Vikravandi",
+      "location": "Opp. Bus Stand, Vikravandi 605652",
+      "format": "Highway Cinema Hall"
+    },
+    {
+      "id": "villupuram-th-7",
+      "name": "Saravana Cineplex",
+      "shortName": "Saravana Gingee",
+      "location": "Tiruvannamalai Rd, Gingee 604202",
+      "format": "Regional Cinema"
     }
   ],
   "cuddalore": [

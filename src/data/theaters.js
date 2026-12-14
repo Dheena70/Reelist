@@ -145,7 +145,7 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "தஞ்சாவூர்",
     "bmsSlug": "thanjavur",
     "region": "Delta",
-    "theatersCount": 11
+    "theatersCount": 18
   },
   {
     "id": "karur",
@@ -2078,78 +2078,127 @@ export const CITY_THEATERS = {
       "id": "thanjavur-th-1",
       "name": "VETRI E-SQUARE",
       "shortName": "Vetri E-Square",
-      "location": "Vallam Quarry Rd (Behind New Bus Stand), Thanjavur 613005",
-      "format": "3-Screen • Dual EPIQ PLF • Barco 4K RGB Laser • 56ch Dolby Atmos"
+      "location": "Vallam Quarry Rd, AVP Azhagammal Nagar, Thanjavur 613005",
+      "format": "3-Screen (Dual EPIQ & COSMIQ) • Barco 4K RGB Laser • Dolby Atmos"
     },
     {
       "id": "thanjavur-th-2",
-      "name": "Shreepathy Cinemas",
-      "shortName": "Shreepathy Thanjavur",
-      "location": "Graham Nagar, Shivaji Nagar, Thanjavur 613001",
-      "format": "2-Screen • Mirage XDL PLF • 4K RGB Laser • 64ch Dolby Atmos"
+      "name": "Starline Cinemas",
+      "shortName": "Starline Langval",
+      "location": "Langval Mall (3rd Floor), Arulananda Nagar West, Thanjavur 613005",
+      "format": "3-Screen Mall Multiplex • RGB Laser 4K • Dolby Atmos"
     },
     {
       "id": "thanjavur-th-3",
-      "name": "Starline Cinemas",
-      "shortName": "Starline Langval",
-      "location": "Langval Mall, Arulananda Nagar West, Thanjavur 613005",
-      "format": "RGB Laser 4K • Dolby Atmos • Recliners"
+      "name": "Frame Cinemas (GV Studio City)",
+      "shortName": "Frame Thanjavur",
+      "location": "Abraham Pandither Rd, Attar Mohalla, Thanjavur 613001",
+      "format": "5-Screen Multiplex • RGB Laser • Dolby Atmos"
     },
     {
       "id": "thanjavur-th-4",
-      "name": "Vijaya Theatre",
-      "shortName": "Vijaya Thanjavur",
-      "location": "Thanjavur City 613001",
-      "format": "Active Screen"
+      "name": "Shreepathy Cinemas (Rajarajan Theatre)",
+      "shortName": "Shreepathy Thanjavur",
+      "location": "Graham Nagar, Shivaji Nagar, Thanjavur 613001",
+      "format": "2-Screen (Cholan PLF & Pandiyan) • 4K RGB Laser • Dolby Atmos"
     },
     {
       "id": "thanjavur-th-5",
-      "name": "Jupiter Theatre",
-      "shortName": "Jupiter Thanjavur",
-      "location": "Thanjavur City 613001",
-      "format": "Active Screen"
+      "name": "Ranee Paradise 4K 3D AC Dolby 7.1",
+      "shortName": "Ranee Paradise",
+      "location": "Court Rd, Shivaji Nagar, Thanjavur 613001",
+      "format": "4K 3D • A/C • Dolby 7.1"
     },
     {
       "id": "thanjavur-th-6",
-      "name": "Frame Cinemas RGB Laser Atmos",
-      "shortName": "Frame Thanjavur",
-      "location": "Thanjavur City",
-      "format": "RGB Laser • Dolby Atmos"
+      "name": "Vijaya Theatre",
+      "shortName": "Vijaya Thanjavur",
+      "location": "Burma Bazar Rd, Attar Mohalla, Thanjavur 613001",
+      "format": "City Cinema"
     },
     {
       "id": "thanjavur-th-7",
-      "name": "Ranee Paradise",
-      "shortName": "Ranee Paradise",
-      "location": "Thanjavur City",
-      "format": "Active Screen"
+      "name": "Vasu Theatre A/C 4K 3D RGB Laser Dolby Atmos",
+      "shortName": "Vasu Kumbakonam",
+      "location": "Dr. Besant Rd, Anna Nagar, Kumbakonam 612001",
+      "format": "4K 3D • RGB Laser • Dolby Atmos"
     },
     {
       "id": "thanjavur-th-8",
-      "name": "Vasu / Selvam Theatre",
-      "shortName": "Vasu Kumbakonam",
-      "location": "Kumbakonam, Thanjavur Dist 612001",
-      "format": "Regional Screen"
+      "name": "Kasi Kalaiarangam A/C RGB Laser Dolby Atmos",
+      "shortName": "Kasi Kumbakonam",
+      "location": "TSR Big St / Town High School Rd, Kumbakonam 612001",
+      "format": "RGB Laser • Dolby Atmos"
     },
     {
       "id": "thanjavur-th-9",
-      "name": "Vijay Theatre (Kumbakonam)",
-      "shortName": "Vijay Kumbakonam",
-      "location": "Kumbakonam, Thanjavur Dist 612001",
-      "format": "Regional Screen"
+      "name": "Karthik Cinemas (Lotus) 4K RGB Laser Dolby Atmos",
+      "shortName": "Karthik Lotus",
+      "location": "Lakshmi Vilas St, Anna Nagar, Kumbakonam 612001",
+      "format": "4K RGB Laser • Dolby Atmos"
     },
     {
       "id": "thanjavur-th-10",
-      "name": "Kasiraman Theatre",
-      "shortName": "Kasiraman Kumbakonam",
-      "location": "Kumbakonam, Thanjavur Dist 612001",
-      "format": "Regional Screen"
+      "name": "Karthik Cinemas (Aaradhana) 4K Dolby Atmos",
+      "shortName": "Karthik Aaradhana",
+      "location": "Bakthapuri St, Anna Nagar, Kumbakonam 612001",
+      "format": "4K Projection • Dolby Atmos"
     },
     {
       "id": "thanjavur-th-11",
-      "name": "Apsara / Neelamegam Theatre",
-      "shortName": "Apsara Pattukkottai",
-      "location": "Pattukkottai, Thanjavur Dist 614601",
-      "format": "Regional Screen"
+      "name": "Sri Vijayalakshmi Cinemas A/C 4K 3D",
+      "shortName": "Vijayalakshmi Kumbakonam",
+      "location": "Anna Nagar, Kumbakonam 612001",
+      "format": "A/C • 4K 3D"
+    },
+    {
+      "id": "thanjavur-th-12",
+      "name": "Sri Lakshmi Cinemas A/C",
+      "shortName": "Lakshmi Thirunageswaram",
+      "location": "Nachiyar Kovil Main Rd, Thirunageswaram 612204",
+      "format": "A/C Cinema"
+    },
+    {
+      "id": "thanjavur-th-13",
+      "name": "New Rajamani / VeePee Cinemas RGB Laser",
+      "shortName": "VeePee Pattukkottai",
+      "location": "AVK St, Thangavel Nagar, Pattukkottai 614601",
+      "format": "RGB Laser"
+    },
+    {
+      "id": "thanjavur-th-14",
+      "name": "Annapoorna Cinemas 4K Dolby 7.1",
+      "shortName": "Annapoorna Pattukkottai",
+      "location": "Railway Station Rd, Nadimuthu Nagar, Pattukkottai 614601",
+      "format": "4K • Dolby 7.1"
+    },
+    {
+      "id": "thanjavur-th-15",
+      "name": "Ayya A/C Theatre 2K Dolby 7.1",
+      "shortName": "Ayya Pattukkottai",
+      "location": "Nadimuthu Nagar, Pattukkottai 614601",
+      "format": "A/C • 2K • Dolby 7.1"
+    },
+    {
+      "id": "thanjavur-th-16",
+      "name": "Arun Cinema Hall",
+      "shortName": "Arun Pattukkottai",
+      "location": "Pannavayal Rd, Pattukkottai 614601",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "thanjavur-th-17",
+      "name": "Devasuki Cinemas Laser Dolby Atmos",
+      "shortName": "Devasuki Pappanadu",
+      "location": "Pappanadu, Thanjavur Dist",
+      "format": "Laser • Dolby Atmos"
+    },
+    {
+      "id": "thanjavur-th-18",
+      "name": "Sakthi Cinemas A/C 4K Dolby",
+      "shortName": "Sakthi Papanasam",
+      "location": "NH 36, Thiruppalathurai, Papanasam 614205",
+      "format": "A/C • 4K Dolby"
     }
   ],
   "karur": [

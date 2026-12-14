@@ -193,7 +193,7 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "திருவாரூர்",
     "bmsSlug": "tiruvarur",
     "region": "Delta",
-    "theatersCount": 4
+    "theatersCount": 10
   },
   {
     "id": "mayiladuthurai",
@@ -2377,29 +2377,71 @@ export const CITY_THEATERS = {
       "id": "tiruvarur-th-1",
       "name": "Thailammai Multiplex A/C 4K 3D Dolby Atmos",
       "shortName": "Thailammai Tiruvarur",
-      "location": "32, Thanjai Salai, KTR Nagar, Thiruvarur 610001",
-      "format": "3-Screen • RGB Laser 4K 3D • 32ch Dolby Atmos"
+      "location": "Thanjai Salai, KTR Nagar / Vasan Nagar (Opp. Central Bus Stand), Tiruvarur 610001",
+      "format": "3-Screen • RGB Laser 4K 3D • Dolby Atmos"
     },
     {
       "id": "tiruvarur-th-2",
-      "name": "Natesh Cinemas AC 3D Dolby Atmos",
-      "shortName": "Natesh Tiruvarur",
-      "location": "Thiruvarur Town 610001",
-      "format": "A/C • 3D • Dolby Atmos"
+      "name": "J Square Cinemas (J² Cinemas TVR) 4K RGB Laser Dolby Atmos",
+      "shortName": "J Square Tiruvarur",
+      "location": "Kattukara St, Santhamangalam, Madappuram, Tiruvarur 610001",
+      "format": "4K RGB Laser • Dolby Atmos"
     },
     {
       "id": "tiruvarur-th-3",
-      "name": "J Square Cinemas",
-      "shortName": "J Square Tiruvarur",
-      "location": "Thiruvarur Town 610001",
-      "format": "Active Cinema"
+      "name": "Natesh Cinemas A/C 3D Dolby Atmos",
+      "shortName": "Natesh Tiruvarur",
+      "location": "Near Ramanujan Arch, Tiruvarur 610001",
+      "format": "A/C • 3D • Dolby Atmos"
     },
     {
       "id": "tiruvarur-th-4",
-      "name": "Shanmuga / Santhi Theatre",
-      "shortName": "Shanmuga Mannargudi",
-      "location": "Mannargudi, Tiruvarur Dist 614001",
-      "format": "Regional Screen"
+      "name": "Chola Theatre",
+      "shortName": "Chola Tiruvarur",
+      "location": "Santhamangalam, Madappuram, Tiruvarur 610001",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "tiruvarur-th-5",
+      "name": "LA Cinema: Shanthi Mannargudi",
+      "shortName": "LA Shanthi Mannargudi",
+      "location": "Sangutheerthem East St, Rukmanipalayam, Mannargudi 614001",
+      "format": "2-Screen Cinema"
+    },
+    {
+      "id": "tiruvarur-th-6",
+      "name": "Sami Theatre",
+      "shortName": "Sami Mannargudi",
+      "location": "Rukmanipalayam Rd, Mannargudi 614001",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "tiruvarur-th-7",
+      "name": "Vijila Cinemas A/C 4K Dolby Atmos",
+      "shortName": "Vijila Thiruthuraipoondi",
+      "location": "Tiruvarur Rd (Opp. Govt. Veterinary Hospital), Thiruthuraipoondi 614713",
+      "format": "2-Screen • A/C • 4K • Dolby Atmos"
+    },
+    {
+      "id": "tiruvarur-th-8",
+      "name": "AM Delux Cinema Theater A/C",
+      "shortName": "AM Delux Thiruthuraipoondi",
+      "location": "Railadi St, Thiruthuraipoondi 614713",
+      "format": "A/C Cinema"
+    },
+    {
+      "id": "tiruvarur-th-9",
+      "name": "SNS Theatre",
+      "shortName": "SNS Thiruthuraipoondi",
+      "location": "South St, Thiruthuraipoondi 614713",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "tiruvarur-th-10",
+      "name": "Viswalakshmi Theatre",
+      "shortName": "Viswalakshmi Peralam",
+      "location": "SH 23, Peralam 609405",
+      "format": "Town Cinema"
     }
   ],
   "mayiladuthurai": [

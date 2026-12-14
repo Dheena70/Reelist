@@ -17,7 +17,7 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "சேலம்",
     "bmsSlug": "salem",
     "region": "West",
-    "theatersCount": 4
+    "theatersCount": 21
   },
   {
     "id": "namakkal",
@@ -406,35 +406,150 @@ export const CITY_THEATERS = {
   "salem": [
     {
       "id": "salem-th-1",
-      "name": "ARRS Multiplex",
-      "shortName": "ARRS Multiplex",
-      "location": "Meyyanur Bypass Road, Salem",
-      "distance": "1.8 km",
-      "format": "4K Laser • Dolby Atmos"
+      "name": "ROX by DNC Theatres",
+      "shortName": "ROX by DNC",
+      "location": "Rathna Square Mall, 101 Sarada College Rd, Salem 636016",
+      "format": "Christie 4K RGB Laser • Active 3D • Dolby Atmos"
     },
     {
       "id": "salem-th-2",
-      "name": "INOX: Reliance Mall",
-      "shortName": "INOX Reliance Mall",
-      "location": "Five Roads, Meyyanur, Salem",
-      "distance": "3.2 km",
-      "format": "Barco 4K Laser • Dolby 7.1"
+      "name": "SPR CineCastle",
+      "shortName": "SPR CineCastle",
+      "location": "16/476, Rajaji St, Mullai Nagar, Salem 636005",
+      "format": "Barco 4K RGB Laser • 64ch Dolby Atmos"
     },
     {
       "id": "salem-th-3",
-      "name": "Kailash Multiplex",
-      "shortName": "Kailash Multiplex",
-      "location": "Steel Plant Road, Salem",
-      "distance": "5.5 km",
-      "format": "Dolby Atmos • Laser 4K"
+      "name": "PVR INOX: Reliance Mall",
+      "shortName": "PVR INOX Reliance",
+      "location": "Reliance Mall, Five Roads Junction, Meyyanur, Salem 636004",
+      "format": "2K Projection • Dolby Atmos • 7.1 Surround"
     },
     {
       "id": "salem-th-4",
-      "name": "Sapna / Alankar Complex",
-      "shortName": "Sapna Complex",
-      "location": "Cherry Road, Salem Town",
-      "distance": "2.5 km",
-      "format": "Qube 4K • 7.1 Audio"
+      "name": "Aascars Multiplex",
+      "shortName": "Aascars Multiplex",
+      "location": "57-B, Kallarampatty Main Rd, Erumapalayam, Salem 636015",
+      "format": "4K Laser • 2D & 3D • Dolby 7.1"
+    },
+    {
+      "id": "salem-th-5",
+      "name": "ARRS Multiplex Theater",
+      "shortName": "ARRS Multiplex",
+      "location": "2-94-95, Meyyanur Bypass Rd, Meyyanur, Salem 636004",
+      "format": "4K Projection • Dolby Audio 7.1.2"
+    },
+    {
+      "id": "salem-th-6",
+      "name": "AMS Dhivyam Cinemax",
+      "shortName": "AMS Dhivyam",
+      "location": "Bypass Rd, P M P Nagar, Kondalampatti, Salem 636010",
+      "format": "3-Screen Multiplex"
+    },
+    {
+      "id": "salem-th-7",
+      "name": "Sangeeth & Suprageeth Cinemas",
+      "shortName": "Sangeeth & Suprageeth",
+      "location": "AA Rd, Sendarapatti, Gugai, Salem 636006",
+      "format": "Twin Screen • A/C • 3D"
+    },
+    {
+      "id": "salem-th-8",
+      "name": "Pachiamman Cinemas",
+      "shortName": "Pachiamman Cinemas",
+      "location": "Yercaud Main Rd, Gorimedu, Salem 636008",
+      "format": "A/C • DTS 7.1 Surround"
+    },
+    {
+      "id": "salem-th-9",
+      "name": "K.S Theatre Salem",
+      "shortName": "K.S Theatre",
+      "location": "9a, Pension Line N St, Linemedu, Salem 636006",
+      "format": "2K 3D Projection • Dolby 7.1"
+    },
+    {
+      "id": "salem-th-10",
+      "name": "Kasthoori Cinemas (Gowri Theatre)",
+      "shortName": "Kasthoori Gowri",
+      "location": "Omalur Main Rd, Swarnapuri, Salem 636004",
+      "format": "4K RGB Laser"
+    },
+    {
+      "id": "salem-th-11",
+      "name": "Kasthoori Cinemas (Jaya Theatre)",
+      "shortName": "Kasthoori Jaya",
+      "location": "9, Trichy Main Rd, Sendarapatti, Gugai, Salem 636006",
+      "format": "A/C • 3D Screenings"
+    },
+    {
+      "id": "salem-th-12",
+      "name": "Kailash Theater",
+      "shortName": "Kailash Theater",
+      "location": "No. 43, Kallarampatty Main Rd, Erumapalayam, Salem 636015",
+      "format": "2D & 3D Screenings"
+    },
+    {
+      "id": "salem-th-13",
+      "name": "Prakash Theater Salem",
+      "shortName": "Prakash Theater",
+      "location": "43, Gugai-Erumapalayam Rd, Kitchipalayam, Salem 636015",
+      "format": "A/C 4K 3D • Dolby 7.1"
+    },
+    {
+      "id": "salem-th-14",
+      "name": "Sree Rajasabari Theatre",
+      "shortName": "Sree Rajasabari",
+      "location": "38/40, Trichy Main Rd, Karungalpatty, Gugai, Salem 636006",
+      "format": "Single Screen"
+    },
+    {
+      "id": "salem-th-15",
+      "name": "Raajam Cineplex",
+      "shortName": "Raajam Karuppur",
+      "location": "Indra Nagar, Karuppur, Salem Dist 636012",
+      "format": "4K RGB Laser 3D • 64ch Dolby Atmos"
+    },
+    {
+      "id": "salem-th-16",
+      "name": "Brindavan Cinema Hall",
+      "shortName": "Brindavan Omalur",
+      "location": "SH 86, Mettur Main Rd, Kottamettupatti, Omalur 636455",
+      "format": "Omalur Primary Cinema Hall"
+    },
+    {
+      "id": "salem-th-17",
+      "name": "SRI CINEMAS @KTVR",
+      "shortName": "Sri Cinemas Kolathur",
+      "location": "Kolathur, Mettur Taluk, Salem Dist 636303",
+      "format": "Modernized Screen"
+    },
+    {
+      "id": "salem-th-18",
+      "name": "Sri Murugan Cinemas A/C 4K Dolby Atmos",
+      "shortName": "Sri Murugan Sankagiri",
+      "location": "Near New Bus Stand, Sangagiri, Salem Dist 637301",
+      "format": "4K Projection • Dolby Atmos"
+    },
+    {
+      "id": "salem-th-19",
+      "name": "Saravana Cinema Hall",
+      "shortName": "Saravana Sankagiri",
+      "location": "Old Edappadi Rd, Sangagiri, Salem Dist 637301",
+      "format": "A/C Cinema Hall"
+    },
+    {
+      "id": "salem-th-20",
+      "name": "AKSHAYA MULTIPLEX",
+      "shortName": "Akshaya Edappadi",
+      "location": "Edappadi, Salem Dist 637101",
+      "format": "Multi-Screen Multiplex"
+    },
+    {
+      "id": "salem-th-21",
+      "name": "Viswanath Cinema Hall",
+      "shortName": "Viswanath Attur",
+      "location": "Bazaar Street, Attur, Salem Dist",
+      "format": "Central Town Cinema Hall"
     }
   ],
   "namakkal": [

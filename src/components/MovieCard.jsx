@@ -115,7 +115,7 @@ function MovieCard({
           )}
         </div>
 
-        {showShowtimes && onOpenShowtimes && (
+        {showShowtimes && !isTv && onOpenShowtimes && (
           <div className="movie-card__actions">
             <button
               type="button"

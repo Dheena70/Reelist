@@ -56,4 +56,31 @@ describe('Guest View vs Authenticated MovieCard', () => {
     fireEvent.click(showtimesBtn);
     expect(onOpenShowtimes).toHaveBeenCalledWith(sampleMovie);
   });
+
+  it('never renders Showtimes button for TV series cards even when signed in', () => {
+    const tvShow = {
+      id: 1399,
+      media_type: 'tv',
+      name: 'Signal',
+      first_air_date: '2016-01-22',
+      poster_path: '/signal.jpg',
+      vote_average: 8.1,
+      original_language: 'ko',
+    };
+
+    render(
+      <MovieCard
+        movie={tvShow}
+        onSelect={vi.fn()}
+        onOpenShowtimes={vi.fn()}
+        showShowtimes={true}
+        isGuestPreview={false}
+        index={0}
+      />
+    );
+
+    expect(screen.getByText('Signal')).toBeDefined();
+    expect(screen.getByText('Series')).toBeDefined();
+    expect(screen.queryByText('Showtimes')).toBeNull();
+  });
 });

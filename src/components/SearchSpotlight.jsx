@@ -4,9 +4,10 @@ import { posterUrl } from '../api/tmdb.js';
 export default function SearchSpotlight({ movie, onSelectMovie, onOpenShowtimes }) {
   if (!movie) return null;
 
-  const title = movie.title || movie.original_title || 'Untitled';
+  const isTv = movie.media_type === 'tv' || !!movie.first_air_date || !!movie.number_of_seasons;
+  const title = movie.title || movie.name || movie.original_title || movie.original_name || 'Untitled';
   const poster = posterUrl(movie.poster_path, 'w342');
-  const releaseDate = movie.full_release_date || movie.release_date || 'TBA';
+  const releaseDate = movie.full_release_date || movie.release_date || movie.first_air_date || 'TBA';
   const duration = movie.duration || (movie.runtime ? `${Math.floor(movie.runtime / 60)}h ${movie.runtime % 60}m` : null);
   const director = movie.director || null;
   const musicDirector = movie.music_director || null;
@@ -147,7 +148,7 @@ export default function SearchSpotlight({ movie, onSelectMovie, onOpenShowtimes 
               <Play size={14} fill="currentColor" />
               <span>Watch Trailer & Details</span>
             </button>
-            {onOpenShowtimes && (
+            {!isTv && onOpenShowtimes && (
               <button
                 type="button"
                 className="btn-subtle-outline"

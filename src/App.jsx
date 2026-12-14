@@ -910,7 +910,7 @@ export default function App() {
                     }
                     onSelect={handleSelectMovie}
                     onOpenShowtimes={handleOpenShowtimes}
-                    showShowtimes={Boolean(currentUser)}
+                    showShowtimes={Boolean(currentUser) && mediaType !== 'tv'}
                     isGuestPreview={!currentUser}
                     onRetry={handleRetry}
                   />

@@ -169,7 +169,7 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "அரியலூர்",
     "bmsSlug": "tiruchirappalli",
     "region": "Central",
-    "theatersCount": 2
+    "theatersCount": 7
   },
   {
     "id": "pudukkottai",
@@ -2355,17 +2355,52 @@ export const CITY_THEATERS = {
   "ariyalur": [
     {
       "id": "ariyalur-th-1",
-      "name": "Mahasakthi Talkies",
+      "name": "Mahasakthi Talkies A/C 2K 3D Dolby 7.1",
       "shortName": "Mahasakthi Ariyalur",
-      "location": "Railway Station Rd, Rajajinagar, Ariyalur 621704",
-      "format": "2K 3D • Dolby Atmos"
+      "location": "Railway Station Rd, Rajaji Nagar, Ariyalur 621704",
+      "format": "A/C 2K 3D • Dolby 7.1"
     },
     {
       "id": "ariyalur-th-2",
-      "name": "Sri Balaji / Karpagam Theatre",
-      "shortName": "Balaji Jayankondam",
-      "location": "Jayankondam, Ariyalur Dist 621802",
-      "format": "Regional Screen"
+      "name": "Nataraja Theatre",
+      "shortName": "Nataraja Ariyalur",
+      "location": "Min Nagar, Ariyalur 621704",
+      "format": "Cinema Hall"
+    },
+    {
+      "id": "ariyalur-th-3",
+      "name": "Lakshmi Theatre",
+      "shortName": "Lakshmi Ariyalur",
+      "location": "Subramaniya Nagar, Ariyalur 621704",
+      "format": "Cinema Hall"
+    },
+    {
+      "id": "ariyalur-th-4",
+      "name": "C.R Movie Theater (CR Palace)",
+      "shortName": "CR Palace Jayankondam",
+      "location": "Chidambaram Rd / NH 227 (Near J.K. Plaza), Jayankondam 621802",
+      "format": "Digital • A/C"
+    },
+    {
+      "id": "ariyalur-th-5",
+      "name": "Janagar Cinemas",
+      "shortName": "Janagar Jayankondam",
+      "location": "Trichy Rd / NH 227 (Near Mangalam Mahal), Jayankondam 621802",
+      "format": "A/C • Dolby 7.1"
+    },
+    {
+      "id": "ariyalur-th-6",
+      "name": "Ramasamy Theatre",
+      "shortName": "Ramasamy Sendurai",
+      "location": "Udaiyarpalayam Main Rd, Ramasamy Nagar, Sendurai 621714",
+      "format": "Regional Cinema"
+    },
+    {
+      "id": "ariyalur-th-7",
+      "name": "Shanmuga (Sanmuga) Talkies",
+      "shortName": "Shanmuga Andimadam",
+      "location": "Nadu Thoppu, Andimadam 621801",
+      "format": "Regional Cinema"
     }
   ],
   "pudukkottai": [

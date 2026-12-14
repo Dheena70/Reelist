@@ -135,9 +135,9 @@ export const TAMIL_NADU_CITIES = [
     "id": "trichy",
     "name": "Tiruchirappalli (Trichy)",
     "tamilName": "திருச்சி",
-    "bmsSlug": "tiruchirappalli",
+    "bmsSlug": "trichy",
     "region": "Central",
-    "theatersCount": 11
+    "theatersCount": 18
   },
   {
     "id": "thanjavur",
@@ -1999,78 +1999,127 @@ export const CITY_THEATERS = {
       "id": "trichy-th-1",
       "name": "LA Cinema: Maris",
       "shortName": "LA Cinema Maris",
-      "location": "Maris Theatre Complex, Fort Station Rd, Teppakulam, Trichy 620002",
-      "format": "6-Screen • 4K RGB Laser • 3D • Dolby Atmos / Auro 11.1"
+      "location": "Fort Station Rd, Teppakulam, Trichy 620002",
+      "format": "6-Screen • 4K RGB Laser • Dolby Atmos / Auro 11.1"
     },
     {
       "id": "trichy-th-2",
-      "name": "Megastar Theatre",
-      "shortName": "Megastar MegaMAX",
-      "location": "150/74 D1 Salai Rd, Annamalai Nagar, Thennur, Trichy 620018",
-      "format": "MegaMAX PLF • Christie 4K RGB Laser • 64ch Dolby Atmos"
+      "name": "LA Cinema: Sona Mina Theatres",
+      "shortName": "LA Sona Mina",
+      "location": "Williams Rd, Cantonment (Near Central Bus Stand), Trichy 620001",
+      "format": "4-Screen • RGB 4K Laser • Dolby Atmos"
     },
     {
       "id": "trichy-th-3",
-      "name": "LA Cinema: Sona Mina Theatres",
-      "shortName": "LA Sona Mina",
-      "location": "8G, Williams Rd, Cantonment, Trichy 620001",
-      "format": "4-Screen • RGB 4K Laser • Dolby Atmos / 7.1"
+      "name": "Megastar Theatre",
+      "shortName": "Megastar MegaMAX",
+      "location": "Salai Rd, Annamalai Nagar / Thennur, Trichy 620018",
+      "format": "MegaMAX PLF • 4K RGB Laser • 64ch Dolby Atmos"
     },
     {
       "id": "trichy-th-4",
-      "name": "Mariyam Cinemas",
-      "shortName": "Mariyam Trichy",
-      "location": "67, Sangiliyandapuram Rd, Trichy 620001",
-      "format": "4K Barco • Harkness Silver • JBL Dolby 7.1"
+      "name": "Cauvery Theater QUBE DOLBY ATMOS",
+      "shortName": "Cauvery Trichy",
+      "location": "Heber Rd, Palakarai / Sangillyandapuram, Trichy 620001",
+      "format": "4K RGB Laser • QUBE • Dolby Atmos"
     },
     {
       "id": "trichy-th-5",
-      "name": "Cauvery Cinemas",
-      "shortName": "Cauvery Trichy",
-      "location": "Tiruchirappalli City",
-      "format": "Active Cinema"
+      "name": "Mariyam Cinemas",
+      "shortName": "Mariyam Trichy",
+      "location": "Sangillyandapuram Rd, Trichy 620001",
+      "format": "4K Barco • JBL Dolby 7.1"
     },
     {
       "id": "trichy-th-6",
       "name": "Ramba Theatre",
       "shortName": "Ramba Trichy",
-      "location": "Tiruchirappalli City",
-      "format": "Active Cinema"
+      "location": "Karur Bypass Rd, Chinthamani, Trichy 620002",
+      "format": "4K RGB Laser • Dolby Atmos"
     },
     {
       "id": "trichy-th-7",
-      "name": "Star Cinemas",
+      "name": "Star Theatre (Star Cinemas)",
       "shortName": "Star Trichy",
-      "location": "Tiruchirappalli City",
-      "format": "Active Cinema"
+      "location": "Madurai Rd, Tharanallur / Palakarai, Trichy 620008",
+      "format": "A/C • RGB Laser"
     },
     {
       "id": "trichy-th-8",
-      "name": "Vasantham Cinemas",
-      "shortName": "Vasantham Trichy",
-      "location": "Tiruchirappalli Dist",
-      "format": "Active Cinema"
+      "name": "Palace Theatre",
+      "shortName": "Palace Trichy",
+      "location": "Madurai Rd, Palakarai, Trichy 620008",
+      "format": "City Cinema"
     },
     {
       "id": "trichy-th-9",
-      "name": "Shanthi Cinemas 4K Dolby Atmos",
-      "shortName": "Shanthi Thiruverumbur",
-      "location": "Thiruverumbur, Trichy Dist 620013",
-      "format": "4K Projection • Dolby Atmos"
+      "name": "Saroja Cinemas 2K AC DTS",
+      "shortName": "Saroja Ariyamangalam",
+      "location": "Thanjavur Kula St, Rail Nagar, Ariyamangalam, Trichy 620010",
+      "format": "2K • A/C • DTS"
     },
     {
       "id": "trichy-th-10",
-      "name": "Vijay Cinemas",
-      "shortName": "Vijay Manapparai",
-      "location": "Manapparai, Trichy Dist 621306",
-      "format": "Regional Screen"
+      "name": "Moorthy's Drive-In Theatre",
+      "shortName": "Moorthy's Drive-In",
+      "location": "Dindigul High Rd, Navalurkottapattu, Trichy 620009",
+      "format": "Drive-In Cinema"
     },
     {
       "id": "trichy-th-11",
-      "name": "LA Cinemas (Thuraiyur)",
-      "shortName": "LA Thuraiyur",
-      "location": "Thuraiyur, Trichy Dist 621010",
-      "format": "Regional Screen"
+      "name": "LA Cinema: Thiruverumbur",
+      "shortName": "LA Thiruverumbur",
+      "location": "Thanjavur Rd, Malaikoil, Thiruverumbur 620013",
+      "format": "6-Screen • Dolby Vision • Dolby Atmos"
+    },
+    {
+      "id": "trichy-th-12",
+      "name": "Shanthi Cinemas 4K Dolby Atmos",
+      "shortName": "Shanthi Thiruverumbur",
+      "location": "Thanjavur Rd, Thiruverumbur 620013",
+      "format": "4K Projection • Dolby Atmos"
+    },
+    {
+      "id": "trichy-th-13",
+      "name": "BHELEC CINEMA 4K Dolby 7.1",
+      "shortName": "BHELEC Thiruverumbur",
+      "location": "Kamarajapuram, BHEL Township, Thiruverumbur 620014",
+      "format": "4K • Dolby 7.1"
+    },
+    {
+      "id": "trichy-th-14",
+      "name": "Sri Venkatesa Cinemas A/C Dolby Atmos",
+      "shortName": "Venkatesa Thiruvanaikoil",
+      "location": "GST Rd, Thiruvanaikoil / Kondayanpatti, Srirangam 620005",
+      "format": "A/C • RGB Laser • Dolby Atmos"
+    },
+    {
+      "id": "trichy-th-15",
+      "name": "Rangaraja Theatre (Sri Rengaraj Talkies)",
+      "shortName": "Rangaraja Srirangam",
+      "location": "EVS St, Ranga Nagar, Srirangam 620006",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "trichy-th-16",
+      "name": "Udhayam Theatre A/C 4K 3D",
+      "shortName": "Udhayam Manapparai",
+      "location": "Vadagupatti / State Hwy, Manapparai 621306",
+      "format": "A/C • 4K 3D"
+    },
+    {
+      "id": "trichy-th-17",
+      "name": "Indira Cinemas A/C Dolby 7.1",
+      "shortName": "Indira Manapparai",
+      "location": "Kulithalai-Manapparai Rd, Boys Town, Manapparai 621306",
+      "format": "A/C • Dolby 7.1"
+    },
+    {
+      "id": "trichy-th-18",
+      "name": "Anbu Cinema A/C Dolby Atmos",
+      "shortName": "Anbu Lalgudi",
+      "location": "Lalgudi Main Rd (Opp. IOB), Akilandeshwari Nagar, Lalgudi 621601",
+      "format": "A/C • Dolby Atmos"
     }
   ],
   "thanjavur": [

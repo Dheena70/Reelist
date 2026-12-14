@@ -217,7 +217,7 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "கிருஷ்ணகிரி",
     "bmsSlug": "hosur",
     "region": "West",
-    "theatersCount": 2
+    "theatersCount": 18
   },
   {
     "id": "nilgiris",
@@ -1769,19 +1769,129 @@ export const CITY_THEATERS = {
   "krishnagiri": [
     {
       "id": "krishnagiri-th-1",
-      "name": "INOX: SBR Horizon (Hosur)",
-      "shortName": "INOX Hosur",
-      "location": "Inner Ring Road, Hosur / Krishnagiri",
-      "distance": "5.0 km",
-      "format": "Laser 4K • Dolby Atmos"
+      "name": "Grand Cinemas",
+      "shortName": "Grand Hosur",
+      "location": "Hosur-Thally Rd, Karnur Bus Stop, Hosur 635110",
+      "format": "4-Screen • Barco 4K RGB Laser • Dolby Atmos / 7.1"
     },
     {
       "id": "krishnagiri-th-2",
+      "name": "Lakshmi Cinemas",
+      "shortName": "Lakshmi Hosur",
+      "location": "Phase VII, Avalapalli Hudco, Hosur 635109",
+      "format": "RGB Laser 4K • 3D • QSC Dolby Atmos"
+    },
+    {
+      "id": "krishnagiri-th-3",
+      "name": "LD Cinemas (Lakshmi Devi Theatre)",
+      "shortName": "LD Cinemas Hosur",
+      "location": "SH 17, Ram Nagar, Sanasandiram, Hosur 635109",
+      "format": "A/C • Christie 4K 3D • Dolby 7.1"
+    },
+    {
+      "id": "krishnagiri-th-4",
+      "name": "Sree Manjunatha Movie Theatre Hosur",
+      "shortName": "Manjunatha Hosur",
+      "location": "Rajeev Nagar, Hosur 635109",
+      "format": "4K Qube • 3D • Digital Surround"
+    },
+    {
+      "id": "krishnagiri-th-5",
+      "name": "Sri Balaji Talkies",
+      "shortName": "Sri Balaji Hosur",
+      "location": "133/33B7, Taluk Office Rd, Hosur 635109",
+      "format": "4K Projection • Dolby Atmos 7.1"
+    },
+    {
+      "id": "krishnagiri-th-6",
       "name": "Raghavendra Theatre",
-      "shortName": "Raghavendra Krishnagiri",
-      "location": "Bangalore Road, Krishnagiri",
-      "distance": "1.5 km",
-      "format": "Barco 4K • 7.1 Audio"
+      "shortName": "Raghavendra Hosur",
+      "location": "Shanthi Nagar East, Hosur 635109",
+      "format": "Single Screen"
+    },
+    {
+      "id": "krishnagiri-th-7",
+      "name": "Nayanthara Theatre by PVS Cinemas",
+      "shortName": "Nayanthara PVS",
+      "location": "Gandhi Rd, Veerappa Nagar, Krishnagiri 635002",
+      "format": "A/C • 4K Projection • Dolby 7.1"
+    },
+    {
+      "id": "krishnagiri-th-8",
+      "name": "Anand Cinema by DCU",
+      "shortName": "Anand Krishnagiri",
+      "location": "Anand Theatre Rd, New Pet, Krishnagiri 635002",
+      "format": "A/C • 4K Projection • Dolby Atmos"
+    },
+    {
+      "id": "krishnagiri-th-9",
+      "name": "Shanthi Theatre",
+      "shortName": "Shanthi Krishnagiri",
+      "location": "Madras High Rd, Senthil Nagar, Krishnagiri 635002",
+      "format": "2K 3D • Dolby 7.1"
+    },
+    {
+      "id": "krishnagiri-th-10",
+      "name": "K - Theater",
+      "shortName": "K - Theater",
+      "location": "K Theater Rd, Thiruvalluvar Nagar, Krishnagiri 635002",
+      "format": "70mm Single Screen • DTS"
+    },
+    {
+      "id": "krishnagiri-th-11",
+      "name": "Raja Theatre (New Pet)",
+      "shortName": "Raja New Pet",
+      "location": "Bangalore Rd, New Pet, Krishnagiri 635001",
+      "format": "Single Screen"
+    },
+    {
+      "id": "krishnagiri-th-12",
+      "name": "Murugan Theatre",
+      "shortName": "Murugan Old Pet",
+      "location": "8h/7, TB Link Rd, Old Pet, Krishnagiri 635001",
+      "format": "Regional Cinema Hall"
+    },
+    {
+      "id": "krishnagiri-th-13",
+      "name": "R Cinemas Ravi Theatre A/C 4K RGB Atmos",
+      "shortName": "Ravi Kaveripattinam",
+      "location": "Denkanikottai-Palacode Rd, Kaveripattinam 635112",
+      "format": "4K RGB • 3D • Dolby Atmos"
+    },
+    {
+      "id": "krishnagiri-th-14",
+      "name": "Karthikeyan Theater",
+      "shortName": "Karthikeyan Kaveripattinam",
+      "location": "Mittahalli, Kaveripattinam 635112",
+      "format": "A/C • RGB Laser • QUBE Digital"
+    },
+    {
+      "id": "krishnagiri-th-15",
+      "name": "Sun Paradise & Sarojini Theater",
+      "shortName": "Sun Paradise",
+      "location": "Salem Main Rd, Timmapuram, Kaveripattinam 635112",
+      "format": "Twin Screen"
+    },
+    {
+      "id": "krishnagiri-th-16",
+      "name": "RAJA THEATRE (Nagarasampatti)",
+      "shortName": "Raja Nagarasampatti",
+      "location": "Near Bus Stand, Nagarasampatti, Nagojanahalli 635204",
+      "format": "A/C • 2K Projection"
+    },
+    {
+      "id": "krishnagiri-th-17",
+      "name": "Durais Theater",
+      "shortName": "Durais Bargur",
+      "location": "Chennai-Bengaluru Hwy, Bargur 635104",
+      "format": "Single Screen"
+    },
+    {
+      "id": "krishnagiri-th-18",
+      "name": "Thirumagal Theatre",
+      "shortName": "Thirumagal Uthangarai",
+      "location": "Salem Main Rd, Uthangarai 635207",
+      "format": "Single Screen"
     }
   ],
   "nilgiris": [

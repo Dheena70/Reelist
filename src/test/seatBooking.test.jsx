@@ -24,6 +24,8 @@ import {
   parseSeatId,
   calculateSeatsTotal,
   computeSeatViewMetrics,
+  isBestViewZoneSeat,
+  findBestSeats,
   MAX_SEATS_PER_BOOKING,
 } from '../utils/seatLayout.js';
 import {
@@ -180,6 +182,49 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
       // Occupied seat A1 stays disabled
       const seatA1 = screen.getByLabelText(/Seat A1 Front Row ₹130 Reserved/i);
       expect(seatA1.disabled).toBe(true);
+    });
+
+    it('scores Best View Zone higher than Front Row and finds contiguous Best Seats', () => {
+      expect(isBestViewZoneSeat('E6')).toBe(true);
+      expect(isBestViewZoneSeat('A1')).toBe(false);
+      expect(computeSeatViewMetrics('E6').viewScore).toBeGreaterThan(computeSeatViewMetrics('A1').viewScore);
+
+      const pair = findBestSeats(2, ['E5', 'E6']);
+      expect(pair.length).toBe(2);
+      expect(pair).not.toContain('E5');
+      expect(pair).not.toContain('E6');
+    });
+
+    it('supports Best Seats auto-pick and switching between 2D Map, 3D View Hall, and Seat POV', async () => {
+      const eqSeats = vi.fn().mockResolvedValue({ data: [], error: null });
+      mockFrom.mockReturnValue({ select: vi.fn().mockReturnValue({ eq: eqSeats }) });
+
+      render(
+        <SeatSelectorView
+          movie={{ id: 550, title: 'Fight Club' }}
+          theater={{ id: 'kkr_1', name: 'Mahalakshmi Cinemas' }}
+          cityDetails={{ id: 'kallakurichi', name: 'Kallakurichi' }}
+          showSlot={{ id: '1845', time: '06:45 PM', format: 'Dolby Atmos' }}
+          showDate="2026-12-15"
+          bmsSearchUrl="https://in.bookmyshow.com/explore/movies-kallakurichi"
+          mapsUrl="https://maps.google.com"
+          currentUser={{ id: 'viewer-uuid-1' }}
+          onBack={vi.fn()}
+          onClose={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText(/Best Seats/i)).toBeDefined();
+      });
+
+      fireEvent.click(screen.getByText(/Best Seats/i));
+      expect(screen.getByText(/\(2 seats\)/i)).toBeDefined();
+
+      fireEvent.click(screen.getByRole('tab', { name: /3D View/i }));
+      expect(screen.getByRole('button', { name: /^Hall$/i })).toBeDefined();
+      fireEvent.click(screen.getByRole('button', { name: /^Hall$/i }));
+      expect(screen.getByText(/3D Auditorium • Drag to orbit/i)).toBeDefined();
     });
   });
 });

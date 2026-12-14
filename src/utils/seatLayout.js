@@ -48,6 +48,61 @@ export function calculateSeatsTotal(seatIds = []) {
 }
 
 /**
+ * Returns true if the seat falls within the auditorium's central Best View Zone
+ * (Executive rows D–F, center-aligned columns 4–9).
+ */
+export function isBestViewZoneSeat(seatId) {
+  const parsed = parseSeatId(seatId);
+  if (!parsed) return false;
+  const dx = Math.abs(parsed.colNumber - 6.5);
+  return parsed.rowIndex >= 3 && parsed.rowIndex <= 5 && dx <= 2.5;
+}
+
+/**
+ * Picks up to `count` contiguous available seats closest to the Best View Zone center.
+ */
+export function findBestSeats(count = 2, occupiedSeats = []) {
+  const targetCount = Math.max(1, Math.min(MAX_SEATS_PER_BOOKING, Number(count) || 1));
+  const occupied = new Set(occupiedSeats);
+  // Row priority: E, D, F, C, G, B, H, A (indices 4, 3, 5, 2, 6, 1, 7, 0)
+  const rowPriority = [4, 3, 5, 2, 6, 1, 7, 0];
+
+  let bestBlock = null;
+  let bestPenalty = Infinity;
+
+  for (let p = 0; p < rowPriority.length; p++) {
+    const rIdx = rowPriority[p];
+    const rowLetter = SEAT_ROWS[rIdx].row;
+
+    for (let startCol = 1; startCol <= COLS_PER_ROW - targetCount + 1; startCol++) {
+      const candidate = [];
+      let blocked = false;
+      for (let offset = 0; offset < targetCount; offset++) {
+        const id = `${rowLetter}${startCol + offset}`;
+        if (occupied.has(id)) {
+          blocked = true;
+          break;
+        }
+        candidate.push(id);
+      }
+      if (blocked) continue;
+
+      const blockCenter = startCol + (targetCount - 1) / 2;
+      const distFromCenter = Math.abs(blockCenter - 6.5);
+      // Slight preference against splitting the center aisle (between 6 and 7) only when equal
+      const splitsAisle = startCol <= 6 && startCol + targetCount - 1 >= 7 ? 0.35 : 0;
+      const penalty = p * 3.5 + distFromCenter + splitsAisle;
+      if (penalty < bestPenalty) {
+        bestPenalty = penalty;
+        bestBlock = candidate;
+      }
+    }
+  }
+
+  return bestBlock || [];
+}
+
+/**
  * Computes realistic 3D viewing geometry from a given seat to the cinema screen.
  * Row A (index 0) is closest to the screen; Row H (index 7) is elevated Royal Balcony.
  * Columns 1..12 center around 6.5.
@@ -74,10 +129,11 @@ export function computeSeatViewMetrics(seatId) {
   // Comfort rating
   const isHorizontalSweet = Math.abs(dx) <= 2.5;
   const isVerticalSweet = rowIndex >= 3 && rowIndex <= 5;
+  const inBestZone = isHorizontalSweet && isVerticalSweet;
   let comfortLabel = 'Balanced Standard View';
   let comfortLevel = 'good';
 
-  if (isHorizontalSweet && isVerticalSweet) {
+  if (inBestZone) {
     comfortLabel = 'Prime Center Sweet Spot';
     comfortLevel = 'sweet';
   } else if (rowIndex <= 1) {
@@ -91,6 +147,11 @@ export function computeSeatViewMetrics(seatId) {
     comfortLevel = 'angled';
   }
 
+  // Overall View Score (0-100): ideal row ~4.2 (E), center col 6.5
+  const rowPenalty = Math.abs(rowIndex - 4.2) * (rowIndex < 2 ? 12.5 : 5.5);
+  const colPenalty = Math.abs(dx) * 4.2;
+  const viewScore = Math.max(32, Math.min(99, Math.round(98 - rowPenalty - colPenalty)));
+
   return {
     seatId: parsed.seatId,
     tierName: tier.tier,
@@ -103,6 +164,8 @@ export function computeSeatViewMetrics(seatId) {
     translateXPercent: Number((-dx * 2.4).toFixed(1)),
     comfortLabel,
     comfortLevel,
+    viewScore,
+    inBestZone,
   };
 }
 

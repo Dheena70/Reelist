@@ -8,6 +8,11 @@ import {
   MapPin,
   Loader2,
   Info,
+  Sparkles,
+  Box,
+  Grid,
+  Minus,
+  Plus,
 } from 'lucide-react';
 import {
   SEAT_ROWS,
@@ -15,6 +20,8 @@ import {
   MAX_SEATS_PER_BOOKING,
   calculateSeatsTotal,
   buildShowtimeKey,
+  isBestViewZoneSeat,
+  findBestSeats,
 } from '../utils/seatLayout.js';
 import { getOccupiedSeats, createReservation } from '../api/bookings.js';
 import ScreenSeatPreview from './ScreenSeatPreview.jsx';
@@ -47,6 +54,9 @@ export default function SeatSelectorView({
   const [loadingSeats, setLoadingSeats] = useState(true);
   const [selectedSeats, setSelectedSeats] = useState([]);
   const [previewSeat, setPreviewSeat] = useState('E6');
+  const [viewMode, setViewMode] = useState('2d'); // '2d' | '3d'
+  const [ticketCount, setTicketCount] = useState(2);
+  const [threeDStartCamera, setThreeDStartCamera] = useState('hall');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [confirmedBooking, setConfirmedBooking] = useState(null);
@@ -86,6 +96,22 @@ export default function SeatSelectorView({
       }
       return [...prev, seatId];
     });
+  };
+
+  const handlePickBestSeats = () => {
+    setErrorMsg('');
+    const best = findBestSeats(ticketCount, occupiedSeats);
+    if (best.length === 0) {
+      setErrorMsg(`No ${ticketCount} contiguous seats are currently available together.`);
+      return;
+    }
+    setSelectedSeats(best);
+    setPreviewSeat(best[0]);
+  };
+
+  const open3DView = (camMode = 'hall') => {
+    setThreeDStartCamera(camMode);
+    setViewMode('3d');
   };
 
   const totalInr = calculateSeatsTotal(selectedSeats);
@@ -305,8 +331,145 @@ export default function SeatSelectorView({
         </div>
       </div>
 
-      {/* Side-by-Side Split: Seat Grid (Left) + Live Screen View from Seat (Right) */}
-      <div className="seat-booking-split">
+      {/* Mode Switcher Bar: 2D Map vs 3D View + Best Seats Finder (inspired by seats.movie) */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '10px',
+          flexWrap: 'wrap',
+          marginBottom: '1rem',
+        }}
+      >
+        <div
+          role="tablist"
+          aria-label="Seat layout view mode"
+          style={{
+            display: 'inline-flex',
+            background: '#16161f',
+            borderRadius: '10px',
+            padding: '3px',
+            border: '1px solid rgba(255,255,255,0.1)',
+          }}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === '2d'}
+            onClick={() => setViewMode('2d')}
+            style={{
+              border: 'none',
+              borderRadius: '7px',
+              padding: '6px 12px',
+              fontSize: '12px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              background: viewMode === '2d' ? '#e8b54d' : 'transparent',
+              color: viewMode === '2d' ? '#0b0b0f' : '#cbd5e1',
+            }}
+          >
+            <Grid size={13} />
+            <span>2D Map</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === '3d'}
+            onClick={() => open3DView(selectedSeats.length > 0 ? 'seat' : 'hall')}
+            style={{
+              border: 'none',
+              borderRadius: '7px',
+              padding: '6px 12px',
+              fontSize: '12px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              background: viewMode === '3d' ? '#e8b54d' : 'transparent',
+              color: viewMode === '3d' ? '#0b0b0f' : '#cbd5e1',
+            }}
+          >
+            <Box size={13} />
+            <span>3D View</span>
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              background: '#16161f',
+              border: '1px solid rgba(255,255,255,0.1)',
+              borderRadius: '8px',
+              padding: '3px 6px',
+            }}
+          >
+            <button
+              type="button"
+              aria-label="Decrease ticket count"
+              onClick={() => setTicketCount((c) => Math.max(1, c - 1))}
+              style={{ background: 'transparent', border: 'none', color: '#cbd5e1', cursor: 'pointer', display: 'inline-flex', padding: '3px' }}
+            >
+              <Minus size={12} />
+            </button>
+            <span style={{ fontSize: '12px', fontWeight: 800, color: '#f3f1ea', minWidth: '16px', textAlign: 'center' }}>
+              {ticketCount}
+            </span>
+            <button
+              type="button"
+              aria-label="Increase ticket count"
+              onClick={() => setTicketCount((c) => Math.min(MAX_SEATS_PER_BOOKING, c + 1))}
+              style={{ background: 'transparent', border: 'none', color: '#cbd5e1', cursor: 'pointer', display: 'inline-flex', padding: '3px' }}
+            >
+              <Plus size={12} />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={handlePickBestSeats}
+            disabled={loadingSeats}
+            style={{
+              background: 'rgba(16, 185, 129, 0.16)',
+              border: '1px solid rgba(16, 185, 129, 0.45)',
+              color: '#34d399',
+              padding: '6px 12px',
+              borderRadius: '8px',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '12px',
+              fontWeight: 700,
+            }}
+          >
+            <Sparkles size={13} />
+            <span>Best Seats</span>
+          </button>
+        </div>
+      </div>
+
+      {viewMode === '3d' ? (
+        <ScreenSeatPreview
+          seatId={previewSeat}
+          movie={movie}
+          selectedSeats={selectedSeats}
+          occupiedSeats={occupiedSeats}
+          onSelectSeat={(sid) => setPreviewSeat(sid)}
+          onToggleSeat={handleToggleSeat}
+          fullStage
+          initialCameraMode={threeDStartCamera}
+        />
+      ) : (
+        /* Side-by-Side Split: Seat Grid (Left) + Live 3D Screen View from Seat (Right) */
+        <div className="seat-booking-split">
         {/* Left: Seat Selection Grid */}
         <div className="seat-grid-panel">
           {/* Screen Bar */}
@@ -366,6 +529,7 @@ export default function SeatSelectorView({
                           const isOccupied = occupiedSeats.includes(seatId);
                           const isSelected = selectedSeats.includes(seatId);
                           const isPreviewing = previewSeat === seatId;
+                          const inBestZone = isBestViewZoneSeat(seatId);
 
                           return (
                             <React.Fragment key={seatId}>
@@ -376,7 +540,7 @@ export default function SeatSelectorView({
                                 onClick={() => handleToggleSeat(seatId)}
                                 onMouseEnter={() => setPreviewSeat(seatId)}
                                 aria-label={`Seat ${seatId} ${rowMeta.tier} ₹${rowMeta.priceInr} ${isOccupied ? 'Reserved' : isSelected ? 'Selected' : 'Available'}`}
-                                title={`${seatId} • ${rowMeta.tier} (₹${rowMeta.priceInr})`}
+                                title={`${seatId} • ${rowMeta.tier} (₹${rowMeta.priceInr})${inBestZone ? ' • Best View Zone' : ''}`}
                                 style={{
                                   width: '25px',
                                   height: '25px',
@@ -387,19 +551,23 @@ export default function SeatSelectorView({
                                   border: isPreviewing
                                     ? '2px solid #ffffff'
                                     : isSelected
-                                    ? '1px solid #e8b54d'
+                                    ? '1px solid #4ade80'
                                     : isOccupied
                                     ? '1px solid rgba(255,255,255,0.06)'
+                                    : inBestZone
+                                    ? '1px dashed rgba(251, 191, 36, 0.8)'
                                     : '1px solid rgba(232, 181, 77, 0.35)',
                                   background: isOccupied
                                     ? 'rgba(255,255,255,0.07)'
                                     : isSelected
-                                    ? '#e8b54d'
+                                    ? '#22c55e'
+                                    : inBestZone
+                                    ? 'rgba(234, 179, 8, 0.14)'
                                     : '#16161c',
                                   color: isOccupied
                                     ? '#475569'
                                     : isSelected
-                                    ? '#0b0b0f'
+                                    ? '#052e16'
                                     : '#f3f1ea',
                                   padding: 0,
                                   transition: 'transform 0.12s ease, background 0.15s ease',
@@ -419,29 +587,38 @@ export default function SeatSelectorView({
           )}
 
           {/* Legend */}
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '14px', marginTop: '0.85rem', fontSize: '11px', color: '#94a3b8', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', marginTop: '0.85rem', fontSize: '11px', color: '#94a3b8', flexWrap: 'wrap' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
               <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: '#16161c', border: '1px solid rgba(232, 181, 77, 0.4)' }} />
               Available
             </span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-              <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: '#e8b54d' }} />
+              <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'rgba(234, 179, 8, 0.16)', border: '1px dashed rgba(251, 191, 36, 0.8)' }} />
+              Best View Zone
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+              <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: '#22c55e' }} />
               Selected
             </span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
               <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'rgba(255,255,255,0.07)' }} />
               Reserved
             </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-              <span style={{ width: '12px', height: '12px', borderRadius: '3px', border: '2px solid #ffffff' }} />
-              Screen Preview
-            </span>
           </div>
         </div>
 
-        {/* Right: Screen View From Seat Simulator */}
-        <ScreenSeatPreview seatId={previewSeat} movie={movie} />
+        {/* Right: Live 3D Screen View From Seat */}
+        <ScreenSeatPreview
+          seatId={previewSeat}
+          movie={movie}
+          selectedSeats={selectedSeats}
+          occupiedSeats={occupiedSeats}
+          onSelectSeat={(sid) => setPreviewSeat(sid)}
+          onToggleSeat={handleToggleSeat}
+          initialCameraMode="seat"
+        />
       </div>
+      )}
 
       {/* Inline Info + Error */}
       <div
@@ -510,6 +687,15 @@ export default function SeatSelectorView({
         </div>
 
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="btn-outline"
+            onClick={() => (viewMode === '3d' ? setViewMode('2d') : open3DView(selectedSeats.length > 0 ? 'seat' : 'hall'))}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 14px', fontSize: '12px', borderRadius: '8px', cursor: 'pointer' }}
+          >
+            {viewMode === '3d' ? <Grid size={13} /> : <Box size={13} />}
+            <span>{viewMode === '3d' ? '2D Map' : '3D'}</span>
+          </button>
           <a
             href={bmsSearchUrl}
             target="_blank"

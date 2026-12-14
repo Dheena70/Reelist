@@ -26,6 +26,7 @@ import {
   tmdb,
   FRANCHISE_COLLECTIONS,
 } from '../api/tmdb.js';
+import { resolveReleaseInfo } from '../utils/releaseDates.js';
 import {
   getWatchlist,
   addToWatchlist,
@@ -110,31 +111,6 @@ function getPlatformColorClass(name = '') {
   if (n.includes('zee')) return 'ott-chip--zee';
   if (n.includes('sony')) return 'ott-chip--sonyliv';
   return 'ott-chip--default';
-}
-
-function formatFullReleaseDate(dateStr, langCode = 'en') {
-  if (!dateStr) return 'Release Date N/A';
-  try {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return dateStr;
-    const formatted = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-    const countryMap = {
-      ta: '(India)',
-      te: '(India)',
-      hi: '(India)',
-      ml: '(India)',
-      kn: '(India)',
-      en: '(United States)',
-      ja: '(Japan)',
-      ko: '(South Korea)',
-      fr: '(France)',
-      es: '(Spain)',
-    };
-    const country = countryMap[langCode?.toLowerCase()] || '(India)';
-    return `${formatted} ${country}`;
-  } catch {
-    return dateStr;
-  }
 }
 
 function formatRuntime(mins) {
@@ -702,8 +678,12 @@ export default function MovieModal({
     return unique;
   }, [details, activeId]);
 
+  const releaseInfo = useMemo(() => resolveReleaseInfo(details), [details]);
+
   const releaseYear =
-    (details?.release_date && details.release_date.length >= 4)
+    (releaseInfo.date && releaseInfo.date.length >= 4)
+      ? releaseInfo.date.slice(0, 4)
+      : (details?.release_date && details.release_date.length >= 4)
       ? details.release_date.slice(0, 4)
       : (details?.first_air_date && details.first_air_date.length >= 4)
       ? details.first_air_date.slice(0, 4)
@@ -770,9 +750,8 @@ export default function MovieModal({
 
   const fullReleaseDate = useMemo(() => {
     if (details?.full_release_date) return details.full_release_date;
-    const dateVal = details?.release_date || details?.first_air_date;
-    return formatFullReleaseDate(dateVal, details?.original_language);
-  }, [details]);
+    return releaseInfo.fullDisplay;
+  }, [details, releaseInfo]);
 
   const fullLanguageName = useMemo(() => {
     if (!details) return 'Tamil';

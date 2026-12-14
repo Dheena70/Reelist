@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { tmdb, formatReleaseBadge } from '../api/tmdb.js';
+import { resolveReleaseInfo } from '../utils/releaseDates.js';
 import { tmdbCache } from '../utils/tmdbCache.js';
 
 describe('Multi-language Catalog & Theatrical Date Filtering', () => {
@@ -29,8 +30,9 @@ describe('Multi-language Catalog & Theatrical Date Filtering', () => {
           status: 200,
           json: async () => ({
             results: [
-              { id: 101, title: 'Tamil In Theater', original_language: 'ta', release_date: '2026-12-11', poster_path: '/ta.jpg' },
-              { id: 102, title: 'Future Unreleased Tamil', original_language: 'ta', release_date: '2026-12-25', poster_path: '/future.jpg' },
+              { id: 101, title: 'Tamil In Theater', original_language: 'ta', release_date: '2026-12-11', vote_count: 12, poster_path: '/ta.jpg' },
+              { id: 102, title: 'Future Unreleased Tamil', original_language: 'ta', release_date: '2026-12-25', vote_count: 0, poster_path: '/future.jpg' },
+              { id: 103, title: 'Zero Vote Unverified', original_language: 'ta', release_date: '2026-12-11', vote_count: 0, poster_path: '/unverified.jpg' },
             ],
           }),
         };
@@ -41,7 +43,7 @@ describe('Multi-language Catalog & Theatrical Date Filtering', () => {
           status: 200,
           json: async () => ({
             results: [
-              { id: 201, title: 'Hindi In Theater', original_language: 'hi', release_date: '2026-12-05', poster_path: '/hi.jpg' },
+              { id: 201, title: 'Hindi In Theater', original_language: 'hi', release_date: '2026-12-05', vote_count: 25, poster_path: '/hi.jpg' },
             ],
           }),
         };
@@ -52,7 +54,7 @@ describe('Multi-language Catalog & Theatrical Date Filtering', () => {
           status: 200,
           json: async () => ({
             results: [
-              { id: 301, title: 'English In Theater', original_language: 'en', release_date: '2026-12-01', poster_path: '/en.jpg' },
+              { id: 301, title: 'English In Theater', original_language: 'en', release_date: '2026-12-01', vote_count: 120, poster_path: '/en.jpg' },
             ],
           }),
         };
@@ -64,7 +66,45 @@ describe('Multi-language Catalog & Theatrical Date Filtering', () => {
     const ids = res.results.map((m) => m.id);
     expect(ids).toEqual([101, 201, 301]);
     expect(ids).not.toContain(102); // Unreleased future movie must never appear in In Theatres
+    expect(ids).not.toContain(103); // Zero-vote unverified titles excluded from All In Theatres
     expect(res.results[0].release_label).toBe('11 Dec 2026');
+  });
+
+  it('resolves India theatrical release date over global premiere date (Avengers: Doomsday case)', () => {
+    const avengersDetails = {
+      id: 1003596,
+      title: 'Avengers: Doomsday',
+      original_language: 'en',
+      release_date: '2026-12-15',
+      release_dates: {
+        results: [
+          {
+            iso_3166_1: 'IN',
+            release_dates: [{ type: 3, release_date: '2026-12-17T00:00:00.000Z', certification: 'U/A 13+' }],
+          },
+          {
+            iso_3166_1: 'US',
+            release_dates: [
+              { type: 1, release_date: '2026-12-14T00:00:00.000Z', note: 'Los Angeles Premiere' },
+              { type: 3, release_date: '2026-12-18T00:00:00.000Z', certification: 'PG-13' },
+            ],
+          },
+        ],
+      },
+    };
+
+    const resolved = resolveReleaseInfo(avengersDetails);
+    expect(resolved.date).toBe('2026-12-17');
+    expect(resolved.regionLabel).toBe('India');
+    expect(resolved.fullDisplay).toBe('17 December 2026 (India)');
+
+    // When India date isn't present, US theatrical (type 3) must beat LA Premiere (type 1)
+    const usOnly = resolveReleaseInfo({
+      ...avengersDetails,
+      release_dates: { results: [avengersDetails.release_dates.results[1]] },
+    });
+    expect(usOnly.date).toBe('2026-12-18');
+    expect(usOnly.fullDisplay).toBe('18 December 2026 (United States)');
   });
 
   it('catalogUpcoming excludes already released films and includes only future releases', async () => {

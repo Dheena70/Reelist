@@ -1,5 +1,6 @@
 import { tmdbCache } from '../utils/tmdbCache.js';
 import { sanitizePath } from '../utils/tmdbValidation.js';
+import { resolveReleaseInfo } from '../utils/releaseDates.js';
 import overrides from '../data/overrides.json';
 
 const IMAGE_BASE = 'https://image.tmdb.org/t/p';
@@ -404,14 +405,15 @@ export const tmdb = {
     const minISO = getRollingDateRange(45, 0).gte;
     const strictPastISO = getRollingDateRange(60, 0).gte;
 
-    const filterReleasedInTheaters = (items) =>
+    const filterReleasedInTheaters = (items, minVotes = 1) =>
       items
         .filter(
           (m) =>
             m?.poster_path &&
             m?.release_date &&
             m.release_date <= todayISO &&
-            m.release_date >= strictPastISO
+            m.release_date >= strictPastISO &&
+            (m.vote_count || 0) >= minVotes
         )
         .map((m) => ({
           ...m,
@@ -420,7 +422,7 @@ export const tmdb = {
         }));
 
     if (lang === 'all') {
-      const [south, hindi, english, nowPlaying] = await Promise.all([
+      const [south, hindi, english] = await Promise.all([
         safeResults(
           tmdbGet('/discover/movie', {
             with_original_language: 'ta|te|ml|kn',
@@ -428,6 +430,7 @@ export const tmdb = {
             with_release_type: '2|3',
             'release_date.gte': minISO,
             'release_date.lte': todayISO,
+            'vote_count.gte': 1,
             sort_by: 'popularity.desc',
             page: 1,
           }, signal)
@@ -439,6 +442,7 @@ export const tmdb = {
             with_release_type: '2|3',
             'release_date.gte': minISO,
             'release_date.lte': todayISO,
+            'vote_count.gte': 1,
             sort_by: 'popularity.desc',
             page: 1,
           }, signal)
@@ -450,19 +454,18 @@ export const tmdb = {
             with_release_type: '2|3',
             'release_date.gte': minISO,
             'release_date.lte': todayISO,
+            'vote_count.gte': 5,
             sort_by: 'popularity.desc',
             page: 1,
           }, signal)
         ),
-        safeResults(tmdbGet('/movie/now_playing', { page: 1, region: 'IN' }, signal)),
       ]);
 
       return {
         results: interleaveResults([
-          filterReleasedInTheaters(south),
-          filterReleasedInTheaters(hindi),
-          filterReleasedInTheaters(english),
-          filterReleasedInTheaters(nowPlaying),
+          filterReleasedInTheaters(south, 1),
+          filterReleasedInTheaters(hindi, 1),
+          filterReleasedInTheaters(english, 5),
         ]),
       };
     }
@@ -474,12 +477,13 @@ export const tmdb = {
         with_release_type: '2|3',
         'release_date.gte': strictPastISO,
         'release_date.lte': todayISO,
+        'vote_count.gte': 1,
         sort_by: 'popularity.desc',
         page: 1,
       }, signal)
     );
-    const filteredTheatrical = filterReleasedInTheaters(theatrical);
-    if (filteredTheatrical.length >= 6) {
+    const filteredTheatrical = filterReleasedInTheaters(theatrical, 1);
+    if (filteredTheatrical.length >= 4) {
       return { results: filteredTheatrical };
     }
 
@@ -487,14 +491,15 @@ export const tmdb = {
       tmdbGet('/discover/movie', {
         with_original_language: lang,
         region: 'IN',
-        'primary_release_date.gte': strictPastISO,
-        'primary_release_date.lte': todayISO,
+        with_release_type: '2|3',
+        'release_date.gte': strictPastISO,
+        'release_date.lte': todayISO,
         sort_by: 'popularity.desc',
         page: 1,
       }, signal)
     );
     return {
-      results: interleaveResults([filteredTheatrical, filterReleasedInTheaters(fallback)]),
+      results: interleaveResults([filteredTheatrical, filterReleasedInTheaters(fallback, 0)]),
     };
   },
 
@@ -745,11 +750,17 @@ export const tmdb = {
         append_to_response: 'videos,credits,watch/providers,similar,recommendations,release_dates',
       }, signal);
 
+      const relInfo = resolveReleaseInfo({
+        ...data,
+        media_type: isTv ? 'tv' : 'movie',
+      });
+
       const resolved = {
         ...data,
         media_type: isTv ? 'tv' : 'movie',
         title: data.title || data.name,
-        release_date: data.release_date || data.first_air_date,
+        release_date: relInfo.date || data.release_date || data.first_air_date,
+        full_release_date: relInfo.fullDisplay,
         ...(manualOverride || {}),
       };
       return resolved;

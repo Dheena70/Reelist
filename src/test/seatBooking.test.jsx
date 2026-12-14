@@ -163,7 +163,6 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
           cityDetails={{ id: 'kallakurichi', name: 'Kallakurichi' }}
           showSlot={{ id: '1845', time: '06:45 PM', format: 'Dolby Atmos' }}
           showDate="2026-12-15"
-          bmsSearchUrl="https://in.bookmyshow.com/explore/movies-salem"
           mapsUrl="https://maps.google.com"
           currentUser={{ id: 'viewer-uuid-1' }}
           onBack={vi.fn()}
@@ -206,7 +205,6 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
           cityDetails={{ id: 'kallakurichi', name: 'Kallakurichi' }}
           showSlot={{ id: '1845', time: '06:45 PM', format: 'Dolby Atmos' }}
           showDate="2026-12-15"
-          bmsSearchUrl="https://in.bookmyshow.com/explore/movies-kallakurichi"
           mapsUrl="https://maps.google.com"
           currentUser={{ id: 'viewer-uuid-1' }}
           onBack={vi.fn()}
@@ -229,6 +227,65 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
       // Switch to Seat View tab
       fireEvent.click(screen.getByRole('tab', { name: /Seat View/i }));
       expect(screen.getByText(/Your view from/i)).toBeDefined();
+    });
+
+    it('completes Reelist-native checkout with optional snacks and generates M-Ticket with no BookMyShow links', async () => {
+      const eqSeats = vi.fn().mockResolvedValue({ data: [], error: null });
+      const maybeSingle = vi.fn().mockResolvedValue({
+        data: {
+          id: 'booking-uuid-99',
+          booking_code: 'RL-PASS99',
+          movie_title: 'Fight Club',
+          theater_name: 'Mahalakshmi Cinemas',
+          city_name: 'Kallakurichi',
+          show_label: '2026-12-15 • 06:45 PM (Dolby Atmos)',
+          seat_ids: ['E6', 'E7'],
+          total_inr: 560,
+        },
+        error: null,
+      });
+      const select = vi.fn().mockReturnValue({ maybeSingle });
+      const insert = vi.fn().mockReturnValue({ select });
+
+      mockFrom.mockImplementation((table) => {
+        if (table === 'showtime_occupied_seats') return { select: vi.fn().mockReturnValue({ eq: eqSeats }) };
+        if (table === 'seat_bookings') return { insert };
+        return {};
+      });
+
+      render(
+        <SeatSelectorView
+          movie={{ id: 550, title: 'Fight Club' }}
+          theater={{ id: 'kkr_1', name: 'Mahalakshmi Cinemas' }}
+          cityDetails={{ id: 'kallakurichi', name: 'Kallakurichi' }}
+          showSlot={{ id: '1845', time: '06:45 PM', format: 'Dolby Atmos' }}
+          showDate="2026-12-15"
+          mapsUrl="https://maps.google.com"
+          currentUser={{ id: 'viewer-uuid-1' }}
+          onBack={vi.fn()}
+          onClose={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText(/Best Seats/i)).toBeDefined();
+      });
+
+      expect(screen.queryByText(/BookMyShow/i)).toBeNull();
+      fireEvent.click(screen.getByText(/Best Seats/i));
+      fireEvent.click(screen.getByRole('button', { name: /Proceed/i }));
+
+      expect(screen.getByText(/Grab a Bite!/i)).toBeDefined();
+      const addButtons = screen.getAllByRole('button', { name: /\+ Add/i });
+      fireEvent.click(addButtons[0]); // Classic Salted Popcorn ₹180
+
+      fireEvent.click(screen.getByRole('button', { name: /Confirm & Generate M-Ticket/i }));
+
+      await waitFor(() => {
+        expect(screen.getByText(/Reelist M-Ticket Confirmed/i)).toBeDefined();
+      });
+      expect(screen.getByText('RL-PASS99')).toBeDefined();
+      expect(screen.queryByText(/BookMyShow/i)).toBeNull();
     });
   });
 });

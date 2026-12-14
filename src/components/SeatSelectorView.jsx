@@ -1,10 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   ArrowLeft,
   Ticket,
   CheckCircle2,
   AlertCircle,
-  ExternalLink,
   MapPin,
   Loader2,
   Info,
@@ -14,17 +13,26 @@ import {
   Eye,
   Minus,
   Plus,
+  Popcorn,
+  Copy,
+  Check,
+  Download,
+  ShieldCheck,
+  Smartphone,
 } from 'lucide-react';
 import {
   SEAT_ROWS,
   COLS_PER_ROW,
   MAX_SEATS_PER_BOOKING,
+  SNACK_COMBOS,
   calculateSeatsTotal,
   buildShowtimeKey,
   isBestViewZoneSeat,
   findBestSeats,
+  getSeatTierSummary,
 } from '../utils/seatLayout.js';
 import { getOccupiedSeats, createReservation } from '../api/bookings.js';
+import { posterUrl } from '../api/tmdb.js';
 import ScreenSeatPreview from './ScreenSeatPreview.jsx';
 
 function renderBarcodePattern(code = 'RL-PREVIEW') {
@@ -44,7 +52,6 @@ export default function SeatSelectorView({
   cityDetails,
   showSlot,
   showDate,
-  bmsSearchUrl,
   mapsUrl,
   currentUser,
   onRequireAuth,
@@ -56,10 +63,13 @@ export default function SeatSelectorView({
   const [selectedSeats, setSelectedSeats] = useState([]);
   const [previewSeat, setPreviewSeat] = useState('E6');
   const [viewMode, setViewMode] = useState('2d'); // '2d' | 'hall' | 'seat'
+  const [checkoutStep, setCheckoutStep] = useState('seats'); // 'seats' | 'summary'
   const [ticketCount, setTicketCount] = useState(2);
+  const [snackQty, setSnackQty] = useState({}); // { [comboId]: number }
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [confirmedBooking, setConfirmedBooking] = useState(null);
+  const [copiedCode, setCopiedCode] = useState(false);
 
   const showtimeKey = buildShowtimeKey({
     tmdbId: movie?.id || 0,
@@ -109,25 +119,62 @@ export default function SeatSelectorView({
     setPreviewSeat(best[0]);
   };
 
-  const totalInr = calculateSeatsTotal(selectedSeats);
+  const adjustSnack = (comboId, delta) => {
+    setSnackQty((prev) => {
+      const next = Math.max(0, Math.min(6, (prev[comboId] || 0) + delta));
+      const copy = { ...prev };
+      if (next === 0) {
+        delete copy[comboId];
+      } else {
+        copy[comboId] = next;
+      }
+      return copy;
+    });
+  };
+
+  const selectedSnacks = useMemo(
+    () =>
+      SNACK_COMBOS.filter((c) => (snackQty[c.id] || 0) > 0).map((c) => ({
+        ...c,
+        qty: snackQty[c.id],
+        subtotal: c.priceInr * snackQty[c.id],
+      })),
+    [snackQty]
+  );
+
+  const seatsTotal = calculateSeatsTotal(selectedSeats);
+  const snacksTotal = selectedSnacks.reduce((sum, s) => sum + s.subtotal, 0);
+  const grandTotal = seatsTotal + snacksTotal;
+  const tierGroups = useMemo(() => getSeatTierSummary(selectedSeats), [selectedSeats]);
+  const moviePoster = posterUrl(movie?.poster_path, 'w185');
+
+  const handleProceedToSummary = () => {
+    setErrorMsg('');
+    if (selectedSeats.length === 0) {
+      setErrorMsg('Please select at least 1 seat to continue.');
+      return;
+    }
+    setCheckoutStep('summary');
+  };
 
   const handleConfirmHold = async () => {
     setErrorMsg('');
     if (selectedSeats.length === 0) {
-      setErrorMsg('Please select at least 1 seat to preview and hold.');
+      setErrorMsg('Please select at least 1 seat to reserve.');
       return;
     }
 
     if (!currentUser) {
       if (onRequireAuth) {
-        onRequireAuth('Sign in to hold seats and generate your Reelist preview pass');
+        onRequireAuth('Sign in to lock your seats and generate your Reelist M-Ticket pass');
       } else {
-        setErrorMsg('Please sign in first to save a seat reservation.');
+        setErrorMsg('Please sign in first to save your Reelist M-Ticket pass.');
       }
       return;
     }
 
     setSubmitting(true);
+    const showLabel = `${showDate} • ${showSlot?.time || ''} (${showSlot?.format || '2D'})`.slice(0, 80);
     const res = await createReservation({
       showtimeKey,
       tmdbId: movie?.id,
@@ -135,102 +182,174 @@ export default function SeatSelectorView({
       movieTitle: movie?.title || movie?.name || 'Movie',
       theaterName: theater?.name || 'Cinema',
       cityName: cityDetails?.name || 'Tamil Nadu',
-      showLabel: `${showDate} • ${showSlot?.time || ''} (${showSlot?.format || '2D'})`,
+      showLabel,
       seatIds: selectedSeats,
-      totalInr,
+      totalInr: Math.min(50000, grandTotal),
     });
     setSubmitting(false);
 
     if (res.error) {
       setErrorMsg(res.error);
-      // Refresh occupied seats in case another viewer took the seat
       const fresh = await getOccupiedSeats(showtimeKey);
       if (fresh.data) setOccupiedSeats(fresh.data);
       return;
     }
 
-    setConfirmedBooking(res.data);
+    setConfirmedBooking({
+      ...res.data,
+      snacks: selectedSnacks,
+      seatsSubtotal: seatsTotal,
+      snacksSubtotal: snacksTotal,
+    });
     setOccupiedSeats((prev) => Array.from(new Set([...prev, ...selectedSeats])));
   };
 
-  // Render Confirmed Reservation Pass
+  const handleCopyCode = async () => {
+    if (!confirmedBooking?.booking_code) return;
+    try {
+      await navigator.clipboard.writeText(confirmedBooking.booking_code);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 2000);
+    } catch {
+      // Clipboard fallback ignored
+    }
+  };
+
+  const handleDownloadPass = () => {
+    if (!confirmedBooking) return;
+    const snackLines = (confirmedBooking.snacks || [])
+      .map((s) => `  - ${s.qty}x ${s.name} (Rs.${s.subtotal})`)
+      .join('\n');
+    const content = [
+      '========================================',
+      '        REELIST DIGITAL M-TICKET        ',
+      '========================================',
+      `Booking Code : ${confirmedBooking.booking_code}`,
+      `Movie        : ${confirmedBooking.movie_title}`,
+      `Cinema       : ${confirmedBooking.theater_name}`,
+      `District     : ${confirmedBooking.city_name}`,
+      `Showtime     : ${confirmedBooking.show_label}`,
+      `Seats        : ${(confirmedBooking.seat_ids || selectedSeats).join(', ')}`,
+      ...(snackLines ? ['Snacks Add-on:\n' + snackLines] : []),
+      `Est. Value   : Rs.${confirmedBooking.total_inr} (Rs.0 Paid Online)`,
+      '========================================',
+      'Show this pass code in your Reelist Profile.',
+    ].join('\n');
+
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${confirmedBooking.booking_code || 'reelist-pass'}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // ============================================================================
+  // STEP 3: CONFIRMED REELIST DIGITAL M-TICKET PASS
+  // ============================================================================
   if (confirmedBooking) {
     return (
       <div style={{ padding: '0.5rem 0' }}>
-        <div
-          style={{
-            background: '#16161c',
-            border: '1px solid rgba(232, 181, 77, 0.4)',
-            borderRadius: '16px',
-            padding: '1.5rem',
-            maxWidth: '520px',
-            margin: '0 auto',
-          }}
-        >
+        <div className="mticket-card">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '1rem' }}>
             <CheckCircle2 size={24} color="#34d399" />
             <div>
               <h3 style={{ margin: 0, fontSize: '1.1rem', color: '#f3f1ea' }}>
-                Seat Hold Pass Confirmed
+                Reelist M-Ticket Confirmed
               </h3>
-              <span style={{ fontSize: '12px', color: '#e8b54d', fontWeight: 700 }}>
-                Preview Reservation Hold • ₹0 Charged Online
+              <span style={{ fontSize: '12px', color: '#e8b54d', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                <Smartphone size={12} />
+                <span>Saved to Your Account • ₹0 Charged Online</span>
               </span>
             </div>
           </div>
 
-          <div
-            style={{
-              background: '#0b0b0f',
-              borderRadius: '12px',
-              padding: '1rem',
-              border: '1px solid rgba(255,255,255,0.08)',
-              marginBottom: '1rem',
-            }}
-          >
-            <div style={{ fontSize: '15px', fontWeight: 800, color: '#ffffff' }}>
-              {confirmedBooking.movie_title}
+          {/* Perforated M-Ticket Body */}
+          <div className="mticket-body">
+            <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+              {moviePoster && (
+                <img
+                  src={moviePoster}
+                  alt={confirmedBooking.movie_title}
+                  width="58"
+                  height="86"
+                  style={{ borderRadius: '8px', objectFit: 'cover', flexShrink: 0, border: '1px solid rgba(255,255,255,0.12)' }}
+                />
+              )}
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ fontSize: '15.5px', fontWeight: 800, color: '#ffffff' }}>
+                  {confirmedBooking.movie_title}
+                </div>
+                <div style={{ fontSize: '12.5px', color: '#cbd5e1', marginTop: '4px' }}>
+                  {confirmedBooking.theater_name} • {confirmedBooking.city_name}
+                </div>
+                <div style={{ fontSize: '12px', color: '#e8b54d', marginTop: '3px', fontWeight: 600 }}>
+                  {confirmedBooking.show_label}
+                </div>
+              </div>
             </div>
-            <div style={{ fontSize: '12.5px', color: '#cbd5e1', marginTop: '4px' }}>
-              {confirmedBooking.theater_name} • {confirmedBooking.city_name}
-            </div>
-            <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '2px' }}>
-              {confirmedBooking.show_label}
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '12px', paddingTop: '10px', borderTop: '1px dashed rgba(255,255,255,0.12)' }}>
+
+            <div className="mticket-divider" />
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
               <div>
-                <div style={{ fontSize: '10px', color: '#94a3b8', textTransform: 'uppercase' }}>Seats</div>
-                <div style={{ fontSize: '14px', fontWeight: 800, color: '#e8b54d' }}>
+                <div style={{ fontSize: '10px', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  Confirmed Seats
+                </div>
+                <div style={{ fontSize: '15px', fontWeight: 800, color: '#e8b54d', marginTop: '2px' }}>
                   {(confirmedBooking.seat_ids || selectedSeats).join(', ')}
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: '10px', color: '#94a3b8', textTransform: 'uppercase' }}>Est. Box Office</div>
-                <div style={{ fontSize: '14px', fontWeight: 800, color: '#f3f1ea' }}>
+                <div style={{ fontSize: '10px', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  Pass Value (Counter Pay)
+                </div>
+                <div style={{ fontSize: '15px', fontWeight: 800, color: '#f3f1ea', marginTop: '2px' }}>
                   ₹{confirmedBooking.total_inr}
                 </div>
               </div>
             </div>
+
+            {confirmedBooking.snacks?.length > 0 && (
+              <div style={{ marginTop: '10px', paddingTop: '8px', borderTop: '1px dashed rgba(255,255,255,0.1)', fontSize: '11.5px', color: '#cbd5e1' }}>
+                <span style={{ color: '#94a3b8', fontWeight: 700 }}>Snacks Pre-order: </span>
+                {confirmedBooking.snacks.map((s) => `${s.qty}× ${s.name}`).join(', ')}
+              </div>
+            )}
           </div>
 
-          {/* Deterministic Preview Barcode */}
-          <div
-            style={{
-              background: '#f3f1ea',
-              borderRadius: '10px',
-              padding: '10px 14px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: '1rem',
-            }}
-          >
+          {/* Barcode + Copy Pass ID */}
+          <div className="mticket-barcode-strip">
             <div>
               <div style={{ fontSize: '10px', fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>
-                Hold Code
+                M-Ticket Pass ID
               </div>
-              <div style={{ fontSize: '15px', fontWeight: 900, color: '#0b0b0f', fontFamily: 'monospace' }}>
-                {confirmedBooking.booking_code}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ fontSize: '15px', fontWeight: 900, color: '#0b0b0f', fontFamily: 'monospace' }}>
+                  {confirmedBooking.booking_code}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyCode}
+                  aria-label="Copy M-Ticket Code"
+                  style={{
+                    background: 'rgba(11,11,15,0.1)',
+                    border: 'none',
+                    borderRadius: '5px',
+                    padding: '3px 6px',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '3px',
+                    fontSize: '10px',
+                    fontWeight: 700,
+                    color: '#0b0b0f',
+                  }}
+                >
+                  {copiedCode ? <Check size={11} /> : <Copy size={11} />}
+                  <span>{copiedCode ? 'Copied' : 'Copy'}</span>
+                </button>
               </div>
             </div>
             <svg width="144" height="36" viewBox="0 0 144 36" aria-hidden="true">
@@ -239,21 +358,19 @@ export default function SeatSelectorView({
           </div>
 
           <p style={{ fontSize: '11.5px', color: '#94a3b8', margin: '0 0 1rem', lineHeight: 1.5 }}>
-            Notice: Online payment gateway is not enabled yet. Use this pass in your Profile for reference, or complete official paid ticket checkout via BookMyShow.
+            Your seats are locked in the Reelist database and stored inside your Profile&apos;s M-Tickets tab. Pay at the cinema counter or keep this pass for instant reference.
           </p>
 
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <a
-              href={bmsSearchUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="showtimes-bms-btn"
-              style={{ flex: '1 1 180px', justifyContent: 'center' }}
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={handleDownloadPass}
+              style={{ flex: '1 1 160px', justifyContent: 'center', padding: '9px 14px', fontSize: '12.5px', borderRadius: '8px' }}
             >
-              <Ticket size={14} />
-              <span>Book Paid Ticket on BookMyShow</span>
-              <ExternalLink size={12} />
-            </a>
+              <Download size={14} />
+              <span>Save M-Ticket</span>
+            </button>
             {mapsUrl && (
               <a
                 href={mapsUrl}
@@ -280,6 +397,219 @@ export default function SeatSelectorView({
     );
   }
 
+  // ============================================================================
+  // STEP 2: ORDER SUMMARY + GRAB A BITE (SNACKS) + CHECKOUT BREAKDOWN
+  // ============================================================================
+  if (checkoutStep === 'summary') {
+    return (
+      <div className="seat-booking-layout">
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            flexWrap: 'wrap',
+            marginBottom: '1rem',
+            paddingBottom: '0.75rem',
+            borderBottom: '1px solid rgba(255,255,255,0.08)',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setCheckoutStep('seats')}
+            style={{
+              background: 'rgba(255,255,255,0.06)',
+              border: '1px solid rgba(255,255,255,0.12)',
+              color: '#f3f1ea',
+              padding: '6px 12px',
+              borderRadius: '8px',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '12.5px',
+              fontWeight: 600,
+            }}
+          >
+            <ArrowLeft size={14} />
+            <span>Edit Seats ({selectedSeats.join(', ')})</span>
+          </button>
+
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#f3f1ea' }}>
+              Booking Summary
+            </div>
+            <div style={{ fontSize: '11.5px', color: '#e8b54d', fontWeight: 600 }}>
+              {theater?.name} • {showSlot?.time}
+            </div>
+          </div>
+        </div>
+
+        <div className="checkout-summary-grid">
+          {/* Left: Snacks Pre-order ("Grab a Bite!") */}
+          <div className="checkout-snacks-panel">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                <Popcorn size={16} color="#e8b54d" />
+                <div>
+                  <h4 style={{ margin: 0, fontSize: '14px', color: '#f3f1ea' }}>Grab a Bite! (Optional)</h4>
+                  <span style={{ fontSize: '11px', color: '#94a3b8' }}>Pre-order theater combos for interval delivery</span>
+                </div>
+              </div>
+              {selectedSnacks.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSnackQty({})}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: '#e8b54d',
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Clear Snacks
+                </button>
+              )}
+            </div>
+
+            <div className="snack-combo-list">
+              {SNACK_COMBOS.map((combo) => {
+                const qty = snackQty[combo.id] || 0;
+                return (
+                  <div key={combo.id} className="snack-combo-card">
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '13px', fontWeight: 700, color: '#f3f1ea' }}>{combo.name}</span>
+                        <span style={{ fontSize: '10px', fontWeight: 700, padding: '1px 6px', borderRadius: '999px', background: 'rgba(232,181,77,0.14)', color: '#e8b54d' }}>
+                          {combo.tag}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>{combo.desc}</div>
+                      <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#f3f1ea', marginTop: '4px' }}>
+                        ₹{combo.priceInr}
+                      </div>
+                    </div>
+
+                    {qty === 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => adjustSnack(combo.id, 1)}
+                        className="snack-add-btn"
+                      >
+                        + Add
+                      </button>
+                    ) : (
+                      <div className="snack-qty-stepper">
+                        <button type="button" aria-label={`Remove ${combo.name}`} onClick={() => adjustSnack(combo.id, -1)}>
+                          <Minus size={12} />
+                        </button>
+                        <span>{qty}</span>
+                        <button type="button" aria-label={`Add ${combo.name}`} onClick={() => adjustSnack(combo.id, 1)}>
+                          <Plus size={12} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Right: Order Breakdown & M-Ticket Confirmation */}
+          <div className="checkout-receipt-panel">
+            <h4 style={{ margin: '0 0 0.75rem', fontSize: '14px', color: '#f3f1ea' }}>
+              Order &amp; M-Ticket Breakdown
+            </h4>
+
+            <div style={{ fontSize: '12.5px', color: '#cbd5e1', marginBottom: '0.75rem', paddingBottom: '0.75rem', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+              <div style={{ fontWeight: 800, color: '#ffffff', fontSize: '14px' }}>{movie?.title || movie?.name}</div>
+              <div style={{ marginTop: '3px' }}>{theater?.name} • {cityDetails?.name}</div>
+              <div style={{ color: '#e8b54d', fontSize: '12px', marginTop: '2px' }}>
+                {showDate} • {showSlot?.time} ({showSlot?.format})
+              </div>
+            </div>
+
+            <div className="receipt-lines">
+              {tierGroups.map((g) => (
+                <div key={g.tierId} className="receipt-line">
+                  <span>
+                    {g.seats.length}× {g.tier} ({g.seats.join(', ')})
+                  </span>
+                  <strong>₹{g.subtotal}</strong>
+                </div>
+              ))}
+              {selectedSnacks.map((s) => (
+                <div key={s.id} className="receipt-line">
+                  <span>{s.qty}× {s.name}</span>
+                  <strong>₹{s.subtotal}</strong>
+                </div>
+              ))}
+              <div className="receipt-line">
+                <span>Convenience Fee</span>
+                <span>
+                  <s style={{ color: '#64748b', marginRight: '5px' }}>₹35</s>
+                  <strong style={{ color: '#34d399' }}>₹0 (Free)</strong>
+                </span>
+              </div>
+              <div className="receipt-line receipt-line--total">
+                <span>Total Booking Value</span>
+                <span>₹{grandTotal}</span>
+              </div>
+            </div>
+
+            <div className="checkout-method-box">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#34d399', fontSize: '12px', fontWeight: 700 }}>
+                <ShieldCheck size={14} />
+                <span>Reelist Instant M-Ticket Pass</span>
+              </div>
+              <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#94a3b8', lineHeight: 1.4 }}>
+                Locks your seats immediately in our database (₹0 paid online — pay at venue counter). UPI &amp; Card online checkout coming at partner launch.
+              </p>
+            </div>
+
+            {errorMsg && (
+              <div
+                role="alert"
+                style={{
+                  marginTop: '0.75rem',
+                  padding: '8px 12px',
+                  borderRadius: '8px',
+                  background: 'rgba(224, 90, 79, 0.14)',
+                  border: '1px solid rgba(224, 90, 79, 0.4)',
+                  color: '#fca5a5',
+                  fontSize: '12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                }}
+              >
+                <AlertCircle size={14} />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={submitting}
+              onClick={handleConfirmHold}
+              style={{ width: '100%', justifyContent: 'center', padding: '11px 16px', fontSize: '13.5px', fontWeight: 800, borderRadius: '10px', marginTop: '0.9rem' }}
+            >
+              <Ticket size={15} />
+              <span>{submitting ? 'Generating M-Ticket...' : `Confirm & Generate M-Ticket (₹${grandTotal})`}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // STEP 1: INTERACTIVE SEAT SELECTION (2D MAP | 3D HALL | SEAT VIEW)
+  // ============================================================================
   return (
     <div className="seat-booking-layout">
       {/* Top Bar */}
@@ -486,156 +816,153 @@ export default function SeatSelectorView({
           onRequestSeatView={() => setViewMode('seat')}
         />
       ) : (
-        /* Side-by-Side Split: Seat Grid (Left) + Live 3D Screen View from Seat (Right) */
         <div className="seat-booking-split">
-        {/* Left: Seat Selection Grid */}
-        <div className="seat-grid-panel">
-          {/* Screen Bar */}
-          <div style={{ textAlign: 'center', marginBottom: '1rem' }}>
-            <div
-              style={{
-                height: '6px',
-                width: '78%',
-                margin: '0 auto 6px',
-                borderRadius: '999px',
-                background: 'linear-gradient(90deg, transparent, #e8b54d, transparent)',
-                boxShadow: '0 4px 18px rgba(232, 181, 77, 0.45)',
-              }}
-            />
-            <span style={{ fontSize: '10px', letterSpacing: '0.16em', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase' }}>
-              All Eyes This Way — Screen
-            </span>
+          <div className="seat-grid-panel">
+            <div style={{ textAlign: 'center', marginBottom: '1rem' }}>
+              <div
+                style={{
+                  height: '6px',
+                  width: '78%',
+                  margin: '0 auto 6px',
+                  borderRadius: '999px',
+                  background: 'linear-gradient(90deg, transparent, #e8b54d, transparent)',
+                  boxShadow: '0 4px 18px rgba(232, 181, 77, 0.45)',
+                }}
+              />
+              <span style={{ fontSize: '10px', letterSpacing: '0.16em', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase' }}>
+                All Eyes This Way — Screen
+              </span>
+            </div>
+
+            {loadingSeats ? (
+              <div style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8', fontSize: '12.5px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                <Loader2 size={16} className="spin" />
+                <span>Checking seat availability...</span>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', overflowX: 'auto', paddingBottom: '6px' }}>
+                {SEAT_ROWS.map((rowMeta, rIdx) => {
+                  const showTierHeader = rIdx === 0 || SEAT_ROWS[rIdx - 1].tierId !== rowMeta.tierId;
+                  return (
+                    <React.Fragment key={rowMeta.row}>
+                      {showTierHeader && (
+                        <div
+                          style={{
+                            fontSize: '10.5px',
+                            fontWeight: 700,
+                            color: '#cbd5e1',
+                            marginTop: rIdx === 0 ? 0 : '8px',
+                            marginBottom: '2px',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            borderBottom: '1px solid rgba(255,255,255,0.06)',
+                            paddingBottom: '2px',
+                          }}
+                        >
+                          <span>{rowMeta.tier}</span>
+                          <span style={{ color: '#e8b54d' }}>₹{rowMeta.priceInr}</span>
+                        </div>
+                      )}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', justifyContent: 'center' }}>
+                        <span style={{ width: '16px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', textAlign: 'center' }}>
+                          {rowMeta.row}
+                        </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                          {Array.from({ length: COLS_PER_ROW }).map((_, cIdx) => {
+                            const colNum = cIdx + 1;
+                            const seatId = `${rowMeta.row}${colNum}`;
+                            const isOccupied = occupiedSeats.includes(seatId);
+                            const isSelected = selectedSeats.includes(seatId);
+                            const isPreviewing = previewSeat === seatId;
+                            const inBestZone = isBestViewZoneSeat(seatId);
+
+                            return (
+                              <React.Fragment key={seatId}>
+                                {colNum === 7 && <span style={{ width: '14px' }} aria-hidden="true" />}
+                                <button
+                                  type="button"
+                                  disabled={isOccupied}
+                                  onClick={() => handleToggleSeat(seatId)}
+                                  onMouseEnter={() => setPreviewSeat(seatId)}
+                                  aria-label={`Seat ${seatId} ${rowMeta.tier} ₹${rowMeta.priceInr} ${isOccupied ? 'Reserved' : isSelected ? 'Selected' : 'Available'}`}
+                                  title={`${seatId} • ${rowMeta.tier} (₹${rowMeta.priceInr})${inBestZone ? ' • Best View Zone' : ''}`}
+                                  style={{
+                                    width: '25px',
+                                    height: '25px',
+                                    borderRadius: '5px',
+                                    fontSize: '10px',
+                                    fontWeight: 700,
+                                    cursor: isOccupied ? 'not-allowed' : 'pointer',
+                                    border: isPreviewing
+                                      ? '2px solid #ffffff'
+                                      : isSelected
+                                      ? '1px solid #34d399'
+                                      : inBestZone
+                                      ? '1px solid rgba(251, 191, 36, 0.72)'
+                                      : '1px solid rgba(232, 181, 77, 0.35)',
+                                    background: isOccupied
+                                      ? 'rgba(255,255,255,0.07)'
+                                      : isSelected
+                                      ? '#22c55e'
+                                      : inBestZone
+                                      ? 'rgba(234, 179, 8, 0.14)'
+                                      : '#16161c',
+                                    color: isOccupied
+                                      ? '#475569'
+                                      : isSelected
+                                      ? '#052e16'
+                                      : inBestZone
+                                      ? '#fde68a'
+                                      : '#e2e8f0',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    padding: 0,
+                                  }}
+                                >
+                                  {colNum}
+                                </button>
+                              </React.Fragment>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', marginTop: '0.85rem', fontSize: '11px', color: '#94a3b8', flexWrap: 'wrap' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: '#16161c', border: '1px solid rgba(232, 181, 77, 0.4)' }} />
+                Available
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'rgba(234, 179, 8, 0.16)', border: '1px dashed rgba(251, 191, 36, 0.8)' }} />
+                Best View Zone
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: '#22c55e' }} />
+                Selected
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'rgba(255,255,255,0.07)' }} />
+                Reserved
+              </span>
+            </div>
           </div>
 
-          {loadingSeats ? (
-            <div style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8', fontSize: '12.5px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-              <Loader2 size={16} className="spin" />
-              <span>Checking seat availability...</span>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', overflowX: 'auto', paddingBottom: '6px' }}>
-              {SEAT_ROWS.map((rowMeta, rIdx) => {
-                const showTierHeader = rIdx === 0 || SEAT_ROWS[rIdx - 1].tierId !== rowMeta.tierId;
-                return (
-                  <React.Fragment key={rowMeta.row}>
-                    {showTierHeader && (
-                      <div
-                        style={{
-                          fontSize: '10.5px',
-                          fontWeight: 700,
-                          color: '#cbd5e1',
-                          marginTop: rIdx === 0 ? 0 : '8px',
-                          marginBottom: '2px',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          borderBottom: '1px solid rgba(255,255,255,0.06)',
-                          paddingBottom: '2px',
-                        }}
-                      >
-                        <span>{rowMeta.tier}</span>
-                        <span style={{ color: '#e8b54d' }}>₹{rowMeta.priceInr}</span>
-                      </div>
-                    )}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', justifyContent: 'center' }}>
-                      <span style={{ width: '16px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', textAlign: 'center' }}>
-                        {rowMeta.row}
-                      </span>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        {Array.from({ length: COLS_PER_ROW }).map((_, cIdx) => {
-                          const colNum = cIdx + 1;
-                          const seatId = `${rowMeta.row}${colNum}`;
-                          const isOccupied = occupiedSeats.includes(seatId);
-                          const isSelected = selectedSeats.includes(seatId);
-                          const isPreviewing = previewSeat === seatId;
-                          const inBestZone = isBestViewZoneSeat(seatId);
-
-                          return (
-                            <React.Fragment key={seatId}>
-                              {colNum === 7 && <span style={{ width: '14px' }} aria-hidden="true" />}
-                              <button
-                                type="button"
-                                disabled={isOccupied}
-                                onClick={() => handleToggleSeat(seatId)}
-                                onMouseEnter={() => setPreviewSeat(seatId)}
-                                aria-label={`Seat ${seatId} ${rowMeta.tier} ₹${rowMeta.priceInr} ${isOccupied ? 'Reserved' : isSelected ? 'Selected' : 'Available'}`}
-                                title={`${seatId} • ${rowMeta.tier} (₹${rowMeta.priceInr})${inBestZone ? ' • Best View Zone' : ''}`}
-                                style={{
-                                  width: '25px',
-                                  height: '25px',
-                                  borderRadius: '5px',
-                                  fontSize: '10px',
-                                  fontWeight: 700,
-                                  cursor: isOccupied ? 'not-allowed' : 'pointer',
-                                  border: isPreviewing
-                                    ? '2px solid #ffffff'
-                                    : isSelected
-                                    ? '1px solid #4ade80'
-                                    : isOccupied
-                                    ? '1px solid rgba(255,255,255,0.06)'
-                                    : inBestZone
-                                    ? '1px dashed rgba(251, 191, 36, 0.8)'
-                                    : '1px solid rgba(232, 181, 77, 0.35)',
-                                  background: isOccupied
-                                    ? 'rgba(255,255,255,0.07)'
-                                    : isSelected
-                                    ? '#22c55e'
-                                    : inBestZone
-                                    ? 'rgba(234, 179, 8, 0.14)'
-                                    : '#16161c',
-                                  color: isOccupied
-                                    ? '#475569'
-                                    : isSelected
-                                    ? '#052e16'
-                                    : '#f3f1ea',
-                                  padding: 0,
-                                  transition: 'transform 0.12s ease, background 0.15s ease',
-                                }}
-                              >
-                                {colNum}
-                              </button>
-                            </React.Fragment>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </React.Fragment>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Legend */}
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', marginTop: '0.85rem', fontSize: '11px', color: '#94a3b8', flexWrap: 'wrap' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-              <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: '#16161c', border: '1px solid rgba(232, 181, 77, 0.4)' }} />
-              Available
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-              <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'rgba(234, 179, 8, 0.16)', border: '1px dashed rgba(251, 191, 36, 0.8)' }} />
-              Best View Zone
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-              <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: '#22c55e' }} />
-              Selected
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-              <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'rgba(255,255,255,0.07)' }} />
-              Reserved
-            </span>
-          </div>
+          <ScreenSeatPreview
+            seatId={previewSeat}
+            movie={movie}
+            selectedSeats={selectedSeats}
+            occupiedSeats={occupiedSeats}
+            onSelectSeat={(sid) => setPreviewSeat(sid)}
+            onToggleSeat={handleToggleSeat}
+            cameraMode="seat"
+          />
         </div>
-
-        {/* Right: Live 3D Screen View From Seat */}
-        <ScreenSeatPreview
-          seatId={previewSeat}
-          movie={movie}
-          selectedSeats={selectedSeats}
-          occupiedSeats={occupiedSeats}
-          onSelectSeat={(sid) => setPreviewSeat(sid)}
-          onToggleSeat={handleToggleSeat}
-          cameraMode="seat"
-        />
-      </div>
       )}
 
       {/* Inline Info + Error */}
@@ -655,7 +982,7 @@ export default function SeatSelectorView({
       >
         <Info size={14} color="#38bdf8" style={{ flexShrink: 0 }} />
         <span>
-          <strong>Preview Hold (₹0 Charged):</strong> Reserving saves your seat hold to your Reelist account. For live box-office payment, use BookMyShow below.
+          <strong>Reelist Instant M-Ticket (₹0 Charged Online):</strong> Lock your seats, optionally add cinema snacks on the next step, and get your digital pass directly inside your Reelist account.
         </span>
       </div>
 
@@ -700,30 +1027,20 @@ export default function SeatSelectorView({
               : 'Tap seats above to select'}
           </div>
           <div style={{ fontSize: '16px', fontWeight: 800, color: '#f3f1ea' }}>
-            Est. ₹{totalInr} <span style={{ fontSize: '11px', fontWeight: 600, color: '#34d399' }}>(₹0 charged now)</span>
+            Est. ₹{seatsTotal} <span style={{ fontSize: '11px', fontWeight: 600, color: '#34d399' }}>(₹0 charged online)</span>
           </div>
         </div>
 
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <a
-            href={bmsSearchUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-outline"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 14px', fontSize: '12px', textDecoration: 'none', borderRadius: '8px' }}
-          >
-            <span>BookMyShow</span>
-            <ExternalLink size={12} />
-          </a>
           <button
             type="button"
             className="btn-primary"
-            disabled={submitting || selectedSeats.length === 0}
-            onClick={handleConfirmHold}
-            style={{ padding: '9px 18px', fontSize: '13px', fontWeight: 700, borderRadius: '8px' }}
+            disabled={selectedSeats.length === 0}
+            onClick={handleProceedToSummary}
+            style={{ padding: '10px 20px', fontSize: '13.5px', fontWeight: 800, borderRadius: '9px' }}
           >
             <Ticket size={15} />
-            <span>{submitting ? 'Reserving...' : 'Reserve Seat Hold'}</span>
+            <span>{selectedSeats.length > 0 ? `Proceed • ₹${seatsTotal}` : 'Select Seats to Proceed'}</span>
           </button>
         </div>
       </div>

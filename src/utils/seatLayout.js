@@ -20,6 +20,66 @@ export const DEFAULT_SHOW_SLOTS = [
   { id: '2215', time: '10:15 PM', label: 'Night', format: '4K Laser' },
 ];
 
+export const SNACK_COMBOS = [
+  {
+    id: 'salted-popcorn',
+    name: 'Classic Salted Popcorn (Large)',
+    desc: 'Freshly popped theater butter tub',
+    priceInr: 180,
+    tag: 'Bestseller',
+  },
+  {
+    id: 'nachos-cola',
+    name: 'Cheese Nachos + Cola Combo',
+    desc: 'Crispy tortilla chips, jalapeno dip & 500ml beverage',
+    priceInr: 260,
+    tag: 'Combo',
+  },
+  {
+    id: 'caramel-duo',
+    name: 'Caramel Popcorn + 2 Cold Drinks',
+    desc: 'Sharing caramel tub + two 450ml chilled drinks',
+    priceInr: 340,
+    tag: 'Value Pack',
+  },
+  {
+    id: 'samosa-coffee',
+    name: 'Crispy Samosa (2 pcs) + Filter Coffee',
+    desc: 'Classic South Indian interval treat',
+    priceInr: 120,
+    tag: 'Local Favorite',
+  },
+];
+
+export function getPriceRangeLabel() {
+  const prices = SEAT_ROWS.map((r) => r.priceInr);
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  return `₹${min} – ₹${max}`;
+}
+
+export function getSeatTierSummary(seatIds = []) {
+  const groups = new Map();
+  for (const id of seatIds) {
+    const parsed = parseSeatId(id);
+    if (!parsed) continue;
+    const key = parsed.tier.tierId;
+    if (!groups.has(key)) {
+      groups.set(key, {
+        tierId: key,
+        tier: parsed.tier.tier,
+        unitPrice: parsed.tier.priceInr,
+        seats: [],
+        subtotal: 0,
+      });
+    }
+    const g = groups.get(key);
+    g.seats.push(parsed.seatId);
+    g.subtotal += parsed.tier.priceInr;
+  }
+  return Array.from(groups.values());
+}
+
 export function parseSeatId(seatId) {
   if (typeof seatId !== 'string') return null;
   const match = seatId.trim().toUpperCase().match(/^([A-H])(\d{1,2})$/);

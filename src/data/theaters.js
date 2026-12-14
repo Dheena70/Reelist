@@ -7,7 +7,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "kallakurichi",
     "name": "Kallakurichi",
     "tamilName": "கள்ளக்குறிச்சி",
-    "bmsSlug": "kallakurichi",
     "region": "Central",
     "theatersCount": 14
   },
@@ -15,7 +14,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "salem",
     "name": "Salem",
     "tamilName": "சேலம்",
-    "bmsSlug": "salem",
     "region": "West",
     "theatersCount": 21
   },
@@ -23,7 +21,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "namakkal",
     "name": "Namakkal",
     "tamilName": "நாமக்கல்",
-    "bmsSlug": "namakkal",
     "region": "West",
     "theatersCount": 16
   },
@@ -31,7 +28,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "erode",
     "name": "Erode",
     "tamilName": "ஈரோடு",
-    "bmsSlug": "erode",
     "region": "West",
     "theatersCount": 20
   },
@@ -39,7 +35,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "coimbatore",
     "name": "Coimbatore (Kovai)",
     "tamilName": "கோயம்புத்தூர்",
-    "bmsSlug": "coimbatore",
     "region": "West",
     "theatersCount": 20
   },
@@ -47,7 +42,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "tiruppur",
     "name": "Tiruppur",
     "tamilName": "திருப்பூர்",
-    "bmsSlug": "tirupur",
     "region": "West",
     "theatersCount": 21
   },
@@ -55,7 +49,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "chennai",
     "name": "Chennai",
     "tamilName": "சென்னை",
-    "bmsSlug": "chennai",
     "region": "North",
     "theatersCount": 28
   },
@@ -63,7 +56,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "chengalpattu",
     "name": "Chengalpattu",
     "tamilName": "செங்கல்பட்டு",
-    "bmsSlug": "chengalpattu",
     "region": "North",
     "theatersCount": 19
   },
@@ -71,7 +63,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "kanchipuram",
     "name": "Kanchipuram",
     "tamilName": "காஞ்சிபுரம்",
-    "bmsSlug": "kanchipuram",
     "region": "North",
     "theatersCount": 6
   },
@@ -79,7 +70,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "tiruvallur",
     "name": "Tiruvallur",
     "tamilName": "திருவள்ளூர்",
-    "bmsSlug": "chennai",
     "region": "North",
     "theatersCount": 18
   },
@@ -87,7 +77,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "vellore",
     "name": "Vellore",
     "tamilName": "வேலூர்",
-    "bmsSlug": "vellore",
     "region": "North",
     "theatersCount": 12
   },
@@ -95,7 +84,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "ranipet",
     "name": "Ranipet",
     "tamilName": "ராணிப்பேட்டை",
-    "bmsSlug": "vellore",
     "region": "North",
     "theatersCount": 3
   },
@@ -103,7 +91,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "tirupattur",
     "name": "Tirupattur",
     "tamilName": "திருப்பத்தூர்",
-    "bmsSlug": "vellore",
     "region": "North",
     "theatersCount": 2
   },
@@ -111,7 +98,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "tiruvannamalai",
     "name": "Tiruvannamalai",
     "tamilName": "திருவண்ணாமலை",
-    "bmsSlug": "tiruvannamalai",
     "region": "North",
     "theatersCount": 11
   },
@@ -119,7 +105,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "villupuram",
     "name": "Villupuram",
     "tamilName": "விழுப்புரம்",
-    "bmsSlug": "villupuram",
     "region": "North",
     "theatersCount": 7
   },
@@ -127,7 +112,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "cuddalore",
     "name": "Cuddalore",
     "tamilName": "கடலூர்",
-    "bmsSlug": "cuddalore",
     "region": "Central",
     "theatersCount": 19
   },
@@ -135,7 +119,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "trichy",
     "name": "Tiruchirappalli (Trichy)",
     "tamilName": "திருச்சி",
-    "bmsSlug": "trichy",
     "region": "Central",
     "theatersCount": 18
   },
@@ -143,7 +126,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "thanjavur",
     "name": "Thanjavur",
     "tamilName": "தஞ்சாவூர்",
-    "bmsSlug": "thanjavur",
     "region": "Delta",
     "theatersCount": 18
   },
@@ -151,7 +133,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "karur",
     "name": "Karur",
     "tamilName": "கரூர்",
-    "bmsSlug": "karur",
     "region": "Central",
     "theatersCount": 9
   },
@@ -159,7 +140,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "perambalur",
     "name": "Perambalur",
     "tamilName": "பெரம்பலூர்",
-    "bmsSlug": "perambalur",
     "region": "Central",
     "theatersCount": 5
   },
@@ -167,7 +147,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "ariyalur",
     "name": "Ariyalur",
     "tamilName": "அரியலூர்",
-    "bmsSlug": "tiruchirappalli",
     "region": "Central",
     "theatersCount": 7
   },
@@ -175,7 +154,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "pudukkottai",
     "name": "Pudukkottai",
     "tamilName": "புதுக்கோட்டை",
-    "bmsSlug": "pudukkottai",
     "region": "Central",
     "theatersCount": 10
   },
@@ -183,7 +161,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "nagapattinam",
     "name": "Nagapattinam",
     "tamilName": "நாகப்பட்டினம்",
-    "bmsSlug": "nagapattinam",
     "region": "Delta",
     "theatersCount": 7
   },
@@ -191,7 +168,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "tiruvarur",
     "name": "Tiruvarur",
     "tamilName": "திருவாரூர்",
-    "bmsSlug": "tiruvarur",
     "region": "Delta",
     "theatersCount": 10
   },
@@ -199,7 +175,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "mayiladuthurai",
     "name": "Mayiladuthurai",
     "tamilName": "மயிலாடுதுறை",
-    "bmsSlug": "mayiladuthurai",
     "region": "Delta",
     "theatersCount": 7
   },
@@ -207,7 +182,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "dharmapuri",
     "name": "Dharmapuri",
     "tamilName": "தர்மபுரி",
-    "bmsSlug": "dharmapuri",
     "region": "West",
     "theatersCount": 17
   },
@@ -215,7 +189,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "krishnagiri",
     "name": "Krishnagiri / Hosur",
     "tamilName": "கிருஷ்ணகிரி",
-    "bmsSlug": "hosur",
     "region": "West",
     "theatersCount": 18
   },
@@ -223,7 +196,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "nilgiris",
     "name": "Nilgiris (Ooty)",
     "tamilName": "நீலகிரி (ஊட்டி)",
-    "bmsSlug": "ooty",
     "region": "West",
     "theatersCount": 3
   },
@@ -231,7 +203,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "madurai",
     "name": "Madurai",
     "tamilName": "மதுரை",
-    "bmsSlug": "madurai",
     "region": "South",
     "theatersCount": 27
   },
@@ -239,7 +210,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "dindigul",
     "name": "Dindigul",
     "tamilName": "திண்டுக்கல்",
-    "bmsSlug": "dindigul",
     "region": "South",
     "theatersCount": 5
   },
@@ -247,7 +217,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "theni",
     "name": "Theni",
     "tamilName": "தேனி",
-    "bmsSlug": "theni",
     "region": "South",
     "theatersCount": 8
   },
@@ -255,7 +224,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "virudhunagar",
     "name": "Virudhunagar (Sivakasi)",
     "tamilName": "விருதுநகர்",
-    "bmsSlug": "virudhunagar",
     "region": "South",
     "theatersCount": 8
   },
@@ -263,7 +231,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "sivagangai",
     "name": "Sivagangai (Karaikudi)",
     "tamilName": "சிவகங்கை",
-    "bmsSlug": "sivaganga",
     "region": "South",
     "theatersCount": 8
   },
@@ -271,7 +238,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "ramanathapuram",
     "name": "Ramanathapuram",
     "tamilName": "ராமநாதபுரம்",
-    "bmsSlug": "ramanathapuram",
     "region": "South",
     "theatersCount": 4
   },
@@ -279,7 +245,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "tirunelveli",
     "name": "Tirunelveli",
     "tamilName": "திருநெல்வேலி",
-    "bmsSlug": "tirunelveli",
     "region": "South",
     "theatersCount": 8
   },
@@ -287,7 +252,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "thoothukudi",
     "name": "Thoothukudi",
     "tamilName": "தூத்துக்குடி",
-    "bmsSlug": "tuticorin",
     "region": "South",
     "theatersCount": 14
   },
@@ -295,7 +259,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "tenkasi",
     "name": "Tenkasi",
     "tamilName": "தென்காசி",
-    "bmsSlug": "tenkasi",
     "region": "South",
     "theatersCount": 8
   },
@@ -303,7 +266,6 @@ export const TAMIL_NADU_CITIES = [
     "id": "kanyakumari",
     "name": "Kanyakumari (Nagercoil)",
     "tamilName": "கன்னியாகுமரி",
-    "bmsSlug": "nagercoil",
     "region": "South",
     "theatersCount": 8
   }

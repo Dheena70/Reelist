@@ -2255,64 +2255,64 @@ export const CITY_THEATERS = {
       "id": "karur-th-1",
       "name": "Kalaiarangam Kavithalaya Cinemas",
       "shortName": "Kalaiarangam Karur",
-      "location": "Rathinam Salai (Near Railway Station), Karur 639001",
-      "format": "Twin Screen • 4K Projection • Dolby Atmos"
+      "location": "Rathinam Salai, Neelimedu (Near Karur Railway Station), Karur 639001",
+      "format": "2 Screens • 4K Projection"
     },
     {
       "id": "karur-th-2",
-      "name": "Ajantha Ellora Cinemas",
-      "shortName": "Ajantha Ellora",
-      "location": "Coimbatore Rd, Sengunthapuram, Karur 639002",
-      "format": "Twin Screen • 4K • Harkness • Dolby Atmos"
+      "name": "Amutha Theatres (Amutha & Pon Amutha)",
+      "shortName": "Amutha Karur",
+      "location": "16, Rathinam Salai, Neelimedu, Karur 639001",
+      "format": "2 Screens • 4K • Harkness • Dolby Atmos"
     },
     {
       "id": "karur-th-3",
-      "name": "Amutha Theatres",
-      "shortName": "Amutha Karur",
-      "location": "16, Rathinam Salai, Neelimedu, Karur 639001",
-      "format": "Twin Screen • 4K 3D • Dolby Atmos"
+      "name": "Ajantha Ellora Cinemas",
+      "shortName": "Ajantha Ellora",
+      "location": "Coimbatore–Trichy Rd, Sengunthapuram, Karur 639002",
+      "format": "2 Screens • 4K • Dolby Atmos"
     },
     {
       "id": "karur-th-4",
-      "name": "Makkal Cinemas",
-      "shortName": "Makkal Aravakurichi",
-      "location": "Dharapuram Rd, Aravakurichi, Karur Dist 639201",
-      "format": "A/C • Dolby 7.1"
+      "name": "Thinnappa Theatre",
+      "shortName": "Thinnappa Karur",
+      "location": "37, West Pradhakshanam Rd, Elavanur (Near Old Bus Stand), Karur 639001",
+      "format": "Cinema Hall"
     },
     {
       "id": "karur-th-5",
-      "name": "Thinnappa Theatre",
-      "shortName": "Thinnappa Karur",
-      "location": "Karur Town 639001",
-      "format": "Active Screen"
+      "name": "Lakshmiram Theatre",
+      "shortName": "Lakshmiram Karur",
+      "location": "Old Dindigul Rd, Makkal Pathai / Jawahar Bazaar, Karur 639001",
+      "format": "Cinema Hall"
     },
     {
       "id": "karur-th-6",
-      "name": "Vetri Theatre",
-      "shortName": "Vetri Karur",
-      "location": "Karur Town 639001",
-      "format": "Active Screen"
+      "name": "Shanmuganantha Theatre",
+      "shortName": "Shanmuganantha Kulithalai",
+      "location": "NH 67, Kulithalai, Karur Dist 639104",
+      "format": "Renovated A/C"
     },
     {
       "id": "karur-th-7",
-      "name": "Lakshmi Raam Theatre",
-      "shortName": "Lakshmi Raam Karur",
-      "location": "Karur Town 639001",
-      "format": "Active Screen"
+      "name": "Lakshmi Theatre",
+      "shortName": "Lakshmi Kulithalai",
+      "location": "NH 67, Rajendram, Kulithalai, Karur Dist 639107",
+      "format": "DTS Sound"
     },
     {
       "id": "karur-th-8",
-      "name": "Saravana / Senthil Theatre",
-      "shortName": "Saravana Kulithalai",
-      "location": "Kulithalai, Karur Dist 639104",
-      "format": "Regional Screen"
+      "name": "Balambigai Theatre",
+      "shortName": "Balambigai Kulithalai",
+      "location": "NH 67, Vaigai Nallur Agraharam, Kulithalai, Karur Dist 639104",
+      "format": "Cinema Hall"
     },
     {
       "id": "karur-th-9",
-      "name": "Vani Theatre",
-      "shortName": "Vani Pallapatti",
-      "location": "Pallapatti, Karur Dist 639205",
-      "format": "Regional Screen"
+      "name": "Makkal Cinemas",
+      "shortName": "Makkal Aravakurichi",
+      "location": "Aravakurichi, Karur Dist 639201",
+      "format": "Dolby 7.1"
     }
   ],
   "perambalur": [

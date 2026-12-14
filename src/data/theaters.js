@@ -177,7 +177,7 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "புதுக்கோட்டை",
     "bmsSlug": "pudukkottai",
     "region": "Central",
-    "theatersCount": 6
+    "theatersCount": 10
   },
   {
     "id": "nagapattinam",
@@ -2408,7 +2408,7 @@ export const CITY_THEATERS = {
       "id": "pudukkottai-th-1",
       "name": "RKP Cinemas",
       "shortName": "RKP Pudukkottai",
-      "location": "B4, Thirumayam Rd, A.M.A. Nagar, Pudukkottai 622001",
+      "location": "B4, Thirumayam Rd, A M A Nagar / Marthandapuram, Pudukkottai 622001",
       "format": "4K RGB Laser • Real 3D • THX 7.1 Dolby Atmos"
     },
     {
@@ -2416,35 +2416,63 @@ export const CITY_THEATERS = {
       "name": "Shanthi & SVS Vijay Theatre",
       "shortName": "Shanthi SVS",
       "location": "48, SH 26, Ayyanar Puram, Pudukkottai 622001",
-      "format": "4K Projection • Dolby Surround"
+      "format": "4K Projection • Dolby Digital"
     },
     {
       "id": "pudukkottai-th-3",
       "name": "Vijay Theatre",
       "shortName": "Vijay Pudukkottai",
-      "location": "Melaraja Vidi, Brindavan, Pudukkottai 622001",
-      "format": "Standalone Screen"
+      "location": "Melaraja Vidi / East Main Rd, Brindavan, Pudukkottai 622001",
+      "format": "Single Screen"
     },
     {
       "id": "pudukkottai-th-4",
-      "name": "Vest Talkies",
+      "name": "Vest Theatre",
       "shortName": "Vest Pudukkottai",
-      "location": "Pudukkottai Town 622001",
-      "format": "Local Cinema"
+      "location": "East 2nd St, T Nagar, Buvaneswari Nagar, Pudukkottai 622001",
+      "format": "A/C • Dolby Sound"
     },
     {
       "id": "pudukkottai-th-5",
-      "name": "Amman Theatre",
-      "shortName": "Amman Aranthangi",
-      "location": "Aranthangi, Pudukkottai Dist 614616",
-      "format": "Regional Screen"
+      "name": "VC Cinemas (Pudukkottai)",
+      "shortName": "VC Pudukkottai",
+      "location": "3rd St, Ayyanar Puram / Thirukkattalai, Pudukkottai 622001",
+      "format": "2 Screens • A/C • DTS"
     },
     {
       "id": "pudukkottai-th-6",
-      "name": "Sri Venkateswara Theatre",
-      "shortName": "Venkateswara Aranthangi",
-      "location": "Aranthangi, Pudukkottai Dist 614616",
-      "format": "Regional Screen"
+      "name": "Subha Theater A/C",
+      "shortName": "Subha Aranthangi",
+      "location": "Aranthangi–Manamelkudi Rd, Aranthangi 614616",
+      "format": "4K RGB Laser • 3D • Dolby 7.1"
+    },
+    {
+      "id": "pudukkottai-th-7",
+      "name": "VS Cinema Hall A/C",
+      "shortName": "VS Aranthangi",
+      "location": "SH 145 (Pattukkottai–Aranthangi Rd), Aranthangi 614616",
+      "format": "2K/4K A/C • Dolby 7.1"
+    },
+    {
+      "id": "pudukkottai-th-8",
+      "name": "VC Cinemas (Alangudi)",
+      "shortName": "VC Alangudi",
+      "location": "Navalar St, Alangudi, Pudukkottai Dist 622301",
+      "format": "A/C Single Screen"
+    },
+    {
+      "id": "pudukkottai-th-9",
+      "name": "Alankar Cinemas A/C 2K DOLBY 7.1",
+      "shortName": "Alankar Ponnamaravathi",
+      "location": "Ponnamaravathi, Pudukkottai Dist 622407",
+      "format": "A/C • 2K/3D • Dolby 7.1"
+    },
+    {
+      "id": "pudukkottai-th-10",
+      "name": "Jothi Theatre Viralimalai",
+      "shortName": "Jothi Viralimalai",
+      "location": "SH 71, Viralimalai, Pudukkottai Dist 621316",
+      "format": "Regional Cinema"
     }
   ],
   "nagapattinam": [

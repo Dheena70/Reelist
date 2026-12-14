@@ -197,14 +197,76 @@ export async function tmdbGet(path, params = {}, signal) {
   return data;
 }
 
+function toLocalIsoDate(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 function getRollingDateRange(daysPast = 30, daysFuture = 30) {
   const now = new Date();
-  const past = new Date(now.getTime() - daysPast * 24 * 60 * 60 * 1000);
-  const future = new Date(now.getTime() + daysFuture * 24 * 60 * 60 * 1000);
+  const past = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysPast);
+  const future = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysFuture);
   return {
-    gte: past.toISOString().split('T')[0],
-    lte: future.toISOString().split('T')[0],
+    gte: toLocalIsoDate(past),
+    lte: toLocalIsoDate(future),
   };
+}
+
+export function formatReleaseBadge(dateStr) {
+  if (!dateStr || typeof dateStr !== 'string') return null;
+  const parts = dateStr.trim().split('-');
+  if (parts.length !== 3) return null;
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const y = parts[0];
+  const m = parseInt(parts[1], 10) - 1;
+  const d = parts[2];
+  if (m < 0 || m > 11 || !y || !d) return null;
+  return `${d} ${months[m]} ${y}`;
+}
+
+function interleaveResults(lists, maxCount = 30) {
+  const seen = new Set();
+  const merged = [];
+  let idx = 0;
+  let progressed = true;
+
+  while (progressed && merged.length < maxCount) {
+    progressed = false;
+    for (const list of lists) {
+      if (idx < list.length) {
+        progressed = true;
+        const item = list[idx];
+        if (item && item.id && item.poster_path && !seen.has(item.id)) {
+          seen.add(item.id);
+          merged.push(item);
+          if (merged.length >= maxCount) break;
+        }
+      }
+    }
+    idx += 1;
+  }
+
+  return merged;
+}
+
+function normalizeTvItem(item) {
+  return {
+    ...item,
+    media_type: 'tv',
+    title: item.title || item.name,
+    release_date: item.release_date || item.first_air_date,
+  };
+}
+
+async function safeResults(promise) {
+  try {
+    const res = await promise;
+    return Array.isArray(res?.results) ? res.results : [];
+  } catch {
+    return [];
+  }
 }
 
 function formatPersonDetails(target) {
@@ -326,7 +388,7 @@ export const tmdb = {
   },
 
   regional: async (langCode, page = 1, signal) => {
-    const { gte, lte } = getRollingDateRange(30, 30);
+    const { gte, lte } = getRollingDateRange(120, 0);
     return tmdbGet('/discover/movie', {
       with_original_language: langCode,
       region: 'IN',
@@ -335,6 +397,338 @@ export const tmdb = {
       sort_by: 'popularity.desc',
       page,
     }, signal);
+  },
+
+  catalogInTheaters: async (lang = 'all', signal) => {
+    const todayISO = toLocalIsoDate(new Date());
+    const minISO = getRollingDateRange(45, 0).gte;
+    const strictPastISO = getRollingDateRange(60, 0).gte;
+
+    const filterReleasedInTheaters = (items) =>
+      items
+        .filter(
+          (m) =>
+            m?.poster_path &&
+            m?.release_date &&
+            m.release_date <= todayISO &&
+            m.release_date >= strictPastISO
+        )
+        .map((m) => ({
+          ...m,
+          media_type: 'movie',
+          release_label: formatReleaseBadge(m.release_date) || 'In theaters',
+        }));
+
+    if (lang === 'all') {
+      const [south, hindi, english, nowPlaying] = await Promise.all([
+        safeResults(
+          tmdbGet('/discover/movie', {
+            with_original_language: 'ta|te|ml|kn',
+            region: 'IN',
+            with_release_type: '2|3',
+            'release_date.gte': minISO,
+            'release_date.lte': todayISO,
+            sort_by: 'popularity.desc',
+            page: 1,
+          }, signal)
+        ),
+        safeResults(
+          tmdbGet('/discover/movie', {
+            with_original_language: 'hi',
+            region: 'IN',
+            with_release_type: '2|3',
+            'release_date.gte': minISO,
+            'release_date.lte': todayISO,
+            sort_by: 'popularity.desc',
+            page: 1,
+          }, signal)
+        ),
+        safeResults(
+          tmdbGet('/discover/movie', {
+            with_original_language: 'en',
+            region: 'IN',
+            with_release_type: '2|3',
+            'release_date.gte': minISO,
+            'release_date.lte': todayISO,
+            sort_by: 'popularity.desc',
+            page: 1,
+          }, signal)
+        ),
+        safeResults(tmdbGet('/movie/now_playing', { page: 1, region: 'IN' }, signal)),
+      ]);
+
+      return {
+        results: interleaveResults([
+          filterReleasedInTheaters(south),
+          filterReleasedInTheaters(hindi),
+          filterReleasedInTheaters(english),
+          filterReleasedInTheaters(nowPlaying),
+        ]),
+      };
+    }
+
+    const theatrical = await safeResults(
+      tmdbGet('/discover/movie', {
+        with_original_language: lang,
+        region: 'IN',
+        with_release_type: '2|3',
+        'release_date.gte': strictPastISO,
+        'release_date.lte': todayISO,
+        sort_by: 'popularity.desc',
+        page: 1,
+      }, signal)
+    );
+    const filteredTheatrical = filterReleasedInTheaters(theatrical);
+    if (filteredTheatrical.length >= 6) {
+      return { results: filteredTheatrical };
+    }
+
+    const fallback = await safeResults(
+      tmdbGet('/discover/movie', {
+        with_original_language: lang,
+        region: 'IN',
+        'primary_release_date.gte': strictPastISO,
+        'primary_release_date.lte': todayISO,
+        sort_by: 'popularity.desc',
+        page: 1,
+      }, signal)
+    );
+    return {
+      results: interleaveResults([filteredTheatrical, filterReleasedInTheaters(fallback)]),
+    };
+  },
+
+  catalogUpcoming: async (lang = 'all', signal) => {
+    const todayISO = toLocalIsoDate(new Date());
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowISO = toLocalIsoDate(tomorrow);
+    const maxISO = getRollingDateRange(0, 120).lte;
+
+    const filterFutureTheatrical = (items) =>
+      items
+        .filter(
+          (m) =>
+            m?.poster_path &&
+            m?.release_date &&
+            m.release_date > todayISO &&
+            m.release_date <= maxISO
+        )
+        .map((m) => ({
+          ...m,
+          media_type: 'movie',
+          release_label: formatReleaseBadge(m.release_date) || 'Coming soon',
+        }));
+
+    if (lang === 'all') {
+      const [south, hindi, english, upcoming] = await Promise.all([
+        safeResults(
+          tmdbGet('/discover/movie', {
+            with_original_language: 'ta|te|ml|kn',
+            region: 'IN',
+            with_release_type: '2|3',
+            'release_date.gte': tomorrowISO,
+            'release_date.lte': maxISO,
+            sort_by: 'popularity.desc',
+            page: 1,
+          }, signal)
+        ),
+        safeResults(
+          tmdbGet('/discover/movie', {
+            with_original_language: 'hi',
+            region: 'IN',
+            with_release_type: '2|3',
+            'release_date.gte': tomorrowISO,
+            'release_date.lte': maxISO,
+            sort_by: 'popularity.desc',
+            page: 1,
+          }, signal)
+        ),
+        safeResults(
+          tmdbGet('/discover/movie', {
+            with_original_language: 'en',
+            region: 'IN',
+            with_release_type: '2|3',
+            'release_date.gte': tomorrowISO,
+            'release_date.lte': maxISO,
+            sort_by: 'popularity.desc',
+            page: 1,
+          }, signal)
+        ),
+        safeResults(tmdbGet('/movie/upcoming', { page: 1, region: 'IN' }, signal)),
+      ]);
+
+      return {
+        results: interleaveResults([
+          filterFutureTheatrical(south),
+          filterFutureTheatrical(hindi),
+          filterFutureTheatrical(english),
+          filterFutureTheatrical(upcoming),
+        ]),
+      };
+    }
+
+    const theatrical = await safeResults(
+      tmdbGet('/discover/movie', {
+        with_original_language: lang,
+        region: 'IN',
+        with_release_type: '2|3',
+        'release_date.gte': tomorrowISO,
+        'release_date.lte': maxISO,
+        sort_by: 'popularity.desc',
+        page: 1,
+      }, signal)
+    );
+    const filteredTheatrical = filterFutureTheatrical(theatrical);
+    if (filteredTheatrical.length >= 6) {
+      return { results: filteredTheatrical };
+    }
+
+    const fallback = await safeResults(
+      tmdbGet('/discover/movie', {
+        with_original_language: lang,
+        region: 'IN',
+        'primary_release_date.gte': tomorrowISO,
+        'primary_release_date.lte': maxISO,
+        sort_by: 'popularity.desc',
+        page: 1,
+      }, signal)
+    );
+    return {
+      results: interleaveResults([filteredTheatrical, filterFutureTheatrical(fallback)]),
+    };
+  },
+
+  catalogTrending: async ({ lang = 'all', mediaType = 'movie' } = {}, signal) => {
+    const todayISO = toLocalIsoDate(new Date());
+    const min4MonthsISO = getRollingDateRange(120, 0).gte;
+
+    if (mediaType === 'tv') {
+      if (lang === 'all') {
+        const [indianTv, globalTv] = await Promise.all([
+          safeResults(
+            tmdbGet('/discover/tv', {
+              with_original_language: 'ta|hi|te|ml|kn',
+              'first_air_date.lte': todayISO,
+              sort_by: 'popularity.desc',
+              page: 1,
+            }, signal)
+          ),
+          safeResults(tmdbGet('/trending/tv/week', {}, signal)),
+        ]);
+        return {
+          results: interleaveResults([
+            indianTv.map(normalizeTvItem),
+            globalTv.map(normalizeTvItem),
+          ]),
+        };
+      }
+
+      const langTv = await safeResults(
+        tmdbGet('/discover/tv', {
+          with_original_language: lang,
+          'first_air_date.lte': todayISO,
+          sort_by: 'popularity.desc',
+          page: 1,
+        }, signal)
+      );
+      return { results: langTv.filter((t) => t.poster_path).map(normalizeTvItem) };
+    }
+
+    if (lang === 'all') {
+      const [south, hindi, english, globalTrending] = await Promise.all([
+        safeResults(
+          tmdbGet('/discover/movie', {
+            with_original_language: 'ta|te|ml|kn',
+            'primary_release_date.gte': min4MonthsISO,
+            'primary_release_date.lte': todayISO,
+            sort_by: 'popularity.desc',
+            page: 1,
+          }, signal)
+        ),
+        safeResults(
+          tmdbGet('/discover/movie', {
+            with_original_language: 'hi',
+            'primary_release_date.gte': min4MonthsISO,
+            'primary_release_date.lte': todayISO,
+            sort_by: 'popularity.desc',
+            page: 1,
+          }, signal)
+        ),
+        safeResults(
+          tmdbGet('/discover/movie', {
+            with_original_language: 'en',
+            'primary_release_date.gte': min4MonthsISO,
+            'primary_release_date.lte': todayISO,
+            sort_by: 'popularity.desc',
+            page: 1,
+          }, signal)
+        ),
+        safeResults(tmdbGet('/trending/movie/week', {}, signal)),
+      ]);
+
+      const recentTrending = globalTrending.filter(
+        (m) => m?.release_date && m.release_date >= min4MonthsISO && m.release_date <= todayISO
+      );
+
+      return {
+        results: interleaveResults([
+          south,
+          hindi,
+          english,
+          recentTrending.length > 0 ? recentTrending : globalTrending,
+        ]),
+      };
+    }
+
+    const langMovies = await safeResults(
+      tmdbGet('/discover/movie', {
+        with_original_language: lang,
+        'primary_release_date.gte': min4MonthsISO,
+        'primary_release_date.lte': todayISO,
+        sort_by: 'popularity.desc',
+        page: 1,
+      }, signal)
+    );
+    return { results: langMovies.filter((m) => m.poster_path) };
+  },
+
+  catalogTopRated: async ({ mediaType = 'movie' } = {}, signal) => {
+    if (mediaType === 'tv') {
+      const [indianTopTv, globalTopTv] = await Promise.all([
+        safeResults(
+          tmdbGet('/discover/tv', {
+            with_original_language: 'ta|hi|te|ml|kn',
+            'vote_count.gte': 30,
+            sort_by: 'vote_average.desc',
+            page: 1,
+          }, signal)
+        ),
+        safeResults(tmdbGet('/tv/top_rated', { page: 1 }, signal)),
+      ]);
+      return {
+        results: interleaveResults([
+          indianTopTv.map(normalizeTvItem),
+          globalTopTv.map(normalizeTvItem),
+        ]),
+      };
+    }
+
+    const [indianTop, globalTop] = await Promise.all([
+      safeResults(
+        tmdbGet('/discover/movie', {
+          with_original_language: 'ta|te|hi|ml|kn',
+          'vote_count.gte': 120,
+          sort_by: 'vote_average.desc',
+          page: 1,
+        }, signal)
+      ),
+      safeResults(tmdbGet('/movie/top_rated', { page: 1, region: 'IN' }, signal)),
+    ]);
+
+    return {
+      results: interleaveResults([indianTop, globalTop]),
+    };
   },
 
   details: async (id, mediaType = 'movie', signal) => {

@@ -453,12 +453,10 @@ export default function App() {
         }
 
         let data;
-        if (catalogLanguage !== 'all') {
-          data = await tmdb.regional(catalogLanguage, 1, signal);
-        } else if (activeSection === 'now_playing') {
-          data = await tmdb.nowPlaying(1, 'IN', signal);
+        if (activeSection === 'now_playing') {
+          data = await tmdb.catalogInTheaters(catalogLanguage, signal);
         } else if (activeSection === 'upcoming') {
-          data = await tmdb.upcoming(1, 'IN', signal);
+          data = await tmdb.catalogUpcoming(catalogLanguage, signal);
         } else if (activeSection === 'top_rated') {
           if (topRatedSource === 'reelist') {
             const { data: ratedItems } = await getReelistTopRated(20, 25);
@@ -495,14 +493,10 @@ export default function App() {
             setSimilarArtists([]);
             return;
           } else {
-            data = mediaType === 'tv'
-              ? await tmdb.topRatedTv(1, signal)
-              : await tmdb.topRatedMovies(1, 'IN', signal);
+            data = await tmdb.catalogTopRated({ mediaType }, signal);
           }
         } else {
-          data = mediaType === 'tv'
-            ? await tmdb.trendingTv('week', signal)
-            : await tmdb.trending('week', signal);
+          data = await tmdb.catalogTrending({ lang: catalogLanguage, mediaType }, signal);
         }
 
         setMovies(data?.results || []);
@@ -736,32 +730,30 @@ export default function App() {
                       <h2 id="trending-heading" className="section-heading">
                         {!currentUser
                           ? 'Featured Cinema Posters'
-                          : catalogLanguage !== 'all'
-                          ? `${getLanguageLabel(catalogLanguage)} Releases`
                           : activeSection === 'now_playing'
-                          ? 'In Theatres Now'
+                          ? `In Theatres Now${catalogLanguage !== 'all' ? ` • ${getLanguageLabel(catalogLanguage)}` : ''}`
                           : activeSection === 'upcoming'
-                          ? 'Coming Soon to Theatres'
+                          ? `Coming Soon to Theatres${catalogLanguage !== 'all' ? ` • ${getLanguageLabel(catalogLanguage)}` : ''}`
                           : activeSection === 'top_rated'
-                          ? (topRatedSource === 'reelist' ? 'Reelist Community Top Rated (≥25 votes)' : (mediaType === 'tv' ? 'Top Rated TV Shows & Series' : 'Top Rated Movies in India'))
+                          ? (topRatedSource === 'reelist' ? 'Reelist Community Top Rated (≥25 votes)' : (mediaType === 'tv' ? 'Top Rated TV Shows & Series' : 'Top Rated Movies'))
+                          : catalogLanguage !== 'all'
+                          ? `Trending ${getLanguageLabel(catalogLanguage)} ${mediaType === 'tv' ? 'Series' : 'Movies'}`
                           : mediaType === 'tv'
                           ? 'Trending TV Shows & Series'
-                          : 'Trending Movies This Week'}
+                          : 'Trending Movies (Last 4 Months)'}
                       </h2>
                       <p className="section-subheading">
                         {!currentUser
                           ? 'Sign in to watch official trailers, reserve seats with Screen View preview, rate & review'
-                          : catalogLanguage !== 'all'
-                          ? `Fresh Theatrical & Streaming Releases in ${getLanguageLabel(catalogLanguage)}`
                           : activeSection === 'now_playing'
-                          ? 'Now Showing in Theatres across India & Tamil Nadu'
+                          ? 'Now Showing in Theatres across India & Tamil Nadu (verified theatrical releases)'
                           : activeSection === 'upcoming'
                           ? 'Upcoming Theatrical Releases & Advance Premieres'
                           : activeSection === 'top_rated'
-                          ? (topRatedSource === 'reelist' ? 'Titles with highest community acclaim (strictly requiring 25+ verified cinephile ratings)' : 'Critically acclaimed blockbusters and all-time highest audience rated titles')
+                          ? (topRatedSource === 'reelist' ? 'Titles with highest community acclaim (strictly requiring 25+ verified cinephile ratings)' : 'Critically acclaimed Indian & global cinema rated highest by audiences')
                           : mediaType === 'tv'
-                          ? 'Binge-worthy web series, critically acclaimed dramas & fan favorites'
-                          : 'Popular & Trending Blockbusters This Week'}
+                          ? 'Binge-worthy Indian & global web series, critically acclaimed dramas & fan favorites'
+                          : 'Popular multi-language releases from the past 4 months across Tamil, Hindi, Telugu, Malayalam, Kannada & Global'}
                       </p>
                     </div>
 
@@ -875,7 +867,7 @@ export default function App() {
                     <div className="catalog-language-bar-wrap">
                       <div className="catalog-language-bar" role="tablist" aria-label="Filter by language">
                         {[
-                          { code: 'all', label: 'All Releases', isAll: true },
+                          { code: 'all', label: 'All', isAll: true },
                           { code: 'ta', label: 'Tamil (தமிழ்)' },
                           { code: 'te', label: 'Telugu (తెలుగు)' },
                           { code: 'hi', label: 'Hindi (हिंदी)' },

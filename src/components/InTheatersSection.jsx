@@ -18,7 +18,7 @@ import {
 } from '../data/theaters.js';
 
 const LANGUAGE_FILTERS = [
-  { id: 'all', label: 'All Releases' },
+  { id: 'all', label: 'All' },
   { id: 'ta', label: 'Tamil (தமிழ்)' },
   { id: 'te', label: 'Telugu (తెలుగు)' },
   { id: 'hi', label: 'Hindi (हिंदी)' },

@@ -129,7 +129,7 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "கடலூர்",
     "bmsSlug": "cuddalore",
     "region": "Central",
-    "theatersCount": 10
+    "theatersCount": 19
   },
   {
     "id": "trichy",
@@ -1862,73 +1862,136 @@ export const CITY_THEATERS = {
   "cuddalore": [
     {
       "id": "cuddalore-th-1",
-      "name": "PVR Cinemas Cuddalore",
+      "name": "PVR Cinemas (V Square Mall)",
       "shortName": "PVR V Square",
-      "location": "V Square Mall, 1 Bharathi Rd, Manjakuppam, Cuddalore 607001",
-      "format": "3-Screen • 4K Laser • 3D • DTS:X / Dolby 7.1"
+      "location": "Bharathi Rd, Manjakuppam, Cuddalore 607001",
+      "format": "3-Screen Multiplex • 4K Laser • 3D • DTS:X"
     },
     {
       "id": "cuddalore-th-2",
-      "name": "New Cinema Theatre",
+      "name": "New Cinema 4K Dolby Atmos",
       "shortName": "New Cinema",
-      "location": "3, Bharathi Rd, Pudupalayam, Cuddalore 607001",
+      "location": "Bharathi Rd, Pudupalayam, Cuddalore 607001",
       "format": "Christie 4K • 3D • Dolby Atmos"
     },
     {
       "id": "cuddalore-th-3",
-      "name": "AGS Krishnalaya Theatre",
+      "name": "AGS Krishnalaya 4K Dolby Atmos",
       "shortName": "AGS Krishnalaya",
       "location": "Imperial Rd, Thirupapuliyur, Cuddalore 607002",
       "format": "4K Projection • Dolby Atmos"
     },
     {
       "id": "cuddalore-th-4",
+      "name": "Kamalam Cinemas 4K RGB Laser",
+      "shortName": "Kamalam Cuddalore",
+      "location": "Muthaiya Nagar, Thirupapuliyur, Cuddalore 607002",
+      "format": "4K RGB Laser"
+    },
+    {
+      "id": "cuddalore-th-5",
       "name": "Velmurugan Theatre",
       "shortName": "Velmurugan Cuddalore",
       "location": "Cuddalore-Virudhachalam-Salem Rd, Thirupapuliyur, Cuddalore 607002",
       "format": "A/C • 3D Support"
     },
     {
-      "id": "cuddalore-th-5",
-      "name": "Kamalam Cinemas",
-      "shortName": "Kamalam Cuddalore",
-      "location": "Cuddalore Town 607001",
-      "format": "Active Screen"
-    },
-    {
       "id": "cuddalore-th-6",
-      "name": "Lena / Mariamman Cinemas",
-      "shortName": "Lena Chidambaram",
-      "location": "Chidambaram, Cuddalore Dist 608001",
-      "format": "Active Cinema"
+      "name": "Sri Nidhi Rathina Cineplex",
+      "shortName": "Rathina Neyveli",
+      "location": "TTK Salai, Block-12, Neyveli Township 607801",
+      "format": "3-Screen (Sai, Mini & Cini Rathina)"
     },
     {
       "id": "cuddalore-th-7",
-      "name": "Velmurugan Theatre (Chidambaram)",
-      "shortName": "Velmurugan Chidambaram",
-      "location": "Chidambaram, Cuddalore Dist 608001",
-      "format": "Active Screen"
+      "name": "Jayapriya Cinemas 4K Laser Dolby Atmos",
+      "shortName": "Jayapriya Neyveli",
+      "location": "KVR Nagar / Central Bank Rd, Periyakurichi, Neyveli",
+      "format": "4K Laser • Dolby Atmos"
     },
     {
       "id": "cuddalore-th-8",
-      "name": "Jeyam / Muthu Cinemas",
-      "shortName": "Jeyam Neyveli",
-      "location": "Neyveli, Cuddalore Dist 607801",
-      "format": "Regional Screen"
+      "name": "Mahalakshmi Palace",
+      "shortName": "Mahalakshmi Neyveli",
+      "location": "Periyakurichi, Neyveli",
+      "format": "Town Cinema"
     },
     {
       "id": "cuddalore-th-9",
-      "name": "Gomathi / Sri Ram Theatre",
-      "shortName": "Gomathi Panruti",
-      "location": "Panruti, Cuddalore Dist 607106",
-      "format": "Regional Screen"
+      "name": "RR Cinemas",
+      "shortName": "RR Vadakuthu",
+      "location": "Vadakuthu (Opp. NLC Arch Gate), Neyveli",
+      "format": "Town Cinema"
     },
     {
       "id": "cuddalore-th-10",
-      "name": "Jai / Subbulakshmi Theatre",
-      "shortName": "Jai Vriddhachalam",
-      "location": "Vriddhachalam, Cuddalore Dist 606001",
-      "format": "Regional Screen"
+      "name": "Muruga Theatre A/C",
+      "shortName": "Muruga Vadalur",
+      "location": "Cinema Salai, Vadalur 607303",
+      "format": "A/C Cinema Hall"
+    },
+    {
+      "id": "cuddalore-th-11",
+      "name": "Vaduganathan Cinemas 4K Dolby Atmos",
+      "shortName": "Vaduganathan Chidambaram",
+      "location": "S.P. Kovil St, Chidambaram 608001",
+      "format": "4K • Dolby Atmos"
+    },
+    {
+      "id": "cuddalore-th-12",
+      "name": "Lena Cinemas 4K Dolby Atmos RGB Laser",
+      "shortName": "Lena Chidambaram",
+      "location": "S.P. Kovil St, Chidambaram 608001",
+      "format": "4K RGB Laser • Dolby Atmos"
+    },
+    {
+      "id": "cuddalore-th-13",
+      "name": "Maariyappa Theatre 2K",
+      "shortName": "Maariyappa Chidambaram",
+      "location": "S.P. Kovil St / Nehru Nagar, Chidambaram 608001",
+      "format": "2K Digital"
+    },
+    {
+      "id": "cuddalore-th-14",
+      "name": "Sri Rangaraja Talkies",
+      "shortName": "Rangaraja Bhuvanagiri",
+      "location": "SH 70, Mel Bhuvanagiri 608601",
+      "format": "2-Screen Cinema"
+    },
+    {
+      "id": "cuddalore-th-15",
+      "name": "Vijaya Cinemas A/C RGB Laser Dolby",
+      "shortName": "Vijaya Nellikuppam",
+      "location": "Muslim Karumara St, Kelpattampakkam, Nellikuppam 607105",
+      "format": "A/C • RGB Laser • Dolby"
+    },
+    {
+      "id": "cuddalore-th-16",
+      "name": "Bhuvaneswari Theatre",
+      "shortName": "Bhuvaneswari Panruti",
+      "location": "Kumbakonam Rd, Kamaraj Nagar, Panruti 607106",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "cuddalore-th-17",
+      "name": "Jeyaram Theatre",
+      "shortName": "Jeyaram Panruti",
+      "location": "Panruti, Cuddalore Dist 607106",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "cuddalore-th-18",
+      "name": "Jai Sai Krishna Cinemas A/C",
+      "shortName": "Jai Sai Krishna",
+      "location": "SH 69, Virudhachalam 606001",
+      "format": "A/C Cinema"
+    },
+    {
+      "id": "cuddalore-th-19",
+      "name": "SDC Cinemas / PVG Theatre",
+      "shortName": "SDC Virudhachalam",
+      "location": "College Nagar, Virudhachalam 606001",
+      "format": "Town Cinema"
     }
   ],
   "trichy": [

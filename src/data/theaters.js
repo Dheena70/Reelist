@@ -57,7 +57,7 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "சென்னை",
     "bmsSlug": "chennai",
     "region": "North",
-    "theatersCount": 5
+    "theatersCount": 28
   },
   {
     "id": "chengalpattu",
@@ -691,43 +691,199 @@ export const CITY_THEATERS = {
   "chennai": [
     {
       "id": "chennai-th-1",
-      "name": "PVR INOX: Luxe Cinema",
-      "shortName": "PVR Luxe Phoenix",
-      "location": "Phoenix Marketcity, Velachery",
-      "distance": "4.2 km",
-      "format": "IMAX 4K Laser • Dolby Atmos"
+      "name": "PVR VR Chennai Anna Nagar",
+      "shortName": "PVR VR Anna Nagar",
+      "location": "3rd Floor, VR Mall MetroZone, Jawaharlal Nehru Salai, Anna Nagar, Chennai 600040",
+      "format": "P[XL] 4K RGB Laser • Dolby Atmos"
     },
     {
       "id": "chennai-th-2",
-      "name": "SPI Cinemas: Sathyam",
-      "shortName": "SPI Sathyam",
-      "location": "Royapettah, Chennai",
-      "distance": "6.8 km",
-      "format": "Barco 4K RGB • RDX Sound"
+      "name": "Rohini Silver Screens",
+      "shortName": "Rohini Koyambedu",
+      "location": "141/2, Poonamallee High Rd, Koyambedu, Chennai 600107",
+      "format": "4K RGB Laser • Dolby Atmos"
     },
     {
       "id": "chennai-th-3",
-      "name": "Rohini Silver Screens",
-      "shortName": "Rohini Koyambedu",
-      "location": "Koyambedu, Chennai",
-      "distance": "8.1 km",
-      "format": "Dolby Atmos • Laser 4K"
+      "name": "PVR Palazzo - Nexus Vijaya Mall",
+      "shortName": "PVR Palazzo IMAX",
+      "location": "3rd Floor, Nexus Vijaya Mall, Vadapalani, Chennai 600026",
+      "format": "4K IMAX XT Laser 3D • 4DX"
     },
     {
       "id": "chennai-th-4",
-      "name": "Mayajaal Multiplex",
-      "shortName": "Mayajaal ECR",
-      "location": "ECR Kanathur, Chennai",
-      "distance": "14.5 km",
-      "format": "Qube 4K Projection • 7.1 Surround"
+      "name": "Kamala Cinemas",
+      "shortName": "Kamala Vadapalani",
+      "location": "156, Arcot Rd, Vadapalani, Chennai 600026",
+      "format": "Barco 4K RGB Laser • Dolby 7.1"
     },
     {
       "id": "chennai-th-5",
-      "name": "AGS Cinemas",
-      "shortName": "AGS OMR Navalur",
-      "location": "OMR, Navalur & T. Nagar",
-      "distance": "11.0 km",
-      "format": "RealD 3D • 7.1 Surround"
+      "name": "PVR INOX: Chandra Metro Mall",
+      "shortName": "PVR Chandra Mall",
+      "location": "3rd Floor, Chandra Metro Mall, Arcot Rd, Virugambakkam, Chennai 600092",
+      "format": "5-Screen Multiplex • Recliners"
+    },
+    {
+      "id": "chennai-th-6",
+      "name": "PVR Ampa Mall",
+      "shortName": "PVR Ampa Skyone",
+      "location": "1, Nelson Manickam Rd, Aminjikarai, Chennai 600030",
+      "format": "7-Screen Multiplex • Dolby Atmos"
+    },
+    {
+      "id": "chennai-th-7",
+      "name": "Kasi Theatre",
+      "shortName": "Kasi Ashok Nagar",
+      "location": "91/92, Jawaharlal Nehru Salai, Ashok Nagar, Chennai 600083",
+      "format": "70mm • 4K RGB Laser • Dolby Atmos"
+    },
+    {
+      "id": "chennai-th-8",
+      "name": "Kasi Talkies",
+      "shortName": "Kasi Talkies",
+      "location": "60, Pillaiyar Koil St, West Jafferkhanpet, Chennai 600083",
+      "format": "RGB Laser • Dolby Atmos / 7.2"
+    },
+    {
+      "id": "chennai-th-9",
+      "name": "AGS Cinemas Maduravoyal",
+      "shortName": "AGS Maduravoyal",
+      "location": "3/47, Alapakkam Main Rd, Maduravoyal, Chennai 600095",
+      "format": "4K Projection • Dolby Atmos • 7.1"
+    },
+    {
+      "id": "chennai-th-10",
+      "name": "GK Cinemas 4K 3D",
+      "shortName": "GK Cinemas Porur",
+      "location": "Trunk Rd, Lakshmi Nagar, Porur, Chennai 600116",
+      "format": "Barco 4K RGB Laser • Dolby Atmos • 4D"
+    },
+    {
+      "id": "chennai-th-11",
+      "name": "PVR Sathyam Cinemas, Royapettah",
+      "shortName": "PVR Sathyam",
+      "location": "8, Thiruvika Rd, Royapettah, Chennai 600014",
+      "format": "Dual 4K / RGB Laser • Dolby Atmos / RDX"
+    },
+    {
+      "id": "chennai-th-12",
+      "name": "PVR Escape - Express Avenue Mall",
+      "shortName": "PVR Escape EA",
+      "location": "Express Avenue Mall, Royapettah, Chennai 600014",
+      "format": "4K Projection • Dolby Atmos / 7.1"
+    },
+    {
+      "id": "chennai-th-13",
+      "name": "Devi Cineplex",
+      "shortName": "Devi Cineplex",
+      "location": "48, Mount Rd, Triplicane, Chennai 600002",
+      "format": "72-ft Curved Screen • 4-Screen Landmark"
+    },
+    {
+      "id": "chennai-th-14",
+      "name": "Woodlands Cinemas",
+      "shortName": "Woodlands Royapettah",
+      "location": "25, Westcott Rd, Royapettah, Chennai 600014",
+      "format": "Twin Screen • Classic Cinema"
+    },
+    {
+      "id": "chennai-th-15",
+      "name": "AGS Cinemas T. Nagar",
+      "shortName": "AGS T. Nagar",
+      "location": "Dr B Narasimhan Rd, N Boag Rd, T. Nagar, Chennai 600017",
+      "format": "4K Projection • Dolby Atmos / 7.1"
+    },
+    {
+      "id": "chennai-th-16",
+      "name": "Sangam Cinemas",
+      "shortName": "Sangam Kilpauk",
+      "location": "870, Poonamallee High Rd, Kilpauk, Chennai 600010",
+      "format": "Barco 4K RGB Laser • 64ch Dolby Atmos"
+    },
+    {
+      "id": "chennai-th-17",
+      "name": "Ega Theatre",
+      "shortName": "Ega Kilpauk",
+      "location": "810, Poonamallee High Rd, Kilpauk, Chennai 600010",
+      "format": "Pure 4K RGB Laser • Dolby Atmos"
+    },
+    {
+      "id": "chennai-th-18",
+      "name": "AGS Cinemas Villivakkam",
+      "shortName": "AGS Villivakkam",
+      "location": "Mettu St, Rajiv Gandhi Nagar, Villivakkam, Chennai 600049",
+      "format": "4K Projection • Dolby Atmos / 7.1"
+    },
+    {
+      "id": "chennai-th-19",
+      "name": "Green Cinemas Padi",
+      "shortName": "Green Cinemas Padi",
+      "location": "64, Railway Station Rd, Korattur / Padi, Chennai 600050",
+      "format": "PLF 4K RGB Laser • Dolby Atmos"
+    },
+    {
+      "id": "chennai-th-20",
+      "name": "Sivasakthi Cinemas",
+      "shortName": "Sivasakthi Padi",
+      "location": "No. 1, Moorthy Nagar, Padi, Chennai 600050",
+      "format": "RGB 4K Laser • Dolby Atmos"
+    },
+    {
+      "id": "chennai-th-21",
+      "name": "Rakki Cinemas",
+      "shortName": "Rakki Ambattur",
+      "location": "1, Ambattur Red Hills Rd, Ambattur, Chennai 600053",
+      "format": "Barco RGB Laser • Dolby Atmos"
+    },
+    {
+      "id": "chennai-th-22",
+      "name": "Murugan Cinemas",
+      "shortName": "Murugan Ambattur",
+      "location": "5, Main Rd, Near Railway Station, Ambattur, Chennai 600053",
+      "format": "PLF 4K Barco RGB Laser • Dolby Atmos"
+    },
+    {
+      "id": "chennai-th-23",
+      "name": "IDream Cinemas",
+      "shortName": "IDream Royapuram",
+      "location": "87, Surya Narayana St, Royapuram, Chennai 600013",
+      "format": "4K RGB Laser • Dolby Atmos / 7.1 QSC"
+    },
+    {
+      "id": "chennai-th-24",
+      "name": "Bharath Theatre",
+      "shortName": "Bharath Washermanpet",
+      "location": "40, Vijayaraghavalu Rd, Old Washermanpet, Chennai 600021",
+      "format": "70mm • 4K RGB Laser • Dolby Atmos"
+    },
+    {
+      "id": "chennai-th-25",
+      "name": "PVR INOX: Phoenix Marketcity",
+      "shortName": "PVR Luxe Phoenix",
+      "location": "2nd Floor, Phoenix MarketCity, Velachery, Chennai 600042",
+      "format": "IMAX • RDX-4K • Dolby Atmos LUXE"
+    },
+    {
+      "id": "chennai-th-26",
+      "name": "PVR Grand Galada Chennai",
+      "shortName": "PVR Grand Galada",
+      "location": "Grand Galada Mall, GST Rd, Pallavaram, Chennai 600043",
+      "format": "DTS:X • Dolby Atmos"
+    },
+    {
+      "id": "chennai-th-27",
+      "name": "PVR AEROHUB",
+      "shortName": "PVR Aerohub",
+      "location": "Aerohub, Chennai Airport, Meenambakkam, Chennai 600016",
+      "format": "2K RGB+ Laser • RealD 3D • Dolby Atmos"
+    },
+    {
+      "id": "chennai-th-28",
+      "name": "Vettri Theatres 4K 3D",
+      "shortName": "Vettri Chromepet",
+      "location": "511, GST Rd, Chromepet, Tambaram, Chennai 600044",
+      "format": "4K RGB Laser • Dolby Atmos • HDR LED"
     }
   ],
   "chengalpattu": [

@@ -41,7 +41,7 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "கோயம்புத்தூர்",
     "bmsSlug": "coimbatore",
     "region": "West",
-    "theatersCount": 5
+    "theatersCount": 20
   },
   {
     "id": "tiruppur",
@@ -623,43 +623,143 @@ export const CITY_THEATERS = {
   "coimbatore": [
     {
       "id": "coimbatore-th-1",
-      "name": "Broadway Cinemas",
-      "shortName": "Broadway Coimbatore",
-      "location": "Avinashi Road near KMCH, Coimbatore",
-      "distance": "6.5 km",
-      "format": "IMAX Laser • EPIQ • Dolby Atmos"
+      "name": "BROADWAY Cinemas",
+      "shortName": "Broadway IMAX",
+      "location": "Broadway Square, Avinashi Rd, Peelamedu, Coimbatore 641014",
+      "format": "IMAX with Laser 12.1 • EPIQ PLF • Dolby Atmos"
     },
     {
       "id": "coimbatore-th-2",
-      "name": "KG Cinemas",
-      "shortName": "KG Cinemas",
-      "location": "Bungalow Road, Coimbatore",
-      "distance": "1.5 km",
-      "format": "4K Dolby Atmos • Laser Projection"
+      "name": "PVR Cinemas: Brookefields Mall",
+      "shortName": "PVR Brookefields",
+      "location": "4th Floor, Brookefields Mall, R.S. Puram, Coimbatore 641001",
+      "format": "P[XL] Christie 4K RGB Laser • 32ch Dolby Atmos"
     },
     {
       "id": "coimbatore-th-3",
-      "name": "Prozone INOX",
-      "shortName": "Prozone INOX",
-      "location": "Saravanampatti, Coimbatore",
-      "distance": "7.2 km",
-      "format": "Laser 4K • Dolby Atmos"
+      "name": "INOX Prozone Mall, Coimbatore",
+      "shortName": "INOX Prozone",
+      "location": "Sathy Rd, Ganapathy Maa Nagar, Saravanampatti, Coimbatore 641035",
+      "format": "9-Screen Multiplex • Dolby Atmos • 7.1"
     },
     {
       "id": "coimbatore-th-4",
-      "name": "Miraj Cinemas: Fun Republic Mall",
-      "shortName": "Miraj Fun Republic",
-      "location": "Peelamedu, Coimbatore",
-      "distance": "4.8 km",
-      "format": "Qube 4K • 7.1 Surround"
+      "name": "Cinepolis B67 Fun Republic Mall",
+      "shortName": "Cinepolis Fun Mall",
+      "location": "4th Floor, Fun Republic Mall, Avinashi Rd, Peelamedu, Coimbatore 641004",
+      "format": "Multi-Screen Mall Multiplex"
     },
     {
       "id": "coimbatore-th-5",
-      "name": "Ganga Yamuna Kaveri Theatres",
-      "shortName": "Ganga Yamuna",
-      "location": "GP Signal, Gandhipuram, Coimbatore",
-      "distance": "1.0 km",
-      "format": "Dolby Atmos • Laser Projection"
+      "name": "SRK Miraj Cinemas",
+      "shortName": "SRK Miraj Irugur",
+      "location": "Sri Hari Mills, Kamachipuram, Irugur, Coimbatore 641016",
+      "format": "Multi-Screen Multiplex • Digital Surround"
+    },
+    {
+      "id": "coimbatore-th-6",
+      "name": "ALVEAL FUN SAVVY",
+      "shortName": "Alveal Fun Savvy",
+      "location": "10, Netaji Rd, Seeranaickenpalayam, Coimbatore 641041",
+      "format": "Multi-Screen Cinema"
+    },
+    {
+      "id": "coimbatore-th-7",
+      "name": "Karpagam Theatres",
+      "shortName": "Karpagam Theatres",
+      "location": "167, Dr Rajendra Prasad Rd, Gandhipuram, Coimbatore 641012",
+      "format": "70mm Curved Screen • 4K • 3D • Dolby Atmos"
+    },
+    {
+      "id": "coimbatore-th-8",
+      "name": "KG Cinemas",
+      "shortName": "KG Cinemas",
+      "location": "3, Race Course Rd, Gopalapuram, Coimbatore 641018",
+      "format": "4K Laser • Dolby Atmos • Antaraa PLF"
+    },
+    {
+      "id": "coimbatore-th-9",
+      "name": "SENTHIL KUMARAN THEATRE",
+      "shortName": "Senthil Kumaran",
+      "location": "Ambal Complex, 109 Gokhale St, Ram Nagar, Coimbatore 641009",
+      "format": "Central Town Cinema Hall"
+    },
+    {
+      "id": "coimbatore-th-10",
+      "name": "Baba Cinemas",
+      "shortName": "Baba R.S. Puram",
+      "location": "36/52, Devanga High School Rd, R.S. Puram, Coimbatore 641002",
+      "format": "Twin Screen (Archana & Darsana)"
+    },
+    {
+      "id": "coimbatore-th-11",
+      "name": "Arasan Cinemas",
+      "shortName": "Arasan Podanur",
+      "location": "235, Sarada Mill Rd, Podanur, Coimbatore 641023",
+      "format": "Multi-Screen Cinema Complex"
+    },
+    {
+      "id": "coimbatore-th-12",
+      "name": "Krithika Cinemas | 4K Dolby",
+      "shortName": "Krithika Edayarpalayam",
+      "location": "Thadagam Rd, Edayarpalayam, Coimbatore 641025",
+      "format": "4K Projection • 3D • Dolby 7.1"
+    },
+    {
+      "id": "coimbatore-th-13",
+      "name": "Sri Murugan Cinemas A/C 4K Dolby Atmos",
+      "shortName": "Murugan Thudiyalur",
+      "location": "Mettupalayam Main Rd, Thudiyalur, Coimbatore 641034",
+      "format": "A/C • 4K Projection • Dolby Atmos"
+    },
+    {
+      "id": "coimbatore-th-14",
+      "name": "Kalpana Theatre 4K",
+      "shortName": "Kalpana Kavundampalayam",
+      "location": "Kavundampalayam, Coimbatore 641030",
+      "format": "4K Projection"
+    },
+    {
+      "id": "coimbatore-th-15",
+      "name": "Thangam Cinemas 4K 3D",
+      "shortName": "Thangam Pollachi",
+      "location": "Kottur Rd, Suleeshwaranpatti, Pollachi 642006",
+      "format": "Barco 4K UHD • Harkness Silver • 48ch Dolby Atmos"
+    },
+    {
+      "id": "coimbatore-th-16",
+      "name": "Sri Sakthi Cinemas",
+      "shortName": "Sri Sakthi Pollachi",
+      "location": "24, Municipal Office Rd, Pollachi 642001",
+      "format": "MEGAPIX PLF • 4K • Dolby Atmos"
+    },
+    {
+      "id": "coimbatore-th-17",
+      "name": "Dorais Theatre",
+      "shortName": "Dorais Pollachi",
+      "location": "Bharathi Street, Pollachi 642001",
+      "format": "Barco 4K RGB Laser 3D • Dolby Atmos"
+    },
+    {
+      "id": "coimbatore-th-18",
+      "name": "Murukalaya Theatre Vishal Cinemas",
+      "shortName": "Murukalaya Pollachi",
+      "location": "Theppakulam St, Pollachi 642001",
+      "format": "Christie RGB Laser 4K • 360° Dolby Atmos"
+    },
+    {
+      "id": "coimbatore-th-19",
+      "name": "APA Cinemas ~ 4K ~ Dolby Atmos 64 Channel",
+      "shortName": "APA Kinathukadavu",
+      "location": "No 21, Kamaraj Colony, Kinathukadavu 642109",
+      "format": "4K Projection • 64ch Dolby Atmos"
+    },
+    {
+      "id": "coimbatore-th-20",
+      "name": "Kavitha Cinemas",
+      "shortName": "Kavitha K.G. Chavadi",
+      "location": "K.G. Chavadi Bypass Rd, Thirumalayampalayam 641105",
+      "format": "Coimbatore–Palakkad Corridor Cinema"
     }
   ],
   "tiruppur": [

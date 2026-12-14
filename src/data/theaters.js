@@ -33,7 +33,7 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "ஈரோடு",
     "bmsSlug": "erode",
     "region": "West",
-    "theatersCount": 4
+    "theatersCount": 20
   },
   {
     "id": "coimbatore",
@@ -669,35 +669,143 @@ export const CITY_THEATERS = {
   "erode": [
     {
       "id": "erode-th-1",
-      "name": "Maharaja Multiplex",
-      "shortName": "Maharaja Multiplex",
-      "location": "Perundurai Road, Erode",
-      "distance": "2.5 km",
-      "format": "4K Laser • Dolby Atmos"
+      "name": "Sri Sakthi Cinemas Erode",
+      "shortName": "Sri Sakthi Erode",
+      "location": "64, Mettur Rd, Municipal Colony, Erode 638004",
+      "format": "7-Screen Multiplex • 4K • 3D • Dolby Atmos / 7.1"
     },
     {
       "id": "erode-th-2",
-      "name": "Abirami Cinemas",
-      "shortName": "Abirami Cinemas",
-      "location": "Sathy Road, Erode",
-      "distance": "3.0 km",
-      "format": "Barco 4K Laser • 7.1 Audio"
+      "name": "Maharaja Multiplex Cinemas",
+      "shortName": "Maharaja Multiplex",
+      "location": "Chennimalai Rd, KK Nagar, Erode 638009",
+      "format": "5-Screen Multiplex • Emperor Suite Recliners"
     },
     {
       "id": "erode-th-3",
-      "name": "Devi & Bala Cinemas",
-      "shortName": "Devi Bala Cinemas",
-      "location": "Erode Town",
-      "distance": "1.8 km",
-      "format": "Dolby 7.1 • Digital 4K"
+      "name": "Maharaja VSP Cinemas",
+      "shortName": "Maharaja VSP",
+      "location": "No 686, Chinnamuthu 3rd St, Municipal Colony, Erode 638011",
+      "format": "Multi-Screen • 2D & 3D"
     },
     {
       "id": "erode-th-4",
-      "name": "Annamalai Multiplex",
-      "shortName": "Annamalai Multiplex",
-      "location": "Brough Road, Erode",
-      "distance": "2.2 km",
-      "format": "Qube 4K Projection • 7.1 Surround"
+      "name": "Anna Cinemas",
+      "shortName": "Anna Cinemas",
+      "location": "Prasadh St, Manikampalayam Housing Unit, Erode 638011",
+      "format": "2-Screen • 4K • 3D • Dolby Atmos"
+    },
+    {
+      "id": "erode-th-5",
+      "name": "Aanoor Theatre (DOLBY ATMOS)",
+      "shortName": "Aanoor Theatre",
+      "location": "Balasubrayalu St, Surampattivalasu, Erode 638001",
+      "format": "Dolby Atmos"
+    },
+    {
+      "id": "erode-th-6",
+      "name": "A-SQUARE Cinemas (Annapoorani)",
+      "shortName": "A-Square Vairapalayam",
+      "location": "Vairapalayam Rd, Vairapalayam, Erode 638003",
+      "format": "Sony 4K • Dolby 7.1"
+    },
+    {
+      "id": "erode-th-7",
+      "name": "Sangeetha Cinemas A/C 4K Dolby 7.1",
+      "shortName": "Sangeetha Surampatty",
+      "location": "7, Vivekananda St, Surampatty, Erode 638009",
+      "format": "4K Projection • Dolby 7.1"
+    },
+    {
+      "id": "erode-th-8",
+      "name": "Devi Chithra Theatre",
+      "shortName": "Devi Chithra Perundurai",
+      "location": "Karumandisellipalayam, Perundurai 638052",
+      "format": "A/C • Dolby Atmos"
+    },
+    {
+      "id": "erode-th-9",
+      "name": "Nallappas JK Cinemas",
+      "shortName": "Nallappas Perundurai",
+      "location": "Perundurai-Kanjikovil Rd, Karumandisellipalayam 638052",
+      "format": "Renovated Cinema Hall"
+    },
+    {
+      "id": "erode-th-10",
+      "name": "Sapphire Cineplex",
+      "shortName": "Sapphire Perundurai",
+      "location": "Kommakkovil Puthur, Vadamugam Vellode, Perundurai 638052",
+      "format": "Multi-Screen Multiplex"
+    },
+    {
+      "id": "erode-th-11",
+      "name": "Annamar Theatre",
+      "shortName": "Annamar Chennimalai",
+      "location": "Thirunanasampanthar St, Chennimalai 638051",
+      "format": "Town Cinema Hall"
+    },
+    {
+      "id": "erode-th-12",
+      "name": "Vel Cinemas",
+      "shortName": "Vel Sivagiri",
+      "location": "Kodumudi Rd, Sivagiri 638109",
+      "format": "Single Screen"
+    },
+    {
+      "id": "erode-th-13",
+      "name": "Zeon Cinemas",
+      "shortName": "Zeon Gobichettipalayam",
+      "location": "Modachur Rd, Gobichettipalayam 638476",
+      "format": "3-Screen Multiplex • 2D & 3D"
+    },
+    {
+      "id": "erode-th-14",
+      "name": "Jayam Cinemas",
+      "shortName": "Jayam Gobichettipalayam",
+      "location": "Sathy Rd, Karattadipalayam, Gobichettipalayam 638453",
+      "format": "3-Screen • 4K • 3D • Dolby Atmos"
+    },
+    {
+      "id": "erode-th-15",
+      "name": "Vijayan Cinemas AC 4K DOLBY ATMOS",
+      "shortName": "Vijayan Kavindapadi",
+      "location": "Perundalaiyur, Kavindapadi 638315",
+      "format": "4K Projection • Dolby Atmos 7.1"
+    },
+    {
+      "id": "erode-th-16",
+      "name": "Sathya Cinemas 3D 4K Dolby Atmos",
+      "shortName": "Sathya Sathyamangalam",
+      "location": "ST Road, Kongu Nagar, Sathyamangalam 638401",
+      "format": "2-Screen • 3D 4K • Dolby Atmos"
+    },
+    {
+      "id": "erode-th-17",
+      "name": "Jayasakthi Cinemas",
+      "shortName": "Jayasakthi Sathy",
+      "location": "Nehru Nagar, Ariyappampalayam, Sathyamangalam 638402",
+      "format": "Single Screen"
+    },
+    {
+      "id": "erode-th-18",
+      "name": "Sri Devi Cinemas Punjai Puliampatti",
+      "shortName": "Sri Devi Puliampatti",
+      "location": "Covai-Sathy Rd, Punjai Puliampatti 638459",
+      "format": "Highway Cinema Hall"
+    },
+    {
+      "id": "erode-th-19",
+      "name": "Sindhu Multiplex",
+      "shortName": "Sindhu Anthiyur",
+      "location": "Esapparai Rd, Thavittupalayam, Anthiyur 638501",
+      "format": "Multi-Screen Multiplex"
+    },
+    {
+      "id": "erode-th-20",
+      "name": "Sree Murugan Theatre",
+      "shortName": "Murugan Ammapettai",
+      "location": "89, Harijana Colony, Ammapettai 638311",
+      "format": "A/C • DTS Surround"
     }
   ],
   "coimbatore": [

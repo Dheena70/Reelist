@@ -207,9 +207,9 @@ export const TAMIL_NADU_CITIES = [
     "id": "dharmapuri",
     "name": "Dharmapuri",
     "tamilName": "தர்மபுரி",
-    "bmsSlug": "salem",
+    "bmsSlug": "dharmapuri",
     "region": "West",
-    "theatersCount": 2
+    "theatersCount": 17
   },
   {
     "id": "krishnagiri",
@@ -1648,19 +1648,122 @@ export const CITY_THEATERS = {
   "dharmapuri": [
     {
       "id": "dharmapuri-th-1",
-      "name": "SM Cinemas",
-      "shortName": "SM Cinemas",
-      "location": "Salem Bypass, Dharmapuri",
-      "distance": "1.8 km",
-      "format": "4K Laser • Dolby Atmos"
+      "name": "DMAX by DNC Theatres",
+      "shortName": "DMAX Dharmapuri",
+      "location": "Sidhha Veerappa Chetti St, Dharmapuri 636701",
+      "format": "5-Screen • 4K RGB Laser • Dolby Atmos / 7.1"
     },
     {
       "id": "dharmapuri-th-2",
-      "name": "Sri Shanmuga Theatre",
-      "shortName": "Shanmuga Dharmapuri",
-      "location": "Dharmapuri Town",
-      "distance": "1.0 km",
-      "format": "Qube 4K • 7.1 Surround"
+      "name": "G.M.THEATRE",
+      "shortName": "G.M. Theatre",
+      "location": "Indhira Nagar (Opp. Govt Hospital), Dharmapuri 636701",
+      "format": "Single Screen • DTS / Dolby 7.1"
+    },
+    {
+      "id": "dharmapuri-th-3",
+      "name": "Sri Hari Theatre",
+      "shortName": "Sri Hari",
+      "location": "NH 44, Salem Main Rd / Nethaji Bypass, Dharmapuri 636701",
+      "format": "2K Projection • DTS Surround"
+    },
+    {
+      "id": "dharmapuri-th-4",
+      "name": "Santhosh Theatre",
+      "shortName": "Santhosh Theatre",
+      "location": "Dharmapuri-Hogenakkal Rd, Dharmapuri 636701",
+      "format": "2K • 3D • DTS"
+    },
+    {
+      "id": "dharmapuri-th-5",
+      "name": "Anandh Theater",
+      "shortName": "Anandh Theater",
+      "location": "Dharmapuri Town 636701",
+      "format": "2K 3D • 7.1 Digital"
+    },
+    {
+      "id": "dharmapuri-th-6",
+      "name": "Bakiyalakshmi Theater",
+      "shortName": "Bakiyalakshmi Kariamangalam",
+      "location": "Dharmapuri Main Rd, Kariamangalam 635111",
+      "format": "4K 3D • Dolby Atmos"
+    },
+    {
+      "id": "dharmapuri-th-7",
+      "name": "Ramya Cinemas A/C 4K Dolby",
+      "shortName": "Ramya Kariamangalam",
+      "location": "Karimangalam-Palacode Rd, Kariamangalam 635111",
+      "format": "4K • 3D • Dolby Atmos"
+    },
+    {
+      "id": "dharmapuri-th-8",
+      "name": "Rajam Theatre",
+      "shortName": "Rajam Kariamangalam",
+      "location": "Morappur Main Rd, Kariamangalam 635111",
+      "format": "2K Projection • Dolby Surround"
+    },
+    {
+      "id": "dharmapuri-th-9",
+      "name": "TMS Theatre",
+      "shortName": "TMS Kambainallur",
+      "location": "Kambainallur Main Rd, Kambainallur 635202",
+      "format": "Single Screen"
+    },
+    {
+      "id": "dharmapuri-th-10",
+      "name": "TNT by DNC Theatres",
+      "shortName": "TNT Harur",
+      "location": "Salem-Tirupattur-Vaniyambadi Rd, Varnathirutha, Harur 636903",
+      "format": "Laser Projection • 3D • Surround Audio"
+    },
+    {
+      "id": "dharmapuri-th-11",
+      "name": "Kavitha Theatre",
+      "shortName": "Kavitha Bommidi",
+      "location": "Bommidi-Pappireddipatti Rd, B. Mallapuram 635301",
+      "format": "Single Screen"
+    },
+    {
+      "id": "dharmapuri-th-12",
+      "name": "Ramnath Theater",
+      "shortName": "Ramnath Pennagaram",
+      "location": "Pennagaram, Dharmapuri Dist 636810",
+      "format": "2K Projection • Dolby 7.1"
+    },
+    {
+      "id": "dharmapuri-th-13",
+      "name": "Rambalaji Theatre",
+      "shortName": "Rambalaji Pennagaram",
+      "location": "Dharmapuri-Hogenakkal Rd, Pennagaram 636810",
+      "format": "Single Screen"
+    },
+    {
+      "id": "dharmapuri-th-14",
+      "name": "Vasantham Theatre",
+      "shortName": "Vasantham Eriyur",
+      "location": "Nagamarai-Pennagaram Rd, Eriyur, Sunchalnatham 636810",
+      "format": "Single Screen"
+    },
+    {
+      "id": "dharmapuri-th-15",
+      "name": "Kasturi Cinemas",
+      "shortName": "Kasturi Papparapatti",
+      "location": "Police Colony, Papparapatti 636809",
+      "format": "Town Cinema Hall"
+    },
+    {
+      "id": "dharmapuri-th-16",
+      "name": "Saravana Theater",
+      "shortName": "Saravana Palacode",
+      "location": "10/108, Muthu Gounder St, Palacode 636808",
+      "format": "Single Screen"
+    },
+    {
+      "id": "dharmapuri-th-17",
+      "name": "Ponmudi Theatre",
+      "shortName": "Ponmudi Marandahalli",
+      "location": "Marandahalli, Dharmapuri Dist 636806",
+      "format": "Single Screen"
     }
   ],
   "krishnagiri": [

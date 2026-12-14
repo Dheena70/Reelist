@@ -23,9 +23,9 @@ export const TAMIL_NADU_CITIES = [
     "id": "namakkal",
     "name": "Namakkal",
     "tamilName": "நாமக்கல்",
-    "bmsSlug": "salem",
+    "bmsSlug": "namakkal",
     "region": "West",
-    "theatersCount": 4
+    "theatersCount": 16
   },
   {
     "id": "erode",
@@ -555,35 +555,115 @@ export const CITY_THEATERS = {
   "namakkal": [
     {
       "id": "namakkal-th-1",
-      "name": "KS Theatres",
-      "shortName": "KS Theatres",
-      "location": "Mohanur Road, Namakkal",
-      "distance": "1.5 km",
-      "format": "4K Laser • Dolby Atmos"
+      "name": "LMR Theatre",
+      "shortName": "LMR Theatre",
+      "location": "124C, Salem Rd, R.P Pudur, Namakkal 637001",
+      "format": "3-Screen Complex • 4K • 3D • Dolby Atmos / 7.1"
     },
     {
       "id": "namakkal-th-2",
-      "name": "Sri Murugan Multiplex",
-      "shortName": "Murugan Multiplex",
-      "location": "Salem Main Road, Namakkal",
-      "distance": "2.1 km",
-      "format": "Qube 4K Projection • 7.1 Surround"
+      "name": "Vettri Malar Arasan",
+      "shortName": "Vettri Tiruchengode",
+      "location": "Mahadhavapuram, Tiruchengode 637211",
+      "format": "Laser Projection • A/C • Surround Audio"
     },
     {
       "id": "namakkal-th-3",
-      "name": "Latha Cinema",
-      "shortName": "Latha Cinema",
-      "location": "Paramathi Road, Namakkal",
-      "distance": "2.8 km",
-      "format": "Digital 4K • 7.1 Surround"
+      "name": "Deivam Cinemas",
+      "shortName": "Deivam Tiruchengode",
+      "location": "Ettimadai Rd North, Tiruchengode 637209",
+      "format": "4K Projection • 3D Support"
     },
     {
       "id": "namakkal-th-4",
-      "name": "Vetri Multiplex",
-      "shortName": "Vetri Tiruchengode",
-      "location": "Tiruchengode, Namakkal Dist",
-      "distance": "20 km",
-      "format": "Barco 4K • Dolby Atmos"
+      "name": "R Cinemas Arunachalam Theatre",
+      "shortName": "Arunachalam Mallasamudram",
+      "location": "Main Rd, Vaiyappamalai, Mallasamudram 637503",
+      "format": "Single Screen"
+    },
+    {
+      "id": "namakkal-th-5",
+      "name": "Samundi by DNC Theatres",
+      "shortName": "Samundi Rasipuram",
+      "location": "Marappan Thottam, Rasipuram 637408",
+      "format": "RGB Laser • Dolby 7.1"
+    },
+    {
+      "id": "namakkal-th-6",
+      "name": "Shree Devi Theatre Rasipuram",
+      "shortName": "Shree Devi Rasipuram",
+      "location": "427, Anna Salai, Koneripatti, Rasipuram 637408",
+      "format": "Dolby 7.1"
+    },
+    {
+      "id": "namakkal-th-7",
+      "name": "Balasubramanian Theatre",
+      "shortName": "Balasubramanian Vennandur",
+      "location": "Vennandur, Namakkal Dist 637505",
+      "format": "Single Screen"
+    },
+    {
+      "id": "namakkal-th-8",
+      "name": "R.S Theater",
+      "shortName": "R.S Namagiripettai",
+      "location": "Attur-Rasipuram-Erode Rd, Namagiripettai 637406",
+      "format": "Regional Cinema"
+    },
+    {
+      "id": "namakkal-th-9",
+      "name": "RAS Cinemas",
+      "shortName": "RAS Komarapalayam",
+      "location": "131, Salem Main Rd, Komarapalayam 638183",
+      "format": "4K Projection • Dolby Atmos"
+    },
+    {
+      "id": "namakkal-th-10",
+      "name": "Sri Saraswathi Theater",
+      "shortName": "Saraswathi Komarapalayam",
+      "location": "Gandhipuram, Komarapalayam 638183",
+      "format": "Digital Projection • DTS"
+    },
+    {
+      "id": "namakkal-th-11",
+      "name": "Sri Rajam Theatre",
+      "shortName": "Sri Rajam Komarapalayam",
+      "location": "258-4, Salem Main Rd, Komarapalayam 638183",
+      "format": "DTS Audio"
+    },
+    {
+      "id": "namakkal-th-12",
+      "name": "Jayalakshmi Theatre",
+      "shortName": "Jayalakshmi Pallipalayam",
+      "location": "Komarapalayam-Tiruchengode Rd, Pallipalayam Agraharam 638008",
+      "format": "A/C • 7.1 Surround"
+    },
+    {
+      "id": "namakkal-th-13",
+      "name": "Royal Cinemas A/C 4K",
+      "shortName": "Royal Pallipalayam",
+      "location": "R.S Road, Pallipalayam 638006",
+      "format": "4K • 3D • Dolby Atmos 7.1"
+    },
+    {
+      "id": "namakkal-th-14",
+      "name": "Vikram Cinemas",
+      "shortName": "Vikram Pallipalayam",
+      "location": "105, Tiruchengode Rd, Pallipalayam 638006",
+      "format": "4K 3D • Dolby 7.1"
+    },
+    {
+      "id": "namakkal-th-15",
+      "name": "Shiva Theatre A/C 4K",
+      "shortName": "Shiva Paramathi Velur",
+      "location": "Pothanur Rd, Vengamedu, Paramathi Velur 638182",
+      "format": "A/C • 4K Digital Projection"
+    },
+    {
+      "id": "namakkal-th-16",
+      "name": "Sree Abirami Theatre",
+      "shortName": "Abirami Paramathi Velur",
+      "location": "Karur Old Bypass Rd, Padamudipalaiyam, Paramathi Velur 638182",
+      "format": "4K / 2K Projection • Dolby 7.1"
     }
   ],
   "erode": [

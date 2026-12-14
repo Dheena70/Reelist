@@ -225,7 +225,7 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "நீலகிரி (ஊட்டி)",
     "bmsSlug": "ooty",
     "region": "West",
-    "theatersCount": 2
+    "theatersCount": 3
   },
   {
     "id": "madurai",
@@ -1897,19 +1897,24 @@ export const CITY_THEATERS = {
   "nilgiris": [
     {
       "id": "nilgiris-th-1",
-      "name": "Assembly Rooms Theatre",
+      "name": "The Assembly Rooms",
       "shortName": "Assembly Rooms Ooty",
-      "location": "Garden Road, Ooty, Nilgiris",
-      "distance": "1.2 km",
-      "format": "Digital 4K • 7.1 Surround"
+      "location": "Garden Rd, Pudumund, Ooty 643001",
+      "format": "Heritage Single Screen • Digital • Dolby"
     },
     {
       "id": "nilgiris-th-2",
-      "name": "Liberty Cinema",
-      "shortName": "Liberty Coonoor",
-      "location": "Mount Road, Coonoor, Nilgiris",
-      "distance": "18 km from Ooty",
-      "format": "Qube 4K"
+      "name": "Ganpati Theater (Sri Ganapathy Talkies)",
+      "shortName": "Ganpati Ooty",
+      "location": "185, Ganapathy Theatre Rd, Upper Bazar, Ooty 643001",
+      "format": "Single Screen"
+    },
+    {
+      "id": "nilgiris-th-3",
+      "name": "Kilimanjaro Theater",
+      "shortName": "Kilimanjaro Wellington",
+      "location": "Coimbatore-Ooty-Gundlupet Hwy, Wellington, Coonoor 643231",
+      "format": "Cantonment Single Screen • Qube Digital • DTS"
     }
   ],
   "madurai": [

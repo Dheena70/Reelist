@@ -199,9 +199,9 @@ export const TAMIL_NADU_CITIES = [
     "id": "mayiladuthurai",
     "name": "Mayiladuthurai",
     "tamilName": "மயிலாடுதுறை",
-    "bmsSlug": "kumbakonam",
+    "bmsSlug": "mayiladuthurai",
     "region": "Delta",
-    "theatersCount": 4
+    "theatersCount": 7
   },
   {
     "id": "dharmapuri",
@@ -2475,31 +2475,52 @@ export const CITY_THEATERS = {
   "mayiladuthurai": [
     {
       "id": "mayiladuthurai-th-1",
-      "name": "LA Cinema Gomathi Talkies Dolby Atmos",
+      "name": "LA Cinema: Gomathi",
       "shortName": "LA Gomathi",
-      "location": "Kamarajar Salai, Koranad, Mayiladuthurai 609001",
-      "format": "2-Screen • 4K Projection • Dolby Atmos"
+      "location": "Kamarajar Salai, Pasupathi St, Koranad, Mayiladuthurai 609001",
+      "format": "2-Screen • Dolby Atmos"
     },
     {
       "id": "mayiladuthurai-th-2",
-      "name": "Vijaya / Sundaram Theatre",
-      "shortName": "Vijaya Mayiladuthurai",
-      "location": "Mayiladuthurai Town 609001",
-      "format": "Active Screen"
+      "name": "Vijaya Theatre (Vijaya Cinemax) A/C 4K 3D",
+      "shortName": "Vijaya Cinemax",
+      "location": "Gandhi Nagar / Near Avayambalpuram, Koranad, Mayiladuthurai 609001",
+      "format": "Christie RGB Laser • 4K 3D • Dolby 7.1"
     },
     {
       "id": "mayiladuthurai-th-3",
-      "name": "Rajeshwari Theatre",
-      "shortName": "Rajeshwari Sirkazhi",
-      "location": "Sirkazhi, Mayiladuthurai Dist 609110",
-      "format": "Regional Screen"
+      "name": "Rathna Theatre",
+      "shortName": "Rathna Mayiladuthurai",
+      "location": "SH 64, Pasupathi St, Koranad, Mayiladuthurai 609001",
+      "format": "Town Cinema"
     },
     {
       "id": "mayiladuthurai-th-4",
-      "name": "Muthu Theatre",
-      "shortName": "Muthu Sirkazhi",
-      "location": "Sirkazhi, Mayiladuthurai Dist 609110",
-      "format": "Regional Screen"
+      "name": "Sri Shanmugham Theatre (RG Cinemas) 4K Dolby Atmos",
+      "shortName": "Shanmugham Vaitheeswarankoil",
+      "location": "32 West, North Car St, Vaitheeswarankoil 609117",
+      "format": "2-Screen • 4K • Dolby Atmos"
+    },
+    {
+      "id": "mayiladuthurai-th-5",
+      "name": "Sivakumar Cinema Hall (CINEMA'S)",
+      "shortName": "Sivakumar Sirkazhi",
+      "location": "Old National Hwy, Thenpathi, Sirkazhi 609110",
+      "format": "Town Cinema"
+    },
+    {
+      "id": "mayiladuthurai-th-6",
+      "name": "Balaji Cinema DTS",
+      "shortName": "Balaji Sirkazhi",
+      "location": "SH 49 / Old NH, Thenpathi, Sirkazhi 609110",
+      "format": "DTS Surround"
+    },
+    {
+      "id": "mayiladuthurai-th-7",
+      "name": "OSM Theatre",
+      "shortName": "OSM Sirkazhi",
+      "location": "Sannathi St / Chidambaram Rd, Thenpathi, Sirkazhi 609110",
+      "format": "Town Cinema"
     }
   ],
   "dharmapuri": [

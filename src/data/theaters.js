@@ -49,7 +49,7 @@ export const TAMIL_NADU_CITIES = [
     "tamilName": "திருப்பூர்",
     "bmsSlug": "tirupur",
     "region": "West",
-    "theatersCount": 3
+    "theatersCount": 21
   },
   {
     "id": "chennai",
@@ -953,27 +953,150 @@ export const CITY_THEATERS = {
   "tiruppur": [
     {
       "id": "tiruppur-th-1",
-      "name": "Sri Sakthi Cinemas Multiplex",
+      "name": "Sri Sakthi Cinemas",
       "shortName": "Sri Sakthi Tiruppur",
-      "location": "Dharapuram Road, Tiruppur",
-      "distance": "2.0 km",
-      "format": "Barco 4K • Dolby Atmos"
+      "location": "256, Union Mill Rd, KPN Colony, Tiruppur 641601",
+      "format": "8-Screen Multiplex • 4K • 3D • Dolby Atmos / 7.1"
     },
     {
       "id": "tiruppur-th-2",
-      "name": "Shakthi Theatres",
-      "shortName": "Shakthi Theatres",
-      "location": "Avinashi Road, Tiruppur",
-      "distance": "1.5 km",
-      "format": "RGB Laser 4K • 7.1 Sound"
+      "name": "BROADWAY Cinemas",
+      "shortName": "Broadway Tiruppur",
+      "location": "49/50, Union Mill Rd, KPN Colony, Tiruppur 641601",
+      "format": "HYPERX PLF • Barco 4K Laser • 64ch Dolby Atmos"
     },
     {
       "id": "tiruppur-th-3",
-      "name": "Usha Multiplex",
-      "shortName": "Usha Multiplex",
-      "location": "Tiruppur Town",
-      "distance": "1.2 km",
-      "format": "Qube 4K • Dolby 7.1"
+      "name": "KSB CINEPLEX",
+      "shortName": "KSB Cineplex",
+      "location": "Vavipalayam-Koolipalayam Rd, Tiruppur 641666",
+      "format": "3-Screen PLF • 4K RGB Laser • 3D • Dolby Atmos"
+    },
+    {
+      "id": "tiruppur-th-4",
+      "name": "TAMILNADU Cinemas 4K DOLBY ATMOS",
+      "shortName": "Tamilnadu Cinemas",
+      "location": "4/51, Palladam Main Rd, Veerapandi, Tiruppur 641605",
+      "format": "Twin Screen • 4K 3D • Dolby Atmos / 7.1"
+    },
+    {
+      "id": "tiruppur-th-5",
+      "name": "Usha Theatres",
+      "shortName": "Usha Theatres",
+      "location": "Dharapuram Main Rd, Aranmanai Pudur, Tiruppur 641604",
+      "format": "Twin Screen • Dolby Atmos"
+    },
+    {
+      "id": "tiruppur-th-6",
+      "name": "Varanashi Cinemas",
+      "shortName": "Varanashi Thirumuruganpoondi",
+      "location": "Avinashi-Tiruppur Rd, Ammapalayam, Tiruppur 641652",
+      "format": "3-Screen • 4K RGB Laser • Dolby Atmos"
+    },
+    {
+      "id": "tiruppur-th-7",
+      "name": "SIVAN Cinemas",
+      "shortName": "Sivan Cinemas",
+      "location": "7/2, 3rd St, Postal Colony, Chettipalayam, Tiruppur 641602",
+      "format": "A/C • 3D • Dolby Atmos"
+    },
+    {
+      "id": "tiruppur-th-8",
+      "name": "MPS 3D Cinemas Dolby Atmos",
+      "shortName": "MPS 3D Tiruppur",
+      "location": "Mangalam Rd, Karuvampalayam, Tiruppur 641604",
+      "format": "A/C • 3D • Dolby Atmos"
+    },
+    {
+      "id": "tiruppur-th-9",
+      "name": "Diamond Cinemas",
+      "shortName": "Diamond Karuvampalayam",
+      "location": "SH 169, Karuvampalayam, Tiruppur 641604",
+      "format": "A/C • 4K • Dolby Atmos"
+    },
+    {
+      "id": "tiruppur-th-10",
+      "name": "Ganesh Theatre",
+      "shortName": "Ganesh Angeripalayam",
+      "location": "47/16, Periyar Colony, Angeripalayam, Tiruppur 641652",
+      "format": "A/C • RGB Laser • Dolby Atmos"
+    },
+    {
+      "id": "tiruppur-th-11",
+      "name": "Revathi Theatre",
+      "shortName": "Revathi Mannarai",
+      "location": "Mannarai Main Rd, Sathya Colony East, Mannarai, Tiruppur 641607",
+      "format": "2K Projection • Dolby 7.1"
+    },
+    {
+      "id": "tiruppur-th-12",
+      "name": "COSMO CINEMAS",
+      "shortName": "Cosmo Avinashi",
+      "location": "Avinashi-Sevur-Puliampatty Rd, Avinashi 641654",
+      "format": "Twin Screen • Laser • Dolby Atmos"
+    },
+    {
+      "id": "tiruppur-th-13",
+      "name": "Sangeetha Cinemas A/C",
+      "shortName": "Sangeetha Mangalam",
+      "location": "226, Tiruppur-Somanur Rd, Mangalam 641663",
+      "format": "A/C • 3D • Dolby Atmos"
+    },
+    {
+      "id": "tiruppur-th-14",
+      "name": "Arnothaya Cinemax",
+      "shortName": "Arnothaya Palladam",
+      "location": "190/1, Poomalur Rd, Sukkampalayam, Palladam 641662",
+      "format": "5-Screen PLF • 4K RGB Laser • Dolby Atmos"
+    },
+    {
+      "id": "tiruppur-th-15",
+      "name": "Saratha Cinemas",
+      "shortName": "Saratha Kamanaickenpalayam",
+      "location": "SH 19, Kamanaickenpalayam, K.Krishnapuram 641658",
+      "format": "Single Screen"
+    },
+    {
+      "id": "tiruppur-th-16",
+      "name": "Iswarya Cinemas",
+      "shortName": "Iswarya Koduvai",
+      "location": "Sengattupalayam, Koduvai, South Avanashipalayam 638660",
+      "format": "Laser Projection • 7.1 Surround"
+    },
+    {
+      "id": "tiruppur-th-17",
+      "name": "Anand Cinemas",
+      "shortName": "Anand Kangeyam",
+      "location": "Karur Main Rd, Kangeyam 638701",
+      "format": "2-Screen • 4K / 2K • 3D • Dolby Atmos / 7.1"
+    },
+    {
+      "id": "tiruppur-th-18",
+      "name": "VEERA CINEMAS",
+      "shortName": "Veera Vellakoil",
+      "location": "Kovai Main Rd, Vellakoil 638111",
+      "format": "A/C • 4K Projection • Dolby Atmos"
+    },
+    {
+      "id": "tiruppur-th-19",
+      "name": "Chhotu Maharaj Cinema - Vellakoil",
+      "shortName": "Chhotu Maharaj Vellakoil",
+      "location": "Muthur Rd, Senapathi Palayam, Vellakoil 638111",
+      "format": "Boutique Dome Cinema"
+    },
+    {
+      "id": "tiruppur-th-20",
+      "name": "ANUSHAM Theatre 7.1 DOLBY SURROUND",
+      "shortName": "Anusham Udumalpet",
+      "location": "Anusham Nagar, Udumalaipettai 642126",
+      "format": "A/C • 2K • Dolby 7.1"
+    },
+    {
+      "id": "tiruppur-th-21",
+      "name": "Lathangi Theater 2K A/C",
+      "shortName": "Lathangi Udumalpet",
+      "location": "Venkatakrishna Rd, Udumalaipettai 642126",
+      "format": "A/C • 2K 3D • Dolby 7.1"
     }
   ],
   "chennai": [

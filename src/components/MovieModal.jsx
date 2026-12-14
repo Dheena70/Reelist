@@ -16,6 +16,7 @@ import {
   Clapperboard,
   Globe2,
   ListPlus,
+  Ticket,
 } from 'lucide-react';
 import {
   backdropUrl,
@@ -158,6 +159,7 @@ export default function MovieModal({
   onClose,
   onSelectMovie,
   onSelectArtist,
+  onOpenShowtimes,
   currentUser,
   onRequireAuth,
 }) {
@@ -1092,6 +1094,34 @@ export default function MovieModal({
                       <ListPlus size={13} />
                       <span>Add to List</span>
                     </button>
+
+                    {!isTv && onOpenShowtimes && (
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        onClick={() => {
+                          onClose();
+                          onOpenShowtimes(details);
+                        }}
+                        style={{
+                          width: '100%',
+                          marginTop: '8px',
+                          padding: '7px 10px',
+                          fontSize: '11.5px',
+                          fontWeight: 800,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '5px',
+                          borderRadius: '6px',
+                          minHeight: '34px',
+                        }}
+                        title="Check showtimes, pick seats & preview screen view from your seat"
+                      >
+                        <Ticket size={13} />
+                        <span>Showtimes &amp; Seats</span>
+                      </button>
+                    )}
                   </div>
                 </div>
 

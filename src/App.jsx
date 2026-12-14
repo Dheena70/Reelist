@@ -500,6 +500,18 @@ export default function App() {
         </div>
 
         <div className="top-nav__actions">
+          {(displayedCatalogMovies[0] || movies[0]) && (
+            <button
+              type="button"
+              className="top-nav__btn top-nav__btn--login"
+              onClick={() => setShowtimesMovie(displayedCatalogMovies[0] || movies[0])}
+              title="Browse showtimes, seat map & screen view preview"
+              style={{ background: 'rgba(232, 181, 77, 0.14)', border: '1px solid rgba(232, 181, 77, 0.4)', color: '#e8b54d' }}
+            >
+              <Ticket size={15} />
+              <span>Book / Seats</span>
+            </button>
+          )}
           {currentUser ? (
             <>
               <button
@@ -985,6 +997,10 @@ export default function App() {
               setSelectedId(null);
               handleSelectArtist(artist);
             }}
+            onOpenShowtimes={(movieObj) => {
+              setSelectedId(null);
+              handleOpenShowtimes(movieObj);
+            }}
             currentUser={currentUser}
             onRequireAuth={requireAuth}
           />
@@ -1002,6 +1018,8 @@ export default function App() {
               setSelectedMediaType(movie?.media_type === 'tv' ? 'tv' : 'movie');
               setSelectedId(movie.id);
             }}
+            currentUser={currentUser}
+            onRequireAuth={requireAuth}
           />
         </Suspense>
       )}

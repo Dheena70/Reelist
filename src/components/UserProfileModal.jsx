@@ -38,7 +38,9 @@ import {
   Globe,
   List as ListIcon,
   ChevronRight,
+  Ticket,
 } from 'lucide-react';
+import { getMyReservations, cancelReservation } from '../api/bookings.js';
 import ListDetailModal from './ListDetailModal.jsx';
 
 export default function UserProfileModal({ currentUser, onClose, onLogout, onSelectMovie }) {
@@ -65,6 +67,7 @@ export default function UserProfileModal({ currentUser, onClose, onLogout, onSel
   const [listCreating, setListCreating] = useState(false);
   const [listError, setListError] = useState('');
   const [activeListId, setActiveListId] = useState(null);
+  const [reservations, setReservations] = useState([]);
 
   useEffect(() => {
     let mounted = true;
@@ -83,6 +86,11 @@ export default function UserProfileModal({ currentUser, onClose, onLogout, onSel
     getUserLists().then(({ data }) => {
       if (mounted && Array.isArray(data)) {
         setUserLists(data);
+      }
+    });
+    getMyReservations().then(({ data }) => {
+      if (mounted && Array.isArray(data)) {
+        setReservations(data);
       }
     });
     return () => {
@@ -602,6 +610,77 @@ export default function UserProfileModal({ currentUser, onClose, onLogout, onSel
                 ))
               )}
             </div>
+          </section>
+
+          {/* Seat Reservations / Preview Holds */}
+          <section className="user-profile__section">
+            <h4 className="user-profile__section-title">
+              <Ticket size={15} style={{ display: 'inline', verticalAlign: '-2px', marginRight: '6px', color: '#e8b54d' }} />
+              Seat Reservations ({reservations.filter((r) => r.status === 'reserved').length} Active)
+            </h4>
+            <p className="user-profile__section-desc">
+              Demo preview holds created from the interactive seat chart (₹0 charged online).
+            </p>
+            {reservations.length === 0 ? (
+              <div style={{ padding: '12px', textAlign: 'center', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '6px', border: '1px dashed rgba(255, 255, 255, 0.08)', fontSize: '12px', color: '#94a3b8' }}>
+                No seat holds reserved yet. Open any movie and click &ldquo;Showtimes &amp; Seats&rdquo; to preview your seat view.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '8px' }}>
+                {reservations.map((resItem) => (
+                  <div
+                    key={resItem.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '10px',
+                      padding: '10px 12px',
+                      background: 'rgba(255, 255, 255, 0.02)',
+                      border: '1px solid rgba(255, 255, 255, 0.08)',
+                      borderRadius: '8px',
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '13px', fontWeight: 700, color: '#f8fafc' }}>{resItem.movie_title}</span>
+                        <span style={{ fontSize: '10px', fontFamily: 'monospace', background: 'rgba(232,181,77,0.16)', color: '#e8b54d', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
+                          {resItem.booking_code}
+                        </span>
+                        <span style={{ fontSize: '10px', padding: '1px 6px', borderRadius: '4px', fontWeight: 700, background: resItem.status === 'reserved' ? 'rgba(16,185,129,0.16)' : 'rgba(148,163,184,0.16)', color: resItem.status === 'reserved' ? '#34d399' : '#94a3b8' }}>
+                          {resItem.status === 'reserved' ? 'HOLD ACTIVE' : 'CANCELLED'}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '3px' }}>
+                        {resItem.theater_name} ({resItem.city_name}) • {resItem.show_label}
+                      </div>
+                      <div style={{ fontSize: '11.5px', color: '#cbd5e1', marginTop: '2px' }}>
+                        Seats: <strong style={{ color: '#e8b54d' }}>{Array.isArray(resItem.seat_ids) ? resItem.seat_ids.join(', ') : ''}</strong> • Est. ₹{resItem.total_inr} (Demo Hold)
+                      </div>
+                    </div>
+
+                    {resItem.status === 'reserved' && (
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={async () => {
+                          const { success } = await cancelReservation(resItem.id);
+                          if (success) {
+                            setReservations((prev) =>
+                              prev.map((item) => (item.id === resItem.id ? { ...item, status: 'cancelled' } : item))
+                            );
+                          }
+                        }}
+                        style={{ padding: '4px 10px', fontSize: '11.5px' }}
+                      >
+                        Cancel Hold
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
 
           {/* Data Backup & Restore */}

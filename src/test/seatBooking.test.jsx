@@ -1,0 +1,185 @@
+import React from 'react';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+
+const { mockFrom, mockGetSession } = vi.hoisted(() => ({
+  mockFrom: vi.fn(),
+  mockGetSession: vi.fn(),
+}));
+
+const mockSupabaseClient = {
+  from: (...args) => mockFrom(...args),
+  auth: {
+    getSession: (...args) => mockGetSession(...args),
+  },
+};
+
+vi.mock('../lib/supabase.js', () => ({
+  isSupabaseConfigured: true,
+  getSupabase: vi.fn(() => Promise.resolve(mockSupabaseClient)),
+  hasPersistedSession: vi.fn(() => false),
+}));
+
+import {
+  parseSeatId,
+  calculateSeatsTotal,
+  computeSeatViewMetrics,
+  MAX_SEATS_PER_BOOKING,
+} from '../utils/seatLayout.js';
+import {
+  sanitizeSeatIds,
+  getOccupiedSeats,
+  createReservation,
+  cancelReservation,
+} from '../api/bookings.js';
+import ScreenSeatPreview from '../components/ScreenSeatPreview.jsx';
+import SeatSelectorView from '../components/SeatSelectorView.jsx';
+
+describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetSession.mockResolvedValue({
+      data: { session: { user: { id: 'viewer-uuid-1' } } },
+    });
+  });
+
+  describe('Seat Layout & Perspective Math', () => {
+    it('parses valid seat IDs and calculates tier pricing', () => {
+      expect(parseSeatId('A1').tier.priceInr).toBe(130);
+      expect(parseSeatId('E6').tier.priceInr).toBe(190);
+      expect(parseSeatId('H12').tier.priceInr).toBe(260);
+      expect(parseSeatId('Z99')).toBeNull();
+      expect(parseSeatId('A0')).toBeNull();
+      expect(calculateSeatsTotal(['A1', 'E6', 'H12'])).toBe(580);
+    });
+
+    it('computes accurate viewing angles for front, center sweet spot, and balcony seats', () => {
+      const frontLeft = computeSeatViewMetrics('A1');
+      expect(frontLeft.comfortLevel).toBe('close');
+      expect(frontLeft.verticalTiltDeg).toBeGreaterThan(0);
+      expect(frontLeft.horizontalAngleDeg).toBeLessThan(0);
+
+      const sweetCenter = computeSeatViewMetrics('E6');
+      expect(sweetCenter.comfortLevel).toBe('sweet');
+      expect(Math.abs(sweetCenter.horizontalAngleDeg)).toBeLessThanOrEqual(3);
+
+      const balconyRight = computeSeatViewMetrics('H12');
+      expect(balconyRight.comfortLevel).toBe('balcony');
+      expect(balconyRight.verticalTiltDeg).toBeLessThan(0);
+      expect(balconyRight.horizontalAngleDeg).toBeGreaterThan(0);
+    });
+  });
+
+  describe('Bookings Data Layer', () => {
+    it('sanitizes, deduplicates, and caps seats at MAX_SEATS_PER_BOOKING', () => {
+      const cleaned = sanitizeSeatIds(['a1', 'A1', 'E6', 'INVALID', 'C1', 'C2', 'C3', 'C4', 'C5']);
+      expect(cleaned.length).toBe(MAX_SEATS_PER_BOOKING);
+      expect(cleaned).not.toContain('INVALID');
+    });
+
+    it('rejects unauthenticated reservation attempts', async () => {
+      mockGetSession.mockResolvedValueOnce({ data: { session: null } });
+      const res = await createReservation({
+        showtimeKey: '550:kkr_1:2026-12-15:1845',
+        tmdbId: 550,
+        movieTitle: 'Fight Club',
+        theaterName: 'Surya Cinemas',
+        cityName: 'Kallakurichi',
+        showLabel: '06:45 PM',
+        seatIds: ['E6'],
+        totalInr: 190,
+      });
+      expect(res.data).toBeNull();
+      expect(res.error).toContain('Please sign in');
+    });
+
+    it('maps double-booking DB conflict to friendly error', async () => {
+      const maybeSingle = vi.fn().mockResolvedValue({
+        data: null,
+        error: { message: 'Seat already reserved' },
+      });
+      const select = vi.fn().mockReturnValue({ maybeSingle });
+      const insert = vi.fn().mockReturnValue({ select });
+      mockFrom.mockReturnValue({ insert });
+
+      const res = await createReservation({
+        showtimeKey: '550:kkr_1:2026-12-15:1845',
+        tmdbId: 550,
+        movieTitle: 'Fight Club',
+        theaterName: 'Surya Cinemas',
+        cityName: 'Kallakurichi',
+        showLabel: '06:45 PM',
+        seatIds: ['E6'],
+        totalInr: 190,
+      });
+      expect(res.data).toBeNull();
+      expect(res.error).toContain('just reserved by another viewer');
+    });
+
+    it('fetches occupied seats from showtime_occupied_seats and cancels own reservation', async () => {
+      const eqSeats = vi.fn().mockResolvedValue({
+        data: [{ seat_id: 'D4' }, { seat_id: 'D5' }],
+        error: null,
+      });
+      const selectSeats = vi.fn().mockReturnValue({ eq: eqSeats });
+
+      const eqUser = vi.fn().mockResolvedValue({ error: null });
+      const eqId = vi.fn().mockReturnValue({ eq: eqUser });
+      const update = vi.fn().mockReturnValue({ eq: eqId });
+
+      mockFrom.mockImplementation((table) => {
+        if (table === 'showtime_occupied_seats') return { select: selectSeats };
+        if (table === 'seat_bookings') return { update };
+        return {};
+      });
+
+      const occ = await getOccupiedSeats('550:kkr_1:2026-12-15:1845');
+      expect(occ.data).toEqual(['D4', 'D5']);
+
+      const cancel = await cancelReservation('booking-uuid-1');
+      expect(cancel.success).toBe(true);
+      expect(eqUser).toHaveBeenCalledWith('user_id', 'viewer-uuid-1');
+    });
+  });
+
+  describe('Seat View & Interactive Chart UI', () => {
+    it('renders ScreenSeatPreview with correct comfort verdict for selected seat', () => {
+      render(<ScreenSeatPreview seatId="E6" movie={{ id: 550, title: 'Fight Club' }} />);
+      expect(screen.getByText(/Screen View From Seat/i)).toBeDefined();
+      expect(screen.getByText(/Seat E6 • Executive/i)).toBeDefined();
+      expect(screen.getByText(/Prime Center Sweet Spot/i)).toBeDefined();
+    });
+
+    it('updates live Screen View preview when user clicks a seat on SeatSelectorView', async () => {
+      const eqSeats = vi.fn().mockResolvedValue({ data: [{ seat_id: 'A1' }], error: null });
+      mockFrom.mockReturnValue({ select: vi.fn().mockReturnValue({ eq: eqSeats }) });
+
+      render(
+        <SeatSelectorView
+          movie={{ id: 550, title: 'Fight Club' }}
+          theater={{ id: 'kkr_1', name: 'Sri Santhosh Cinemas' }}
+          cityDetails={{ id: 'kallakurichi', name: 'Kallakurichi' }}
+          showSlot={{ id: '1845', time: '06:45 PM', format: 'Dolby Atmos' }}
+          showDate="2026-12-15"
+          bmsSearchUrl="https://in.bookmyshow.com/explore/movies-salem"
+          mapsUrl="https://maps.google.com"
+          currentUser={{ id: 'viewer-uuid-1' }}
+          onBack={vi.fn()}
+          onClose={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByLabelText(/Seat F8 Executive ₹190 Available/i)).toBeDefined();
+      });
+
+      fireEvent.click(screen.getByLabelText(/Seat F8 Executive ₹190 Available/i));
+      expect(screen.getByText(/Seat F8 • Executive/i)).toBeDefined();
+      expect(screen.getByText(/Selected: F8 \(1 seat\)/i)).toBeDefined();
+
+      // Occupied seat A1 stays disabled
+      const seatA1 = screen.getByLabelText(/Seat A1 Front Row ₹130 Reserved/i);
+      expect(seatA1.disabled).toBe(true);
+    });
+  });
+});

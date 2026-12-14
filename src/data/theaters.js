@@ -159,9 +159,9 @@ export const TAMIL_NADU_CITIES = [
     "id": "perambalur",
     "name": "Perambalur",
     "tamilName": "பெரம்பலூர்",
-    "bmsSlug": "tiruchirappalli",
+    "bmsSlug": "perambalur",
     "region": "Central",
-    "theatersCount": 3
+    "theatersCount": 5
   },
   {
     "id": "ariyalur",
@@ -2318,24 +2318,38 @@ export const CITY_THEATERS = {
   "perambalur": [
     {
       "id": "perambalur-th-1",
-      "name": "LA CINEMA RAM",
+      "name": "LA Cinema: Ram",
       "shortName": "LA Cinema Ram",
       "location": "Perambalur-Elambalur Rd, Samiyappa Nagar, Perambalur 621212",
-      "format": "Dolby Atmos"
+      "format": "4K Projection • Dolby Atmos"
     },
     {
       "id": "perambalur-th-2",
-      "name": "Raja Cinemas",
+      "name": "Raja Cinemas A/C",
       "shortName": "Raja Perambalur",
-      "location": "5A/84A, Elambalur Rd, Sungu Pettai, Perambalur 621212",
-      "format": "A/C • 3D Support"
+      "location": "Elambalur Rd, Sungu Pettai, Perambalur 621212",
+      "format": "A/C • 4K / 3D Support"
     },
     {
       "id": "perambalur-th-3",
-      "name": "Swamy Theatre",
+      "name": "Swamy Theatre 2K",
       "shortName": "Swamy Perambalur",
       "location": "Thuraiyur-Perambalur Rd, Super Nagar, Perambalur 621212",
       "format": "2K Digital Projection"
+    },
+    {
+      "id": "perambalur-th-4",
+      "name": "Aruna Theatre",
+      "shortName": "Aruna Arumbavur",
+      "location": "Arumbavur, Veppanthattai Taluk, Perambalur Dist 621103",
+      "format": "Regional Cinema"
+    },
+    {
+      "id": "perambalur-th-5",
+      "name": "ADM Theatre",
+      "shortName": "ADM V. Kalathur",
+      "location": "Jamiya Masjid St, V. Kalathur, Perambalur Dist 621117",
+      "format": "Regional Cinema"
     }
   ],
   "ariyalur": [

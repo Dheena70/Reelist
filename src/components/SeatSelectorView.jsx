@@ -863,11 +863,11 @@ export default function SeatSelectorView({
                           <span style={{ color: '#e8b54d' }}>₹{rowMeta.priceInr}</span>
                         </div>
                       )}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', justifyContent: 'center' }}>
-                        <span style={{ width: '16px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', textAlign: 'center' }}>
+                      <div className="seat-map-row">
+                        <span className="seat-map-row-label">
                           {rowMeta.row}
                         </span>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <div className="seat-map-seats">
                           {Array.from({ length: COLS_PER_ROW }).map((_, cIdx) => {
                             const colNum = cIdx + 1;
                             const seatId = `${rowMeta.row}${colNum}`;
@@ -878,20 +878,16 @@ export default function SeatSelectorView({
 
                             return (
                               <React.Fragment key={seatId}>
-                                {colNum === 7 && <span style={{ width: '14px' }} aria-hidden="true" />}
+                                {colNum === 7 && <span className="seat-map-aisle" aria-hidden="true" />}
                                 <button
                                   type="button"
+                                  className="seat-map-btn"
                                   disabled={isOccupied}
                                   onClick={() => handleToggleSeat(seatId)}
                                   onMouseEnter={() => setPreviewSeat(seatId)}
                                   aria-label={`Seat ${seatId} ${rowMeta.tier} ₹${rowMeta.priceInr} ${isOccupied ? 'Reserved' : isSelected ? 'Selected' : 'Available'}`}
                                   title={`${seatId} • ${rowMeta.tier} (₹${rowMeta.priceInr})${inBestZone ? ' • Best View Zone' : ''}`}
                                   style={{
-                                    width: '25px',
-                                    height: '25px',
-                                    borderRadius: '5px',
-                                    fontSize: '10px',
-                                    fontWeight: 700,
                                     cursor: isOccupied ? 'not-allowed' : 'pointer',
                                     border: isPreviewing
                                       ? '2px solid #ffffff'
@@ -914,10 +910,6 @@ export default function SeatSelectorView({
                                       : inBestZone
                                       ? '#fde68a'
                                       : '#e2e8f0',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    padding: 0,
                                   }}
                                 >
                                   {colNum}

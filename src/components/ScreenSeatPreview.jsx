@@ -339,8 +339,6 @@ export default function ScreenSeatPreview({
       ? `+${metrics.verticalTiltDeg}° Looking Up`
       : `${metrics.verticalTiltDeg}° Elevated Down`;
 
-  const stageHeight = fullStage ? '360px' : '228px';
-
   return (
     <div
       className="seat-screen-preview"
@@ -412,9 +410,9 @@ export default function ScreenSeatPreview({
 
       {/* Interactive 3D Canvas Stage */}
       <div
+        className={`seat-canvas-stage ${fullStage ? 'seat-canvas-stage--full' : ''}`}
         style={{
           position: 'relative',
-          height: stageHeight,
           borderRadius: '10px',
           overflow: 'hidden',
           background: '#050508',
@@ -603,13 +601,7 @@ export default function ScreenSeatPreview({
       </div>
 
       {/* Geometry Telemetry Grid */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-          gap: '8px',
-        }}
-      >
+      <div className="seat-telemetry-grid">
         <div style={{ background: '#16161c', padding: '8px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.06)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '10px', color: '#94a3b8' }}>
             <Compass size={11} />

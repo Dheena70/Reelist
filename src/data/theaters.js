@@ -7,9 +7,9 @@ export const TAMIL_NADU_CITIES = [
     "id": "kallakurichi",
     "name": "Kallakurichi",
     "tamilName": "கள்ளக்குறிச்சி",
-    "bmsSlug": "salem",
+    "bmsSlug": "kallakurichi",
     "region": "Central",
-    "theatersCount": 4
+    "theatersCount": 13
   },
   {
     "id": "salem",
@@ -313,35 +313,94 @@ export const CITY_THEATERS = {
   "kallakurichi": [
     {
       "id": "kallakurichi-th-1",
-      "name": "SKT Cinemas: Sri Krishna",
-      "shortName": "SKT Cinemas",
-      "location": "Salem Main Road, Kallakurichi",
-      "distance": "1.2 km",
-      "format": "4K RGB Laser • Dolby Atmos"
+      "name": "Mahalakshmi Cinemas",
+      "shortName": "Mahalakshmi Cinemas",
+      "location": "17J, Chidambaram Pillai St, Raja Nagar, Kallakurichi 606202",
+      "format": "4K Barco RGB Laser • Dolby Atmos"
     },
     {
       "id": "kallakurichi-th-2",
-      "name": "Murugan Theatre",
-      "shortName": "Murugan Theatre",
-      "location": "Kachirapalayam Road, Kallakurichi",
-      "distance": "2.0 km",
-      "format": "Qube 4K Projection • 7.1 Surround"
+      "name": "Lena Cine Space",
+      "shortName": "Lena Cine Space",
+      "location": "Raja Nagar, Kallakurichi 606202",
+      "format": "4K RGB Laser • Dolby Atmos"
     },
     {
       "id": "kallakurichi-th-3",
-      "name": "Vasantham Cinema",
-      "shortName": "Vasantham Cinema",
-      "location": "Salem Bypass Road, Kallakurichi",
-      "distance": "3.1 km",
-      "format": "Dolby Digital 7.1 • Laser 2K"
+      "name": "Raja Talkies",
+      "shortName": "Raja Talkies",
+      "location": "No. 28, Gandhi Nagar, Raja Nagar, Kallakurichi 606202",
+      "format": "4K Laser • Dolby Atmos"
     },
     {
       "id": "kallakurichi-th-4",
-      "name": "Sri Balaji Theatre",
-      "shortName": "Sri Balaji Chinnasalem",
-      "location": "Chinnasalem, Kallakurichi Dist",
-      "distance": "15 km",
-      "format": "Barco Laser Projection • 7.1 Audio"
+      "name": "Geetha Navanithan Theatre",
+      "shortName": "Geetha Navanithan",
+      "location": "Salem–Ulundurpettai Hwy, Raja Nagar, Kallakurichi 606202",
+      "format": "Single Screen • Neighborhood Cinema"
+    },
+    {
+      "id": "kallakurichi-th-5",
+      "name": "Sri Rajarajeswari Theatre",
+      "shortName": "Sri Rajarajeswari",
+      "location": "41B, Salem Main Rd, Chinnasalem 606201",
+      "format": "4K RGB Laser • 3D • Dolby Atmos"
+    },
+    {
+      "id": "kallakurichi-th-6",
+      "name": "Sengunthar Theatre",
+      "shortName": "Sengunthar Theatre",
+      "location": "Chinnasalem, Kallakurichi Dist 606201",
+      "format": "2K Projection • Dolby 7.1"
+    },
+    {
+      "id": "kallakurichi-th-7",
+      "name": "Crescent Theater",
+      "shortName": "Crescent Theater",
+      "location": "Kachchirayapalayam, Vadakkanandal 606207",
+      "format": "2K 3D Projection"
+    },
+    {
+      "id": "kallakurichi-th-8",
+      "name": "Srinivasa Theatre",
+      "shortName": "Srinivasa Thirukoilur",
+      "location": "Sevalai Rd, Thirukoilure 605757",
+      "format": "4K 3D • Dolby Atmos"
+    },
+    {
+      "id": "kallakurichi-th-9",
+      "name": "Easwari Theatre",
+      "shortName": "Easwari Thirukoilur",
+      "location": "SH 9, Thirukoilure 605757",
+      "format": "4K Projection • Dolby Atmos"
+    },
+    {
+      "id": "kallakurichi-th-10",
+      "name": "Devi Theatre",
+      "shortName": "Devi Thirukoilur",
+      "location": "Thiruvalluvar St, NGGO Nagar, Thirukoilure 605757",
+      "format": "4K Projection • DTS"
+    },
+    {
+      "id": "kallakurichi-th-11",
+      "name": "Sri Narayanan Theatre",
+      "shortName": "Sri Narayanan Ulundurpet",
+      "location": "Near Bus Stand, Ulundurpet 606107",
+      "format": "4K Projection • Dolby Atmos"
+    },
+    {
+      "id": "kallakurichi-th-12",
+      "name": "PSK Theatre",
+      "shortName": "PSK Thiyagadurgam",
+      "location": "Thirukovilur Rd, Thiyagadurgam 606206",
+      "format": "Single Screen"
+    },
+    {
+      "id": "kallakurichi-th-13",
+      "name": "Barkath Theatre",
+      "shortName": "Barkath Sankarapuram",
+      "location": "Palapattu / Poottai Main Rd, Sankarapuram 606401",
+      "format": "Single Screen"
     }
   ],
   "salem": [

@@ -271,7 +271,7 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
 
           position: relative;
           width: 100%;
-          max-width: 900px;
+          max-width: 960px;
           margin: 0 auto;
           box-sizing: border-box;
           font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -280,7 +280,7 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
         .verso-card {
           position: relative;
           width: 100%;
-          min-height: 590px;
+          min-height: 640px;
           background: #f7f5ee;
           border-radius: 26px;
           overflow: hidden;
@@ -343,7 +343,7 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
           top: 0;
           width: 50%;
           height: 100%;
-          padding: 44px 40px;
+          padding: 48px 42px;
           box-sizing: border-box;
           display: flex;
           flex-direction: column;
@@ -387,30 +387,30 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
 
         .verso-pane-content {
           width: 100%;
-          max-width: 350px;
+          max-width: 400px;
           margin: 0 auto;
         }
 
         /* Typography & Gold Accent Bar */
         .verso-heading {
-          font-size: 27px;
+          font-size: 31px;
           font-weight: 800;
           color: #0f172a;
           margin: 0;
           letter-spacing: -0.02em;
         }
         .verso-accent-bar {
-          width: 38px;
-          height: 3px;
+          width: 44px;
+          height: 3.5px;
           background: #c59b4c;
           border-radius: 2px;
-          margin: 8px 0 22px;
+          margin: 10px 0 26px;
         }
 
         /* Underline Form Fields */
         .verso-field {
           position: relative;
-          margin-bottom: 20px;
+          margin-bottom: 22px;
         }
         .verso-input-wrap {
           position: relative;
@@ -422,8 +422,8 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
           border: none;
           border-bottom: 1.5px solid #d5cebf;
           background: transparent;
-          padding: 10px 32px 10px 0;
-          font-size: 15px;
+          padding: 12px 36px 12px 0;
+          font-size: 16px;
           font-family: inherit;
           color: #0f172a;
           border-radius: 0;
@@ -436,7 +436,7 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
         }
         .verso-input::placeholder {
           color: #8c8273;
-          font-size: 14.5px;
+          font-size: 15.5px;
         }
         .verso-input-icon {
           position: absolute;
@@ -467,8 +467,8 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
           justify-content: space-between;
           flex-wrap: wrap;
           gap: 8px;
-          margin: 8px 0 20px;
-          font-size: 13.5px;
+          margin: 10px 0 22px;
+          font-size: 14px;
           color: #475569;
         }
         .verso-checkbox-label {
@@ -480,8 +480,8 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
         }
         .verso-checkbox {
           accent-color: #17382c;
-          width: 16px;
-          height: 16px;
+          width: 18px;
+          height: 18px;
           cursor: pointer;
         }
         .verso-forgot-btn {
@@ -489,7 +489,7 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
           border: none;
           color: #855d24;
           font-weight: 600;
-          font-size: 13px;
+          font-size: 13.5px;
           cursor: pointer;
           padding: 0;
           text-decoration: underline;
@@ -540,8 +540,9 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
           color: #ffffff;
           border: none;
           border-radius: 9999px;
-          padding: 13px 24px;
-          font-size: 15px;
+          padding: 15px 24px;
+          min-height: 48px;
+          font-size: 15.5px;
           font-weight: 700;
           cursor: pointer;
           transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
@@ -551,7 +552,7 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
           justify-content: center;
           gap: 8px;
           box-sizing: border-box;
-          margin-top: 4px;
+          margin-top: 6px;
         }
         .verso-submit-btn:hover:not(:disabled) {
           background: #0f261e;
@@ -592,8 +593,9 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
           color: #0f172a;
           border: 1.5px solid #d5cebf;
           border-radius: 9999px;
-          padding: 11px 20px;
-          font-size: 14px;
+          padding: 13px 20px;
+          min-height: 46px;
+          font-size: 14.5px;
           font-weight: 700;
           cursor: pointer;
           display: flex;
@@ -617,9 +619,9 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
 
         /* Switch Mode Footer Links */
         .verso-switch-footer {
-          margin-top: 18px;
+          margin-top: 20px;
           text-align: left;
-          font-size: 13.5px;
+          font-size: 14px;
           color: #64748b;
         }
         .verso-switch-trigger {
@@ -627,7 +629,7 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
           border: none;
           color: #0f172a;
           font-weight: 700;
-          font-size: 13.5px;
+          font-size: 14px;
           cursor: pointer;
           padding: 0 2px;
           text-decoration: underline;
@@ -1016,11 +1018,12 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
         /* Mobile Responsiveness */
         @media (max-width: 820px) {
           .verso-auth-wrapper {
-            max-width: 480px;
+            max-width: 520px;
           }
           .verso-card {
             flex-direction: column;
-            min-height: auto;
+            min-height: 520px;
+            border-radius: 22px;
           }
           .verso-sliding-blade {
             display: none !important;
@@ -1032,7 +1035,10 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
             position: relative !important;
             width: 100% !important;
             left: 0 !important;
-            padding: 36px 26px;
+            padding: 42px 28px 34px;
+          }
+          .verso-pane-content {
+            max-width: 100%;
           }
           .verso-card.is-login .verso-form-pane--signup {
             display: none !important;

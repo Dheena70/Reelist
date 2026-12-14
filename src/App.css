@@ -7623,7 +7623,7 @@ body {
 .auth-modal-container {
   position: relative;
   width: 100%;
-  max-width: 900px;
+  max-width: 960px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -7634,12 +7634,11 @@ body {
 @media (max-width: 860px) {
   .auth-modal-overlay {
     padding: 0.75rem;
-    align-items: flex-start;
+    align-items: center;
   }
   .auth-modal-container {
     max-width: 520px;
-    margin-top: 1rem;
-    margin-bottom: 2rem;
+    margin: auto;
   }
 }
 

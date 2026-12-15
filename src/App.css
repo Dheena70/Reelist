@@ -45,8 +45,21 @@
 
 html,
 body,
-#root {
+#root,
+.app {
   min-height: 100%;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  touch-action: manipulation;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
 }
 
 body {
@@ -8978,19 +8991,79 @@ body {
   gap: 8px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .top-nav {
-    padding: 0.45rem 0.9rem;
+    padding: 0.45rem 0.75rem;
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .top-nav__brand {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .top-nav__location-group {
+    min-width: 0;
+    flex-shrink: 1;
+    gap: 4px;
   }
 
   .top-nav__actions {
-    gap: 0.45rem;
+    width: 100%;
+    justify-content: flex-end;
+    gap: 5px;
+    flex-wrap: wrap;
   }
 
   .top-nav__btn {
-    padding: 0.38rem 0.72rem;
-    min-height: 36px;
-    font-size: 0.75rem;
+    padding: 0.32rem 0.65rem;
+    min-height: 32px;
+    font-size: 0.72rem;
+  }
+
+  .media-format-switcher {
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .media-format-switcher::-webkit-scrollbar {
+    display: none;
+  }
+
+  .format-switch-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  input[type='text'],
+  input[type='search'],
+  input[type='email'],
+  input[type='password'],
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .top-nav {
+    padding: 0.45rem 0.75rem;
+  }
+
+  .top-nav__actions {
+    gap: 0.35rem;
+  }
+
+  .top-nav__btn {
+    padding: 0.32rem 0.65rem;
+    min-height: 32px;
+    font-size: 0.72rem;
   }
 
   .container {

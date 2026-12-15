@@ -152,11 +152,12 @@ describe('City SEO Routing, Promo Offers & Live Events', () => {
     expect(vercel.rewrites[0].destination).toBe('/index.html');
   });
 
-  it('maps Indian states to districts and renders movies running in selected district theaters', () => {
+  it('maps Indian states to districts, removes closed Geetha Navanithan theater, and renders active cinemas board', () => {
     expect(INDIAN_STATES.length).toBeGreaterThanOrEqual(7);
     expect(getStateForCity('pune').id).toBe('mh');
     expect(getCitiesForState('mh').map((c) => c.id)).toEqual(['mumbai', 'pune']);
     expect(getCitiesForState('tn').length).toBe(38);
+    expect(getTheatersForCity('kallakurichi').some((t) => /Geetha Navanithan/i.test(t.name))).toBe(false);
 
     const onOpenTheaterSlot = vi.fn();
     render(
@@ -174,16 +175,18 @@ describe('City SEO Routing, Promo Offers & Live Events', () => {
       />
     );
 
-    expect(screen.getByText('Mahalakshmi Cinemas')).toBeDefined();
-    expect(screen.getByText('Lena Cine Space')).toBeDefined();
     expect(screen.getAllByText('Tamil Blockbuster').length).toBeGreaterThan(0);
 
-    const slotButtons = screen.getAllByRole('button', { name: /06:45 PM/i });
-    fireEvent.click(slotButtons[0]);
+    fireEvent.click(screen.getByRole('tab', { name: /Cinemas \(13\)/i }));
+    expect(screen.getByText('Mahalakshmi Cinemas')).toBeDefined();
+    expect(screen.getByText('Lena Cine Space')).toBeDefined();
+    expect(screen.queryByText(/Geetha Navanithan/i)).toBeNull();
+
+    const showButtons = screen.getAllByRole('button', { name: /Showtimes & Seats/i });
+    fireEvent.click(showButtons[0]);
     expect(onOpenTheaterSlot).toHaveBeenCalledWith(
       expect.objectContaining({
         theater: expect.objectContaining({ name: 'Mahalakshmi Cinemas' }),
-        slot: expect.objectContaining({ time: '06:45 PM' }),
       })
     );
   });

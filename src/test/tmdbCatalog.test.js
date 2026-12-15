@@ -180,8 +180,8 @@ describe('Multi-language Catalog & Theatrical Date Filtering', () => {
     expect(ids).not.toContain(505); // Unreleased future title excluded from Trending
     expect(ids).not.toContain(506); // Zero-vote NR placeholder excluded
     expect(ids).not.toContain(507); // Zero-vote regional placeholder excluded
-    // 90 days before 2026-12-15 is 2026-09-16
-    expect(capturedUrls.some((u) => u.includes('release_date.gte=2026-09-16'))).toBe(true);
+    // 45 days before 2026-12-15 is 2026-10-31
+    expect(capturedUrls.some((u) => u.includes('primary_release_date.gte=2026-10-31'))).toBe(true);
   });
 
   it('catalogTrending excludes old shows and unreleased NR placeholders for TV series', async () => {

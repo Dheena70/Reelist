@@ -8,7 +8,7 @@ export const TAMIL_NADU_CITIES = [
     "name": "Kallakurichi",
     "tamilName": "கள்ளக்குறிச்சி",
     "region": "Central",
-    "theatersCount": 14
+    "theatersCount": 13
   },
   {
     "id": "salem",
@@ -337,13 +337,6 @@ export const CITY_THEATERS = {
       "shortName": "Raja Talkies",
       "location": "No. 28, Gandhi Nagar, Raja Nagar, Kallakurichi 606202",
       "format": "4K Laser • Dolby Atmos"
-    },
-    {
-      "id": "kallakurichi-th-4",
-      "name": "Geetha Navanithan Theatre",
-      "shortName": "Geetha Navanithan",
-      "location": "Salem–Ulundurpettai Hwy, Raja Nagar, Kallakurichi 606202",
-      "format": "Single Screen • Neighborhood Cinema"
     },
     {
       "id": "kallakurichi-th-5",

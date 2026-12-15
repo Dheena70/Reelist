@@ -68,7 +68,7 @@ export default function ShowtimesModal({
   currentUser,
   onRequireAuth,
 }) {
-  const [viewMode, setViewMode] = useState('by_movie'); // 'by_movie' | 'by_theater'
+  const [viewMode, setViewMode] = useState(() => (initialTheaterId && !initialSlot ? 'by_theater' : 'by_movie')); // 'by_movie' | 'by_theater'
   const [selectedCityId, setSelectedCityId] = useState(() => initialCityId || getSavedCity());
   const [districtSearch, setDistrictSearch] = useState('');
   const [cinemaSearch, setCinemaSearch] = useState('');

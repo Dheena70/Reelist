@@ -740,7 +740,7 @@ export default function App() {
                           ? `Trending ${getLanguageLabel(catalogLanguage)} ${mediaType === 'tv' ? 'Series' : 'Movies'}`
                           : mediaType === 'tv'
                           ? 'Trending TV Shows & Series'
-                          : 'Trending Movies (Last 4 Months)'}
+                          : 'Trending Movies Now'}
                       </h2>
                       <p className="section-subheading">
                         {!currentUser
@@ -752,8 +752,8 @@ export default function App() {
                           : activeSection === 'top_rated'
                           ? (topRatedSource === 'reelist' ? 'Titles with highest community acclaim (strictly requiring 25+ verified cinephile ratings)' : 'Critically acclaimed Indian & global cinema rated highest by audiences')
                           : mediaType === 'tv'
-                          ? 'Binge-worthy Indian & global web series, critically acclaimed dramas & fan favorites'
-                          : 'Popular multi-language releases from the past 4 months across Tamil, Hindi, Telugu, Malayalam, Kannada & Global'}
+                          ? 'Currently trending web series & acclaimed dramas (released & rated)'
+                          : 'Currently trending released movies across Global, Tamil, Hindi, Telugu, Malayalam & Kannada cinema'}
                       </p>
                     </div>
 

@@ -261,6 +261,27 @@ function normalizeTvItem(item) {
   };
 }
 
+function filterCurrentTrending(items, { minDate, maxDate, minVotes = 5, mediaType = 'movie' }) {
+  return (Array.isArray(items) ? items : [])
+    .filter((item) => {
+      if (!item?.id || !item?.poster_path) return false;
+      const date = mediaType === 'tv' ? (item.release_date || item.first_air_date) : item.release_date;
+      if (!date || date > maxDate) return false;
+      if (minDate && date < minDate) return false;
+      if ((item.vote_count || 0) < minVotes) return false;
+      if (!(item.vote_average > 0)) return false;
+      return true;
+    })
+    .map((item) =>
+      mediaType === 'tv'
+        ? normalizeTvItem(item)
+        : {
+            ...item,
+            media_type: 'movie',
+          }
+    );
+}
+
 async function safeResults(promise) {
   try {
     const res = await promise;
@@ -606,47 +627,74 @@ export const tmdb = {
 
   catalogTrending: async ({ lang = 'all', mediaType = 'movie' } = {}, signal) => {
     const todayISO = toLocalIsoDate(new Date());
-    const min4MonthsISO = getRollingDateRange(120, 0).gte;
+    const minMovieISO = getRollingDateRange(90, 0).gte;
+    const minTvISO = getRollingDateRange(365, 0).gte;
 
     if (mediaType === 'tv') {
+      const [tvDay, tvWeek] = await Promise.all([
+        safeResults(tmdbGet('/trending/tv/day', {}, signal)),
+        safeResults(tmdbGet('/trending/tv/week', {}, signal)),
+      ]);
+      const liveTv = interleaveResults([
+        filterCurrentTrending(tvDay, { minDate: minTvISO, maxDate: todayISO, minVotes: 10, mediaType: 'tv' }),
+        filterCurrentTrending(tvWeek, { minDate: minTvISO, maxDate: todayISO, minVotes: 10, mediaType: 'tv' }),
+      ]);
+
       if (lang === 'all') {
-        const [indianTv, globalTv] = await Promise.all([
-          safeResults(
-            tmdbGet('/discover/tv', {
-              with_original_language: 'ta|hi|te|ml|kn',
-              'first_air_date.lte': todayISO,
-              sort_by: 'popularity.desc',
-              page: 1,
-            }, signal)
-          ),
-          safeResults(tmdbGet('/trending/tv/week', {}, signal)),
-        ]);
+        const indianTv = await safeResults(
+          tmdbGet('/discover/tv', {
+            with_original_language: 'ta|hi|te|ml|kn',
+            'first_air_date.gte': minTvISO,
+            'first_air_date.lte': todayISO,
+            'vote_count.gte': 3,
+            sort_by: 'popularity.desc',
+            page: 1,
+          }, signal)
+        );
         return {
           results: interleaveResults([
-            indianTv.map(normalizeTvItem),
-            globalTv.map(normalizeTvItem),
+            liveTv,
+            filterCurrentTrending(indianTv, { minDate: minTvISO, maxDate: todayISO, minVotes: 3, mediaType: 'tv' }),
           ]),
         };
       }
 
+      const liveLangTv = liveTv.filter((t) => t.original_language === lang);
       const langTv = await safeResults(
         tmdbGet('/discover/tv', {
           with_original_language: lang,
+          'first_air_date.gte': minTvISO,
           'first_air_date.lte': todayISO,
+          'vote_count.gte': lang === 'en' ? 10 : 3,
           sort_by: 'popularity.desc',
           page: 1,
         }, signal)
       );
-      return { results: langTv.filter((t) => t.poster_path).map(normalizeTvItem) };
+      return {
+        results: interleaveResults([
+          liveLangTv,
+          filterCurrentTrending(langTv, {
+            minDate: minTvISO,
+            maxDate: todayISO,
+            minVotes: lang === 'en' ? 10 : 3,
+            mediaType: 'tv',
+          }),
+        ]),
+      };
     }
 
     if (lang === 'all') {
-      const [south, hindi, english, globalTrending] = await Promise.all([
+      const [trendingDay, trendingWeek, south, hindi] = await Promise.all([
+        safeResults(tmdbGet('/trending/movie/day', {}, signal)),
+        safeResults(tmdbGet('/trending/movie/week', {}, signal)),
         safeResults(
           tmdbGet('/discover/movie', {
             with_original_language: 'ta|te|ml|kn',
-            'primary_release_date.gte': min4MonthsISO,
-            'primary_release_date.lte': todayISO,
+            region: 'IN',
+            with_release_type: '2|3|4',
+            'release_date.gte': minMovieISO,
+            'release_date.lte': todayISO,
+            'vote_count.gte': 5,
             sort_by: 'popularity.desc',
             page: 1,
           }, signal)
@@ -654,48 +702,70 @@ export const tmdb = {
         safeResults(
           tmdbGet('/discover/movie', {
             with_original_language: 'hi',
-            'primary_release_date.gte': min4MonthsISO,
-            'primary_release_date.lte': todayISO,
+            region: 'IN',
+            with_release_type: '2|3|4',
+            'release_date.gte': minMovieISO,
+            'release_date.lte': todayISO,
+            'vote_count.gte': 10,
             sort_by: 'popularity.desc',
             page: 1,
           }, signal)
         ),
-        safeResults(
-          tmdbGet('/discover/movie', {
-            with_original_language: 'en',
-            'primary_release_date.gte': min4MonthsISO,
-            'primary_release_date.lte': todayISO,
-            sort_by: 'popularity.desc',
-            page: 1,
-          }, signal)
-        ),
-        safeResults(tmdbGet('/trending/movie/week', {}, signal)),
       ]);
 
-      const recentTrending = globalTrending.filter(
-        (m) => m?.release_date && m.release_date >= min4MonthsISO && m.release_date <= todayISO
-      );
+      const liveTrending = interleaveResults([
+        filterCurrentTrending(trendingDay, { minDate: minMovieISO, maxDate: todayISO, minVotes: 15, mediaType: 'movie' }),
+        filterCurrentTrending(trendingWeek, { minDate: minMovieISO, maxDate: todayISO, minVotes: 15, mediaType: 'movie' }),
+      ]);
 
       return {
         results: interleaveResults([
-          south,
-          hindi,
-          english,
-          recentTrending.length > 0 ? recentTrending : globalTrending,
+          liveTrending,
+          filterCurrentTrending(south, { minDate: minMovieISO, maxDate: todayISO, minVotes: 5, mediaType: 'movie' }),
+          filterCurrentTrending(hindi, { minDate: minMovieISO, maxDate: todayISO, minVotes: 10, mediaType: 'movie' }),
         ]),
       };
     }
 
-    const langMovies = await safeResults(
-      tmdbGet('/discover/movie', {
-        with_original_language: lang,
-        'primary_release_date.gte': min4MonthsISO,
-        'primary_release_date.lte': todayISO,
-        sort_by: 'popularity.desc',
-        page: 1,
-      }, signal)
-    );
-    return { results: langMovies.filter((m) => m.poster_path) };
+    const [trendingDay, trendingWeek, langMovies] = await Promise.all([
+      safeResults(tmdbGet('/trending/movie/day', {}, signal)),
+      safeResults(tmdbGet('/trending/movie/week', {}, signal)),
+      safeResults(
+        tmdbGet('/discover/movie', {
+          with_original_language: lang,
+          region: 'IN',
+          with_release_type: '2|3|4',
+          'release_date.gte': minMovieISO,
+          'release_date.lte': todayISO,
+          'vote_count.gte': lang === 'en' ? 20 : 5,
+          sort_by: 'popularity.desc',
+          page: 1,
+        }, signal)
+      ),
+    ]);
+
+    const liveLangTrending = interleaveResults([
+      filterCurrentTrending(
+        trendingDay.filter((m) => m?.original_language === lang),
+        { minDate: minMovieISO, maxDate: todayISO, minVotes: lang === 'en' ? 15 : 5, mediaType: 'movie' }
+      ),
+      filterCurrentTrending(
+        trendingWeek.filter((m) => m?.original_language === lang),
+        { minDate: minMovieISO, maxDate: todayISO, minVotes: lang === 'en' ? 15 : 5, mediaType: 'movie' }
+      ),
+    ]);
+
+    return {
+      results: interleaveResults([
+        liveLangTrending,
+        filterCurrentTrending(langMovies, {
+          minDate: minMovieISO,
+          maxDate: todayISO,
+          minVotes: lang === 'en' ? 20 : 5,
+          mediaType: 'movie',
+        }),
+      ]),
+    };
   },
 
   catalogTopRated: async ({ mediaType = 'movie' } = {}, signal) => {

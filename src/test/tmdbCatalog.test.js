@@ -130,17 +130,34 @@ describe('Multi-language Catalog & Theatrical Date Filtering', () => {
     expect(res.results[0].release_label).toBe('14 Jan 2027');
   });
 
-  it('catalogTrending covers a 4-month window and blends South Indian, Hindi, and English films', async () => {
+  it('catalogTrending prioritizes live trending movies and strictly excludes old or unreleased titles', async () => {
     const capturedUrls = [];
     globalThis.fetch.mockImplementation(async (url) => {
-      const s = String(url);
-      capturedUrls.push(decodeURIComponent(s));
+      const s = decodeURIComponent(String(url));
+      capturedUrls.push(s);
+      if (s.includes('trending/movie/day')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            results: [
+              { id: 500, title: 'Live Trending Hit', original_language: 'en', release_date: '2026-12-01', vote_count: 180, vote_average: 7.9, poster_path: '/live.jpg' },
+              { id: 504, title: 'Old Classic Rewatch', original_language: 'en', release_date: '2014-11-07', vote_count: 25000, vote_average: 8.7, poster_path: '/old.jpg' },
+              { id: 505, title: 'Future Unreleased Hype', original_language: 'en', release_date: '2027-03-19', vote_count: 50, vote_average: 7.1, poster_path: '/future.jpg' },
+              { id: 506, title: 'Unrated Zero Vote Placeholder', original_language: 'en', release_date: '2026-12-12', vote_count: 0, vote_average: 0, poster_path: '/nr.jpg' },
+            ],
+          }),
+        };
+      }
       if (s.includes('with_original_language=ta')) {
         return {
           ok: true,
           status: 200,
           json: async () => ({
-            results: [{ id: 501, title: 'Tamil Hit', original_language: 'ta', release_date: '2026-10-10', poster_path: '/ta.jpg' }],
+            results: [
+              { id: 501, title: 'Tamil Hit', original_language: 'ta', release_date: '2026-11-20', vote_count: 42, vote_average: 7.5, poster_path: '/ta.jpg' },
+              { id: 507, title: 'Unreleased Tamil Zero Vote', original_language: 'ta', release_date: '2026-12-10', vote_count: 0, vote_average: 0, poster_path: '/ta-nr.jpg' },
+            ],
           }),
         };
       }
@@ -149,16 +166,7 @@ describe('Multi-language Catalog & Theatrical Date Filtering', () => {
           ok: true,
           status: 200,
           json: async () => ({
-            results: [{ id: 502, title: 'Hindi Hit', original_language: 'hi', release_date: '2026-11-01', poster_path: '/hi.jpg' }],
-          }),
-        };
-      }
-      if (s.includes('with_original_language=en')) {
-        return {
-          ok: true,
-          status: 200,
-          json: async () => ({
-            results: [{ id: 503, title: 'English Hit', original_language: 'en', release_date: '2026-11-20', poster_path: '/en.jpg' }],
+            results: [{ id: 502, title: 'Hindi Hit', original_language: 'hi', release_date: '2026-11-25', vote_count: 65, vote_average: 7.2, poster_path: '/hi.jpg' }],
           }),
         };
       }
@@ -166,8 +174,36 @@ describe('Multi-language Catalog & Theatrical Date Filtering', () => {
     });
 
     const res = await tmdb.catalogTrending({ lang: 'all', mediaType: 'movie' });
-    expect(res.results.map((m) => m.original_language)).toEqual(['ta', 'hi', 'en']);
-    // 120 days before 2026-12-15 is 2026-08-17
-    expect(capturedUrls.some((u) => u.includes('primary_release_date.gte=2026-08-17'))).toBe(true);
+    const ids = res.results.map((m) => m.id);
+    expect(ids).toEqual([500, 501, 502]);
+    expect(ids).not.toContain(504); // Old classic excluded from current Trending
+    expect(ids).not.toContain(505); // Unreleased future title excluded from Trending
+    expect(ids).not.toContain(506); // Zero-vote NR placeholder excluded
+    expect(ids).not.toContain(507); // Zero-vote regional placeholder excluded
+    // 90 days before 2026-12-15 is 2026-09-16
+    expect(capturedUrls.some((u) => u.includes('release_date.gte=2026-09-16'))).toBe(true);
+  });
+
+  it('catalogTrending excludes old shows and unreleased NR placeholders for TV series', async () => {
+    globalThis.fetch.mockImplementation(async (url) => {
+      const s = decodeURIComponent(String(url));
+      if (s.includes('trending/tv/week')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            results: [
+              { id: 601, name: '2026 Trending Series', original_language: 'en', first_air_date: '2026-11-10', vote_count: 90, vote_average: 8.1, poster_path: '/tv1.jpg' },
+              { id: 602, name: 'Old 2016 Series', original_language: 'ko', first_air_date: '2016-01-22', vote_count: 450, vote_average: 8.6, poster_path: '/tv-old.jpg' },
+              { id: 603, name: 'Unreleased Future Series', original_language: 'en', first_air_date: '2026-11-01', vote_count: 0, vote_average: 0, poster_path: '/tv-nr.jpg' },
+            ],
+          }),
+        };
+      }
+      return { ok: true, status: 200, json: async () => ({ results: [] }) };
+    });
+
+    const res = await tmdb.catalogTrending({ lang: 'all', mediaType: 'tv' });
+    expect(res.results.map((t) => t.id)).toEqual([601]);
   });
 });

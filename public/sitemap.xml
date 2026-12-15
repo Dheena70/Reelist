@@ -8,4 +8,57 @@
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
+  <url>
+    <loc>https://reelist-ufzq.vercel.app/events</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://reelist-ufzq.vercel.app/in-theatres</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://reelist-ufzq.vercel.app/coming-soon</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/chennai</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/coimbatore</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/madurai</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/trichy</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/salem</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/kallakurichi</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/tiruppur</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/erode</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/vellore</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/thanjavur</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/tirunelveli</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/thoothukudi</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/namakkal</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/dharmapuri</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/hosur</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/nilgiris</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/chengalpattu</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/kanchipuram</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/tiruvallur</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/ranipet</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/tirupattur</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/tiruvannamalai</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/villupuram</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/cuddalore</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/karur</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/perambalur</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/ariyalur</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/pudukkottai</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/nagapattinam</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/tiruvarur</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/mayiladuthurai</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/dindigul</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/theni</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/virudhunagar</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/sivagangai</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/ramanathapuram</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/tenkasi</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/kanniyakumari</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
 </urlset>

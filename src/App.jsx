@@ -17,6 +17,8 @@ import { analytics } from './api/analytics.js';
 import { hasPersistedSession, getSupabase } from './lib/supabase.js';
 import { updatePageMeta } from './utils/meta.js';
 import { lazyWithRetry } from './utils/lazyWithRetry.js';
+import { parseAppRoute, TOP_SEO_CITIES } from './utils/cityRoutes.js';
+import { getSavedCity, saveCity, getCityDetails } from './data/theaters.js';
 import SearchBar from './components/SearchBar.jsx';
 import MovieGrid from './components/MovieGrid.jsx';
 import MonsterAuth from './components/MonsterAuth.jsx';
@@ -42,6 +44,7 @@ const ContactModal = lazyWithRetry(() => import('./components/ContactModal.jsx')
 const ThankYouModal = lazyWithRetry(() => import('./components/ThankYouModal.jsx'));
 const UserProfileModal = lazyWithRetry(() => import('./components/UserProfileModal.jsx'));
 const MyTicketsModal = lazyWithRetry(() => import('./components/MyTicketsModal.jsx'));
+const EventsSection = lazyWithRetry(() => import('./components/EventsSection.jsx'));
 const PublicProfileModal = lazyWithRetry(() => import('./components/PublicProfileModal.jsx'));
 
 function getUserInitials(user) {
@@ -72,7 +75,8 @@ export default function App() {
   const [matchedArtist, setMatchedArtist] = useState(null);
   const [similarArtists, setSimilarArtists] = useState([]);
   const [reloadTrigger, setReloadTrigger] = useState(0);
-  const [activeSection, setActiveSection] = useState('trending'); // 'trending' | 'now_playing' | 'upcoming' | 'top_rated'
+  const [activeSection, setActiveSection] = useState('trending'); // 'trending' | 'now_playing' | 'upcoming' | 'top_rated' | 'events'
+  const [selectedCityId, setSelectedCityId] = useState(() => getSavedCity());
   const [topRatedSource, setTopRatedSource] = useState('tmdb'); // 'tmdb' | 'reelist'
   const [mediaType, setMediaType] = useState('movie'); // 'movie' | 'tv'
   const [catalogLanguage, setCatalogLanguage] = useState('all');
@@ -97,40 +101,57 @@ export default function App() {
   const [authInitialMode, setAuthInitialMode] = useState('login');
   const [pendingAction, setPendingAction] = useState(null);
 
-  // Synchronize URL hash for routing and SPA fallback navigation
+  // Synchronize clean URL routes (/movies/:city, /events, /in-theatres, etc.) and hash navigation
   useEffect(() => {
-    const handleHash = () => {
-      const hash = window.location.hash;
-      if (hash === '#/404' || hash === '#404') {
+    const syncRoute = () => {
+      const parsed = parseAppRoute(window.location.pathname, window.location.hash);
+      if (parsed.type === '404') {
         setShow404Page(true);
-      } else if (hash === '#/privacy' || hash === '#privacy') {
-        setActiveLegalModal('privacy');
-      } else if (hash === '#/terms' || hash === '#terms') {
-        setActiveLegalModal('terms');
-      } else if (hash === '#/contact' || hash === '#contact') {
-        setActiveLegalModal('contact');
-      } else if (hash.startsWith('#/user/')) {
-        try {
-          const u = decodeURIComponent(hash.slice('#/user/'.length).trim());
-          if (u) setPublicProfileUsername(u);
-        } catch {
-          setPublicProfileUsername(null);
-        }
-      } else if (hash.startsWith('#user/')) {
-        try {
-          const u = decodeURIComponent(hash.slice('#user/'.length).trim());
-          if (u) setPublicProfileUsername(u);
-        } catch {
-          setPublicProfileUsername(null);
-        }
-      } else {
-        setPublicProfileUsername(null);
+        return;
+      }
+      if (parsed.type === 'legal') {
+        setActiveLegalModal(parsed.modal);
+        return;
+      }
+      if (parsed.type === 'user') {
+        setPublicProfileUsername(parsed.username);
+        return;
+      }
+      setPublicProfileUsername(null);
+      if (parsed.type === 'section') {
+        setActiveSection(parsed.section);
+        setMediaType('movie');
+      } else if (parsed.type === 'city_movies') {
+        setSelectedCityId(parsed.cityId);
+        saveCity(parsed.cityId);
+        setActiveSection('now_playing');
+        setMediaType('movie');
       }
     };
-    handleHash();
-    window.addEventListener('hashchange', handleHash);
-    return () => window.removeEventListener('hashchange', handleHash);
+    syncRoute();
+    window.addEventListener('hashchange', syncRoute);
+    window.addEventListener('popstate', syncRoute);
+    return () => {
+      window.removeEventListener('hashchange', syncRoute);
+      window.removeEventListener('popstate', syncRoute);
+    };
   }, []);
+
+  const pushPathRoute = useCallback((nextPath) => {
+    if (typeof window === 'undefined' || !window.history?.pushState) return;
+    if (window.location.pathname !== nextPath || window.location.hash) {
+      window.history.pushState(null, '', nextPath);
+    }
+  }, []);
+
+  const handleSelectCityRoute = useCallback((cityId) => {
+    setSelectedCityId(cityId);
+    saveCity(cityId);
+    setShow404Page(false);
+    setActiveSection('now_playing');
+    setMediaType('movie');
+    pushPathRoute(`/movies/${cityId}`);
+  }, [pushPathRoute]);
 
   // Capture PWA "Install App" prompt so Android & Desktop users can install Reelist in 1 tap
   useEffect(() => {
@@ -221,14 +242,28 @@ export default function App() {
         description: `Explore search results for "${activeQuery}" across theatrical releases, cast, and artists on Reelist.`,
         path: `search?q=${encodeURIComponent(activeQuery)}`,
       });
+    } else if (activeSection === 'events') {
+      updatePageMeta({
+        title: 'Live Events, Concerts, Comedy & Sports Tickets',
+        description: 'Book passes for concerts, stand-up comedy, live sports & stage plays across Chennai, Coimbatore, Madurai, Trichy & Salem.',
+        path: '/events',
+      });
+    } else if (activeSection === 'now_playing') {
+      const cityInfo = getCityDetails(selectedCityId);
+      const cityShort = cityInfo.name.replace(/\s*\([^)]*\)/, '');
+      updatePageMeta({
+        title: `Movies & Showtimes in ${cityShort}`,
+        description: `Browse Now Showing movies, 3D cinema seat views & ticket booking in ${cityShort}, Tamil Nadu on Reelist.`,
+        path: `/movies/${selectedCityId}`,
+      });
     } else {
       updatePageMeta({
         title: 'Reelist — Trending & Now Playing Movies in India',
         description: 'Discover trending and now playing theatrical blockbusters across Tamil, Telugu, Hindi, Malayalam, Kannada & Global cinema with official 4K trailers.',
-        path: '',
+        path: '/',
       });
     }
-  }, [show404Page, activeLegalModal, selectedId, activeQuery, movies, publicProfileUsername]);
+  }, [show404Page, activeLegalModal, selectedId, activeQuery, movies, publicProfileUsername, activeSection, selectedCityId]);
 
   const displayedCatalogMovies = useMemo(() => {
     return movies;
@@ -476,6 +511,11 @@ export default function App() {
           setMovies(data?.results || []);
           setMatchedArtist(data?.artist || null);
           setSimilarArtists(data?.similarArtists || []);
+          return;
+        }
+
+        if (!activeQuery && activeSection === 'events') {
+          setLoading(false);
           return;
         }
 
@@ -748,10 +788,12 @@ export default function App() {
                   <div className="section-header-wrap section-header-wrap--with-toggle">
                     <div className="section-header-left">
                       <h2 id="trending-heading" className="section-heading">
-                        {!currentUser
+                        {activeSection === 'events'
+                          ? 'Live Events, Concerts, Comedy & Sports'
+                          : !currentUser
                           ? 'Featured Cinema Posters'
                           : activeSection === 'now_playing'
-                          ? `In Theatres Now${catalogLanguage !== 'all' ? ` • ${getLanguageLabel(catalogLanguage)}` : ''}`
+                          ? `In Theatres Now • ${getCityDetails(selectedCityId).name.replace(/\s*\([^)]*\)/, '')}${catalogLanguage !== 'all' ? ` (${getLanguageLabel(catalogLanguage)})` : ''}`
                           : activeSection === 'upcoming'
                           ? `Coming Soon to Theatres${catalogLanguage !== 'all' ? ` • ${getLanguageLabel(catalogLanguage)}` : ''}`
                           : activeSection === 'top_rated'
@@ -763,10 +805,12 @@ export default function App() {
                           : 'Trending Movies Now'}
                       </h2>
                       <p className="section-subheading">
-                        {!currentUser
+                        {activeSection === 'events'
+                          ? 'Book Concerts, Stand-Up Comedy, Sports & Stage Plays across Chennai, Coimbatore, Madurai, Trichy & Salem'
+                          : !currentUser
                           ? 'Sign in to watch official trailers, reserve seats with Screen View preview, rate & review'
                           : activeSection === 'now_playing'
-                          ? 'Now Showing in Theatres across India & Tamil Nadu (verified theatrical releases)'
+                          ? `Now Showing in ${getCityDetails(selectedCityId).name} & across Tamil Nadu (verified theatrical releases)`
                           : activeSection === 'upcoming'
                           ? 'Upcoming Theatrical Releases & Advance Premieres'
                           : activeSection === 'top_rated'
@@ -787,6 +831,7 @@ export default function App() {
                         onClick={() => {
                           setActiveSection('trending');
                           setCatalogLanguage('all');
+                          pushPathRoute('/');
                         }}
                       >
                         <Sparkles size={14} />
@@ -800,6 +845,7 @@ export default function App() {
                         onClick={() => {
                           setActiveSection('now_playing');
                           setMediaType('movie');
+                          pushPathRoute(`/movies/${selectedCityId}`);
                         }}
                       >
                         <Ticket size={14} />
@@ -813,10 +859,25 @@ export default function App() {
                         onClick={() => {
                           setActiveSection('upcoming');
                           setMediaType('movie');
+                          pushPathRoute('/coming-soon');
                         }}
                       >
                         <Calendar size={14} />
                         <span>Coming Soon</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeSection === 'events'}
+                        className={`format-switch-btn ${activeSection === 'events' ? 'is-active' : ''}`}
+                        onClick={() => {
+                          setActiveSection('events');
+                          setMediaType('movie');
+                          pushPathRoute('/events');
+                        }}
+                      >
+                        <Sparkles size={14} />
+                        <span>Events</span>
                       </button>
                       <button
                         type="button"
@@ -826,6 +887,7 @@ export default function App() {
                         onClick={() => {
                           setActiveSection('top_rated');
                           setCatalogLanguage('all');
+                          pushPathRoute('/top-rated');
                         }}
                       >
                         <Star size={14} />
@@ -883,7 +945,7 @@ export default function App() {
                     </div>
                   )}
 
-                  {currentUser && activeSection !== 'top_rated' && (
+                  {currentUser && activeSection !== 'top_rated' && activeSection !== 'events' && (
                     <div className="catalog-language-bar-wrap">
                       <div className="catalog-language-bar" role="tablist" aria-label="Filter by language">
                         {[
@@ -911,21 +973,52 @@ export default function App() {
                     </div>
                   )}
 
-                  <MovieGrid
-                    movies={displayedCatalogMovies}
-                    loading={loading}
-                    error={error}
-                    emptyLabel={
-                      activeSection === 'top_rated' && topRatedSource === 'reelist'
-                        ? 'Not enough votes yet. Reelist Community Top Rated requires a minimum of 25 ratings per title to ensure fair scoring.'
-                        : 'No titles found in this language. Try another filter.'
-                    }
-                    onSelect={handleSelectMovie}
-                    onOpenShowtimes={handleOpenShowtimes}
-                    showShowtimes={Boolean(currentUser) && mediaType !== 'tv'}
-                    isGuestPreview={!currentUser}
-                    onRetry={handleRetry}
-                  />
+                  {currentUser && activeSection === 'now_playing' && (
+                    <div className="catalog-language-bar-wrap" style={{ marginTop: '0.5rem' }}>
+                      <div className="catalog-language-bar" role="navigation" aria-label="Select cinema city">
+                        {TOP_SEO_CITIES.map((c) => (
+                          <a
+                            key={c.id}
+                            href={c.href}
+                            className={`catalog-lang-chip ${selectedCityId === c.id ? 'is-active' : ''}`}
+                            style={{ textDecoration: 'none' }}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              handleSelectCityRoute(c.id);
+                            }}
+                          >
+                            <span>{c.name}</span>
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {activeSection === 'events' ? (
+                    <Suspense fallback={<div className="container"><p className="state-panel__title">Loading Events...</p></div>}>
+                      <EventsSection
+                        currentUser={currentUser}
+                        onRequireAuth={requireAuth}
+                        selectedCityId={selectedCityId}
+                      />
+                    </Suspense>
+                  ) : (
+                    <MovieGrid
+                      movies={displayedCatalogMovies}
+                      loading={loading}
+                      error={error}
+                      emptyLabel={
+                        activeSection === 'top_rated' && topRatedSource === 'reelist'
+                          ? 'Not enough votes yet. Reelist Community Top Rated requires a minimum of 25 ratings per title to ensure fair scoring.'
+                          : 'No titles found in this language. Try another filter.'
+                      }
+                      onSelect={handleSelectMovie}
+                      onOpenShowtimes={handleOpenShowtimes}
+                      showShowtimes={Boolean(currentUser) && mediaType !== 'tv'}
+                      isGuestPreview={!currentUser}
+                      onRetry={handleRetry}
+                    />
+                  )}
                 </section>
               </>
             )}
@@ -935,6 +1028,13 @@ export default function App() {
             onOpenTerms={() => setActiveLegalModal('terms')}
             onOpenContact={() => setActiveLegalModal('contact')}
             onOpen404={() => setShow404Page(true)}
+            onSelectCity={handleSelectCityRoute}
+            onSelectEvents={() => {
+              setActiveSection('events');
+              setMediaType('movie');
+              pushPathRoute('/events');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
         </>
       )}
@@ -1114,6 +1214,7 @@ export default function App() {
         <Suspense fallback={null}>
           <ShowtimesModal
             movie={showtimesMovie}
+            initialCityId={selectedCityId}
             onClose={() => setShowtimesMovie(null)}
             onSelectMovie={(movie) => setShowtimesMovie(movie)}
             onWatchTrailer={(movie) => {

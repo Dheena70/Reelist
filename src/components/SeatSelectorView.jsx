@@ -33,6 +33,7 @@ import {
   getSeatTierSummary,
 } from '../utils/seatLayout.js';
 import { getOccupiedSeats, createReservation, cancelReservation } from '../api/bookings.js';
+import { PROMO_OFFERS, evaluatePromoCode } from '../utils/offers.js';
 import { posterUrl, getLanguageLabel } from '../api/tmdb.js';
 import {
   buildQrMatrix,
@@ -69,6 +70,11 @@ export default function SeatSelectorView({
   const [cancellingBooking, setCancellingBooking] = useState(false);
   const [confirmCancelPass, setConfirmCancelPass] = useState(false);
   const [bookingCancelled, setBookingCancelled] = useState(false);
+  const [promoCodeInput, setPromoCodeInput] = useState('');
+  const [appliedOffer, setAppliedOffer] = useState(null);
+  const [promoMsg, setPromoMsg] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('counter'); // 'counter' | 'upi_preview'
+  const [upiHandle, setUpiHandle] = useState('');
 
   const showtimeKey = buildShowtimeKey({
     tmdbId: movie?.id || 0,
@@ -143,9 +149,28 @@ export default function SeatSelectorView({
 
   const seatsTotal = calculateSeatsTotal(selectedSeats);
   const snacksTotal = selectedSnacks.reduce((sum, s) => sum + s.subtotal, 0);
-  const grandTotal = seatsTotal + snacksTotal;
+  const grossTotal = seatsTotal + snacksTotal;
+  const promoResult = useMemo(() => {
+    if (!appliedOffer) return null;
+    return evaluatePromoCode(appliedOffer, { seatSubtotal: seatsTotal, snacksSubtotal: snacksTotal });
+  }, [appliedOffer, seatsTotal, snacksTotal]);
+  const discountInr = promoResult?.valid ? promoResult.discountInr : 0;
+  const grandTotal = Math.max(0, grossTotal - discountInr);
   const tierGroups = useMemo(() => getSeatTierSummary(selectedSeats), [selectedSeats]);
   const moviePoster = posterUrl(movie?.poster_path, 'w185');
+
+  const handleApplyPromo = (codeOverride) => {
+    const code = typeof codeOverride === 'string' ? codeOverride : promoCodeInput;
+    const check = evaluatePromoCode(code, { seatSubtotal: seatsTotal, snacksSubtotal: snacksTotal });
+    if (check.valid) {
+      setAppliedOffer(check.code);
+      setPromoCodeInput(check.code);
+      setPromoMsg(`${check.code} applied: -₹${check.discountInr}`);
+    } else {
+      setAppliedOffer(null);
+      setPromoMsg(check.reason);
+    }
+  };
 
   const handleProceedToSummary = () => {
     setErrorMsg('');
@@ -687,6 +712,12 @@ export default function SeatSelectorView({
                   <strong>₹{s.subtotal}</strong>
                 </div>
               ))}
+              {discountInr > 0 && (
+                <div className="receipt-line" style={{ color: '#34d399' }}>
+                  <span>Promo ({appliedOffer})</span>
+                  <strong>-₹{discountInr}</strong>
+                </div>
+              )}
               <div className="receipt-line">
                 <span>Convenience Fee</span>
                 <span>
@@ -700,14 +731,161 @@ export default function SeatSelectorView({
               </div>
             </div>
 
-            <div className="checkout-method-box">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#34d399', fontSize: '12px', fontWeight: 700 }}>
-                <ShieldCheck size={14} />
-                <span>Reelist Instant M-Ticket Pass</span>
+            {/* Promo & Bank Offers Box */}
+            <div
+              style={{
+                marginTop: '0.75rem',
+                padding: '10px',
+                borderRadius: '8px',
+                background: 'rgba(255,255,255,0.025)',
+                border: '1px solid rgba(255,255,255,0.08)',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#e8b54d' }}>
+                  Promo &amp; Bank Offers
+                </span>
+                {appliedOffer && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAppliedOffer(null);
+                      setPromoCodeInput('');
+                      setPromoMsg('');
+                    }}
+                    style={{ background: 'transparent', border: 'none', color: '#94a3b8', fontSize: '11px', cursor: 'pointer', fontWeight: 700 }}
+                  >
+                    Remove
+                  </button>
+                )}
               </div>
-              <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#94a3b8', lineHeight: 1.4 }}>
-                Locks your seats immediately in our database (₹0 paid online — pay at venue counter). UPI &amp; Card online checkout coming at partner launch.
-              </p>
+              <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', marginBottom: '7px' }}>
+                {PROMO_OFFERS.map((offer) => (
+                  <button
+                    key={offer.code}
+                    type="button"
+                    onClick={() => handleApplyPromo(offer.code)}
+                    title={offer.desc}
+                    style={{
+                      borderRadius: '999px',
+                      padding: '2px 8px',
+                      fontSize: '10.5px',
+                      fontWeight: 700,
+                      border: appliedOffer === offer.code ? '1px solid #4ade80' : '1px dashed rgba(232,181,77,0.45)',
+                      background: appliedOffer === offer.code ? 'rgba(34,197,94,0.16)' : 'transparent',
+                      color: appliedOffer === offer.code ? '#86efac' : '#e8b54d',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {offer.code}
+                  </button>
+                ))}
+              </div>
+              <div style={{ display: 'flex', gap: '6px' }}>
+                <input
+                  type="text"
+                  value={promoCodeInput}
+                  onChange={(e) => setPromoCodeInput(e.target.value.toUpperCase())}
+                  placeholder="Enter code (e.g. REELIST50)"
+                  style={{
+                    flex: 1,
+                    padding: '6px 9px',
+                    borderRadius: '6px',
+                    border: '1px solid rgba(255,255,255,0.12)',
+                    background: '#0b0b0f',
+                    color: '#f3f1ea',
+                    fontSize: '12px',
+                  }}
+                />
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={() => handleApplyPromo()}
+                  style={{ padding: '5px 12px', fontSize: '11.5px', borderRadius: '6px' }}
+                >
+                  Apply
+                </button>
+              </div>
+              {promoMsg && (
+                <div style={{ fontSize: '11px', marginTop: '5px', fontWeight: 600, color: promoResult?.valid ? '#34d399' : '#fca5a5' }}>
+                  {promoMsg}
+                </div>
+              )}
+            </div>
+
+            {/* Payment Option Preview Selector */}
+            <div className="checkout-method-box" style={{ marginTop: '0.75rem' }}>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '6px' }}>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod('counter')}
+                  style={{
+                    flex: 1,
+                    padding: '6px 8px',
+                    borderRadius: '6px',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    border: paymentMethod === 'counter' ? '1px solid #34d399' : '1px solid rgba(255,255,255,0.12)',
+                    background: paymentMethod === 'counter' ? 'rgba(16,185,129,0.14)' : 'transparent',
+                    color: paymentMethod === 'counter' ? '#6ee7b7' : '#cbd5e1',
+                  }}
+                >
+                  Pay at Venue (₹0 Now)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod('upi_preview')}
+                  style={{
+                    flex: 1,
+                    padding: '6px 8px',
+                    borderRadius: '6px',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    border: paymentMethod === 'upi_preview' ? '1px solid #e8b54d' : '1px solid rgba(255,255,255,0.12)',
+                    background: paymentMethod === 'upi_preview' ? 'rgba(232,181,77,0.14)' : 'transparent',
+                    color: paymentMethod === 'upi_preview' ? '#e8b54d' : '#cbd5e1',
+                  }}
+                >
+                  UPI / Card Preview
+                </button>
+              </div>
+
+              {paymentMethod === 'upi_preview' ? (
+                <div style={{ fontSize: '11px', color: '#cbd5e1' }}>
+                  <input
+                    type="text"
+                    value={upiHandle}
+                    onChange={(e) => setUpiHandle(e.target.value)}
+                    placeholder="Optional UPI ID preview (e.g. name@okaxis)"
+                    style={{
+                      width: '100%',
+                      padding: '5px 8px',
+                      borderRadius: '6px',
+                      border: '1px solid rgba(255,255,255,0.12)',
+                      background: '#0b0b0f',
+                      color: '#f3f1ea',
+                      fontSize: '11.5px',
+                      marginBottom: '4px',
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                  <span style={{ color: '#94a3b8' }}>
+                    Demo preview mode — locks seats in Supabase without charging any real money online.
+                  </span>
+                </div>
+              ) : (
+                <>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#34d399', fontSize: '12px', fontWeight: 700 }}>
+                    <ShieldCheck size={14} />
+                    <span>Reelist Instant M-Ticket Pass</span>
+                  </div>
+                  <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#94a3b8', lineHeight: 1.4 }}>
+                    Locks your seats immediately in our database (₹0 paid online — pay at venue counter).
+                  </p>
+                </>
+              )}
             </div>
 
             {errorMsg && (

@@ -1,7 +1,8 @@
 import { MapPin, Mail } from 'lucide-react';
 import { CONTACT_EMAIL } from '../config/constants.js';
+import { TOP_SEO_CITIES } from '../utils/cityRoutes.js';
 
-export default function Footer({ onOpenPrivacy, onOpenTerms, onOpenContact, onOpen404 }) {
+export default function Footer({ onOpenPrivacy, onOpenTerms, onOpenContact, onOpen404, onSelectCity, onSelectEvents }) {
   return (
     <footer className="site-footer" role="contentinfo" aria-label="Reelist Cinema footer">
       <div className="site-footer__container">
@@ -13,7 +14,7 @@ export default function Footer({ onOpenPrivacy, onOpenTerms, onOpenContact, onOp
               <span className="footer-brand-badge">CINEMA</span>
             </div>
             <p className="footer-brand-tagline">
-              Curated Theatrical &amp; Streaming Explorer across Tamil, Telugu, Hindi, Malayalam, Kannada and Global cinema.
+              Curated Theatrical, Live Events &amp; 3D Seat Preview across 38 Tamil Nadu districts, Tamil, Telugu, Hindi, Malayalam, Kannada and Global cinema.
             </p>
 
             <div className="footer-address-block">
@@ -32,7 +33,46 @@ export default function Footer({ onOpenPrivacy, onOpenTerms, onOpenContact, onOp
             </div>
           </div>
 
-          {/* Column 2: Legal & Support */}
+          {/* Column 2: Cities & Live Events SEO Sitelinks */}
+          <div className="footer-col">
+            <h4 className="footer-heading">Movies by City &amp; Events</h4>
+            <ul className="footer-links">
+              {TOP_SEO_CITIES.slice(0, 6).map((c) => (
+                <li key={c.id}>
+                  <a
+                    href={c.href}
+                    className="footer-link-btn"
+                    style={{ textDecoration: 'none', display: 'inline-block' }}
+                    onClick={(e) => {
+                      if (onSelectCity) {
+                        e.preventDefault();
+                        onSelectCity(c.id);
+                      }
+                    }}
+                  >
+                    Movies in {c.name}
+                  </a>
+                </li>
+              ))}
+              <li>
+                <a
+                  href="/events"
+                  className="footer-link-btn"
+                  style={{ textDecoration: 'none', display: 'inline-block' }}
+                  onClick={(e) => {
+                    if (onSelectEvents) {
+                      e.preventDefault();
+                      onSelectEvents();
+                    }
+                  }}
+                >
+                  Live Events &amp; Concerts
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* Column 3: Legal & Support */}
           <div className="footer-col">
             <h4 className="footer-heading">Support & Legal</h4>
             <ul className="footer-links">

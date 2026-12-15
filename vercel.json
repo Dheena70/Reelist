@@ -1,4 +1,10 @@
 {
+  "rewrites": [
+    {
+      "source": "/((?!api/|assets/|\\.well-known/|sw\\.js|site\\.webmanifest|robots\\.txt|sitemap\\.xml|404\\.html|.*\\..*).*)",
+      "destination": "/index.html"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

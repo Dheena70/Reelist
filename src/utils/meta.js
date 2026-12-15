@@ -34,11 +34,23 @@ export function updatePageMeta({
   // Standard Description
   setMetaTag('meta[name="description"]', 'content', description);
 
+  const cleanUrl = path
+    ? path.startsWith('/') || path.startsWith('#')
+      ? `${SITE_URL}${path.startsWith('#') ? '/' + path : path}`
+      : `${SITE_URL}/#${path.replace(/^[/#]+/, '')}`
+    : `${SITE_URL}/`;
+
+  // Canonical link sync
+  const canonical = document.querySelector('link[rel="canonical"]');
+  if (canonical) {
+    canonical.setAttribute('href', cleanUrl);
+  }
+
   // Open Graph
   setMetaTag('meta[property="og:title"]', 'content', fullTitle);
   setMetaTag('meta[property="og:description"]', 'content', description);
   setMetaTag('meta[property="og:image"]', 'content', ogImage);
-  setMetaTag('meta[property="og:url"]', 'content', `${SITE_URL}${path ? '/#' + path.replace(/^[/#]+/, '') : '/'}`);
+  setMetaTag('meta[property="og:url"]', 'content', cleanUrl);
 
   // Twitter
   setMetaTag('meta[name="twitter:title"]', 'content', fullTitle);

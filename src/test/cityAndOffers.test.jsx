@@ -1,0 +1,128 @@
+import React from 'react';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const { mockFrom, mockGetSession } = vi.hoisted(() => ({
+  mockFrom: vi.fn(),
+  mockGetSession: vi.fn(),
+}));
+
+const mockSupabaseClient = {
+  from: (...args) => mockFrom(...args),
+  auth: {
+    getSession: (...args) => mockGetSession(...args),
+  },
+};
+
+vi.mock('../lib/supabase.js', () => ({
+  isSupabaseConfigured: true,
+  getSupabase: vi.fn(() => Promise.resolve(mockSupabaseClient)),
+  hasPersistedSession: vi.fn(() => false),
+}));
+
+import { parseAppRoute, resolveCityIdFromSlug } from '../utils/cityRoutes.js';
+import { evaluatePromoCode } from '../utils/offers.js';
+import EventsSection from '../components/EventsSection.jsx';
+
+describe('City SEO Routing, Promo Offers & Live Events', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetSession.mockResolvedValue({
+      data: { session: { user: { id: 'viewer-uuid-1' } } },
+    });
+  });
+
+  it('parses city movie routes, events route, and handles slugs accurately', () => {
+    expect(resolveCityIdFromSlug('chennai')).toBe('chennai');
+    expect(resolveCityIdFromSlug('tiruchirappalli')).toBe('trichy');
+    expect(resolveCityIdFromSlug('ooty')).toBe('nilgiris');
+
+    expect(parseAppRoute('/movies/chennai', '')).toMatchObject({
+      type: 'city_movies',
+      cityId: 'chennai',
+    });
+    expect(parseAppRoute('/events', '')).toEqual({
+      type: 'section',
+      section: 'events',
+    });
+    expect(parseAppRoute('/in-theatres', '')).toEqual({
+      type: 'section',
+      section: 'now_playing',
+    });
+  });
+
+  it('evaluates promo and bank codes accurately with minimum order enforcement', () => {
+    const validFlat = evaluatePromoCode('REELIST50', { seatSubtotal: 380, snacksSubtotal: 0 });
+    expect(validFlat.valid).toBe(true);
+    expect(validFlat.discountInr).toBe(50);
+    expect(validFlat.finalTotal).toBe(330);
+
+    const tooLow = evaluatePromoCode('HDFC15', { seatSubtotal: 250, snacksSubtotal: 0 });
+    expect(tooLow.valid).toBe(false);
+    expect(tooLow.reason).toContain('400');
+
+    const snackOffer = evaluatePromoCode('SNACK25', { seatSubtotal: 300, snacksSubtotal: 200 });
+    expect(snackOffer.valid).toBe(true);
+    expect(snackOffer.discountInr).toBe(50);
+    expect(snackOffer.finalTotal).toBe(450);
+
+    const noSnacks = evaluatePromoCode('SNACK25', { seatSubtotal: 300, snacksSubtotal: 0 });
+    expect(noSnacks.valid).toBe(false);
+  });
+
+  it('filters live events by category and reserves an event M-Ticket pass with promo applied', async () => {
+    const eqSeats = vi.fn().mockResolvedValue({ data: [], error: null });
+    const selectOccupied = vi.fn().mockReturnValue({ eq: eqSeats });
+    const maybeSingle = vi.fn().mockResolvedValue({
+      data: {
+        id: 'evt-booking-1',
+        booking_code: 'RL-EVT100',
+        movie_title: 'Isai Live in Concert — Anirudh & Friends Tour',
+        theater_name: 'YMCA Grounds, Nandanam',
+        city_name: 'Chennai',
+        show_label: 'Sat, 19 Dec • 06:30 PM (Fan Zone Standing)',
+        seat_ids: ['A1'],
+        total_inr: 949,
+      },
+      error: null,
+    });
+    const select = vi.fn().mockReturnValue({ maybeSingle });
+    const insert = vi.fn().mockReturnValue({ select });
+    mockFrom.mockImplementation((table) => {
+      if (table === 'showtime_occupied_seats') return { select: selectOccupied };
+      if (table === 'seat_bookings') return { insert };
+      return {};
+    });
+
+    render(<EventsSection currentUser={{ id: 'viewer-uuid-1' }} onRequireAuth={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('tab', { name: /Concerts & Music/i }));
+    expect(screen.getByText(/Isai Live in Concert/i)).toBeDefined();
+
+    const passButtons = screen.getAllByRole('button', { name: /Book Passes/i });
+    fireEvent.click(passButtons[0]);
+
+    // Apply REELIST50 on ₹999 pass -> ₹949
+    fireEvent.click(screen.getByRole('button', { name: 'REELIST50' }));
+    expect(screen.getByText(/Saved ₹50/i)).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: /Confirm Event M-Ticket/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/RL-EVT100/)).toBeDefined();
+    });
+    expect(insert).toHaveBeenCalled();
+  });
+
+  it('sitemap.xml includes city movie URLs and /events alongside vercel.json SPA rewrites', () => {
+    const sitemap = fs.readFileSync(path.join(process.cwd(), 'public', 'sitemap.xml'), 'utf8');
+    expect(sitemap).toContain('https://reelist-ufzq.vercel.app/movies/chennai');
+    expect(sitemap).toContain('https://reelist-ufzq.vercel.app/movies/madurai');
+    expect(sitemap).toContain('https://reelist-ufzq.vercel.app/events');
+
+    const vercel = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'vercel.json'), 'utf8'));
+    expect(Array.isArray(vercel.rewrites)).toBe(true);
+    expect(vercel.rewrites[0].destination).toBe('/index.html');
+  });
+});

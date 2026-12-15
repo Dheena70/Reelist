@@ -63,6 +63,8 @@ export default function ShowtimesModal({
   onWatchTrailer,
   _onSelectMovie,
   initialCityId,
+  initialTheaterId,
+  initialSlot,
   currentUser,
   onRequireAuth,
 }) {
@@ -74,13 +76,22 @@ export default function ShowtimesModal({
   const [timeFilter, setTimeFilter] = useState('All Shows');
   const upcomingDates = useMemo(() => getUpcomingDates(), []);
   const [selectedDate, setSelectedDate] = useState(() => getUpcomingDates()[0].iso);
-  const [activeSeatSession, setActiveSeatSession] = useState(null); // { theater, slot } | null
+  const [activeSeatSession, setActiveSeatSession] = useState(() => {
+    if (initialSlot) {
+      const cityTheaters = getTheatersForCity(initialCityId || getSavedCity());
+      const matchedTheater = cityTheaters.find((t) => t.id === initialTheaterId) || cityTheaters[0];
+      if (matchedTheater) {
+        return { theater: matchedTheater, slot: initialSlot };
+      }
+    }
+    return null;
+  }); // { theater, slot } | null
 
   const cityDetails = useMemo(() => getCityDetails(selectedCityId), [selectedCityId]);
   const theaters = useMemo(() => getTheatersForCity(selectedCityId), [selectedCityId]);
   const priceRangeLabel = useMemo(() => getPriceRangeLabel(), []);
 
-  const [selectedTheaterId, setSelectedTheaterId] = useState(() => theaters[0]?.id || '');
+  const [selectedTheaterId, setSelectedTheaterId] = useState(() => initialTheaterId || theaters[0]?.id || '');
   const [currentMovie, setCurrentMovie] = useState(movie || null);
   const modalRef = useRef(null);
 

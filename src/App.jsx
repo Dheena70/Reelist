@@ -20,8 +20,9 @@ import { updatePageMeta } from './utils/meta.js';
 import { lazyWithRetry } from './utils/lazyWithRetry.js';
 import { parseAppRoute } from './utils/cityRoutes.js';
 import {
-  TAMIL_NADU_CITIES,
-  METRO_CITIES,
+  INDIAN_STATES,
+  getStateForCity,
+  getCitiesForState,
   getSavedCity,
   saveCity,
   getCityDetails,
@@ -52,6 +53,7 @@ const ThankYouModal = lazyWithRetry(() => import('./components/ThankYouModal.jsx
 const UserProfileModal = lazyWithRetry(() => import('./components/UserProfileModal.jsx'));
 const MyTicketsModal = lazyWithRetry(() => import('./components/MyTicketsModal.jsx'));
 const EventsSection = lazyWithRetry(() => import('./components/EventsSection.jsx'));
+const DistrictTheatersBoard = lazyWithRetry(() => import('./components/DistrictTheatersBoard.jsx'));
 const PublicProfileModal = lazyWithRetry(() => import('./components/PublicProfileModal.jsx'));
 
 function getUserInitials(user) {
@@ -84,6 +86,8 @@ export default function App() {
   const [reloadTrigger, setReloadTrigger] = useState(0);
   const [activeSection, setActiveSection] = useState('trending'); // 'trending' | 'now_playing' | 'upcoming' | 'top_rated' | 'events'
   const [selectedCityId, setSelectedCityId] = useState(() => getSavedCity());
+  const activeState = useMemo(() => getStateForCity(selectedCityId), [selectedCityId]);
+  const stateDistricts = useMemo(() => getCitiesForState(activeState.id), [activeState.id]);
   const [topRatedSource, setTopRatedSource] = useState('tmdb'); // 'tmdb' | 'reelist'
   const [mediaType, setMediaType] = useState('movie'); // 'movie' | 'tv'
   const [catalogLanguage, setCatalogLanguage] = useState('all');
@@ -93,6 +97,7 @@ export default function App() {
   const [selectedId, setSelectedId] = useState(null);
   const [selectedMediaType, setSelectedMediaType] = useState('movie');
   const [showtimesMovie, setShowtimesMovie] = useState(null);
+  const [showtimesPreselection, setShowtimesPreselection] = useState(null);
   const [show404Page, setShow404Page] = useState(() => {
     if (typeof window === 'undefined') return false;
     return window.location.pathname.includes('404') || window.location.hash.includes('404');
@@ -631,30 +636,43 @@ export default function App() {
             REELIST
           </button>
 
-          <label className="top-nav__city-pill" title="Select cinema city">
-            <MapPin size={13} aria-hidden="true" />
-            <select
-              aria-label="Select cinema city"
-              className="top-nav__city-select"
-              value={selectedCityId}
-              onChange={(e) => handleSelectCityRoute(e.target.value)}
-            >
-              <optgroup label="Metro Cities">
-                {METRO_CITIES.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
+          <div className="top-nav__location-group" role="group" aria-label="Select State and District">
+            <label className="top-nav__city-pill" title="1. Select State">
+              <MapPin size={13} aria-hidden="true" />
+              <select
+                aria-label="Select state"
+                className="top-nav__city-select"
+                value={activeState.id}
+                onChange={(e) => {
+                  const firstInState = getCitiesForState(e.target.value)[0];
+                  if (firstInState) {
+                    handleSelectCityRoute(firstInState.id);
+                  }
+                }}
+              >
+                {INDIAN_STATES.map((st) => (
+                  <option key={st.id} value={st.id}>
+                    {st.name}
                   </option>
                 ))}
-              </optgroup>
-              <optgroup label="Tamil Nadu (38 Districts)">
-                {TAMIL_NADU_CITIES.map((c) => (
+              </select>
+            </label>
+
+            <label className="top-nav__city-pill top-nav__city-pill--district" title="2. Select District or City">
+              <select
+                aria-label="Select district"
+                className="top-nav__city-select"
+                value={selectedCityId}
+                onChange={(e) => handleSelectCityRoute(e.target.value)}
+              >
+                {stateDistricts.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name.replace(/\s*\([^)]*\)/, '')}
                   </option>
                 ))}
-              </optgroup>
-            </select>
-          </label>
+              </select>
+            </label>
+          </div>
         </div>
 
         <div className="top-nav__actions">
@@ -1045,6 +1063,24 @@ export default function App() {
                         selectedCityId={selectedCityId}
                       />
                     </Suspense>
+                  ) : activeSection === 'now_playing' && currentUser ? (
+                    <Suspense fallback={<div className="container"><p className="state-panel__title">Loading District Theaters...</p></div>}>
+                      <DistrictTheatersBoard
+                        cityDetails={getCityDetails(selectedCityId)}
+                        stateDetails={activeState}
+                        movies={displayedCatalogMovies}
+                        loading={loading}
+                        error={error}
+                        currentUser={currentUser}
+                        onSelectMovie={handleSelectMovie}
+                        onOpenShowtimes={handleOpenShowtimes}
+                        onOpenTheaterSlot={({ movie, theater, slot }) => {
+                          setShowtimesPreselection({ theaterId: theater.id, slot });
+                          handleOpenShowtimes(movie);
+                        }}
+                        onRetry={handleRetry}
+                      />
+                    </Suspense>
                   ) : (
                     <MovieGrid
                       movies={displayedCatalogMovies}
@@ -1258,7 +1294,12 @@ export default function App() {
           <ShowtimesModal
             movie={showtimesMovie}
             initialCityId={selectedCityId}
-            onClose={() => setShowtimesMovie(null)}
+            initialTheaterId={showtimesPreselection?.theaterId}
+            initialSlot={showtimesPreselection?.slot}
+            onClose={() => {
+              setShowtimesMovie(null);
+              setShowtimesPreselection(null);
+            }}
             onSelectMovie={(movie) => setShowtimesMovie(movie)}
             onWatchTrailer={(movie) => {
               setShowtimesMovie(null);

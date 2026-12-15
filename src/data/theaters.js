@@ -271,17 +271,49 @@ export const TAMIL_NADU_CITIES = [
   }
 ];
 
-export const METRO_CITIES = [
-  { id: 'bengaluru', name: 'Bengaluru', tamilName: 'பெங்களூரு', region: 'Metro', theatersCount: 4 },
-  { id: 'hyderabad', name: 'Hyderabad', tamilName: 'ஹைதராபாத்', region: 'Metro', theatersCount: 4 },
-  { id: 'mumbai', name: 'Mumbai', tamilName: 'மும்பை', region: 'Metro', theatersCount: 4 },
-  { id: 'delhi-ncr', name: 'Delhi-NCR', tamilName: 'டெல்லி', region: 'Metro', theatersCount: 4 },
-  { id: 'kochi', name: 'Kochi', tamilName: 'கொச்சி', region: 'Metro', theatersCount: 3 },
-  { id: 'pune', name: 'Pune', tamilName: 'புனே', region: 'Metro', theatersCount: 3 },
-  { id: 'kolkata', name: 'Kolkata', tamilName: 'கொல்கத்தா', region: 'Metro', theatersCount: 3 },
+export const INDIAN_STATES = [
+  { id: 'tn', name: 'Tamil Nadu', preferredLanguages: ['ta', 'te', 'ml', 'hi', 'en'] },
+  { id: 'ka', name: 'Karnataka', preferredLanguages: ['kn', 'en', 'hi', 'ta', 'te'] },
+  { id: 'ts', name: 'Telangana', preferredLanguages: ['te', 'hi', 'ta', 'en'] },
+  { id: 'mh', name: 'Maharashtra', preferredLanguages: ['hi', 'en', 'mr', 'ta'] },
+  { id: 'dl', name: 'Delhi-NCR', preferredLanguages: ['hi', 'en', 'pa'] },
+  { id: 'kl', name: 'Kerala', preferredLanguages: ['ml', 'ta', 'en', 'hi'] },
+  { id: 'wb', name: 'West Bengal', preferredLanguages: ['bn', 'hi', 'en'] },
 ];
 
-export const ALL_CITIES = [...TAMIL_NADU_CITIES, ...METRO_CITIES];
+const CITY_STATE_MAP = {
+  bengaluru: 'ka',
+  hyderabad: 'ts',
+  mumbai: 'mh',
+  pune: 'mh',
+  'delhi-ncr': 'dl',
+  kochi: 'kl',
+  kolkata: 'wb',
+};
+
+export const METRO_CITIES = [
+  { id: 'bengaluru', stateId: 'ka', name: 'Bengaluru', tamilName: 'பெங்களூரு', region: 'Metro', theatersCount: 4 },
+  { id: 'hyderabad', stateId: 'ts', name: 'Hyderabad', tamilName: 'ஹைதராபாத்', region: 'Metro', theatersCount: 4 },
+  { id: 'mumbai', stateId: 'mh', name: 'Mumbai', tamilName: 'மும்பை', region: 'Metro', theatersCount: 4 },
+  { id: 'delhi-ncr', stateId: 'dl', name: 'Delhi-NCR', tamilName: 'டெல்லி', region: 'Metro', theatersCount: 4 },
+  { id: 'kochi', stateId: 'kl', name: 'Kochi', tamilName: 'கொச்சி', region: 'Metro', theatersCount: 3 },
+  { id: 'pune', stateId: 'mh', name: 'Pune', tamilName: 'புனே', region: 'Metro', theatersCount: 3 },
+  { id: 'kolkata', stateId: 'wb', name: 'Kolkata', tamilName: 'கொல்கத்தா', region: 'Metro', theatersCount: 3 },
+];
+
+export const ALL_CITIES = [
+  ...TAMIL_NADU_CITIES.map((c) => ({ ...c, stateId: 'tn' })),
+  ...METRO_CITIES,
+];
+
+export function getStateForCity(cityId) {
+  const stateId = CITY_STATE_MAP[cityId] || 'tn';
+  return INDIAN_STATES.find((s) => s.id === stateId) || INDIAN_STATES[0];
+}
+
+export function getCitiesForState(stateId) {
+  return ALL_CITIES.filter((c) => c.stateId === stateId);
+}
 
 export const CITY_THEATERS = {
   "kallakurichi": [

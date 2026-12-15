@@ -5840,11 +5840,18 @@ body {
   padding-bottom: 0.2rem;
 }
 
+.top-nav__location-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
 .top-nav__city-pill {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 10px;
+  padding: 4px 9px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -5852,6 +5859,11 @@ body {
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+}
+
+.top-nav__city-pill--district {
+  background: rgba(232, 181, 77, 0.12);
+  border-color: rgba(232, 181, 77, 0.32);
 }
 
 .top-nav__city-select {
@@ -5862,7 +5874,17 @@ body {
   font-weight: 700;
   cursor: pointer;
   outline: none;
-  max-width: 125px;
+  max-width: 112px;
+}
+
+@media (max-width: 640px) {
+  .top-nav__city-pill {
+    padding: 3px 7px;
+  }
+  .top-nav__city-select {
+    font-size: 11px;
+    max-width: 84px;
+  }
 }
 
 .top-nav__city-select option,

@@ -23,9 +23,19 @@ vi.mock('../lib/supabase.js', () => ({
 }));
 
 import { parseAppRoute, resolveCityIdFromSlug } from '../utils/cityRoutes.js';
-import { getTheatersForCity, ALL_CITIES, TAMIL_NADU_CITIES, METRO_CITIES } from '../data/theaters.js';
+import {
+  getTheatersForCity,
+  getCityDetails,
+  getStateForCity,
+  getCitiesForState,
+  INDIAN_STATES,
+  ALL_CITIES,
+  TAMIL_NADU_CITIES,
+  METRO_CITIES,
+} from '../data/theaters.js';
 import { evaluatePromoCode } from '../utils/offers.js';
 import EventsSection from '../components/EventsSection.jsx';
+import DistrictTheatersBoard from '../components/DistrictTheatersBoard.jsx';
 
 describe('City SEO Routing, Promo Offers & Live Events', () => {
   beforeEach(() => {
@@ -140,5 +150,41 @@ describe('City SEO Routing, Promo Offers & Live Events', () => {
     const vercel = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'vercel.json'), 'utf8'));
     expect(Array.isArray(vercel.rewrites)).toBe(true);
     expect(vercel.rewrites[0].destination).toBe('/index.html');
+  });
+
+  it('maps Indian states to districts and renders movies running in selected district theaters', () => {
+    expect(INDIAN_STATES.length).toBeGreaterThanOrEqual(7);
+    expect(getStateForCity('pune').id).toBe('mh');
+    expect(getCitiesForState('mh').map((c) => c.id)).toEqual(['mumbai', 'pune']);
+    expect(getCitiesForState('tn').length).toBe(38);
+
+    const onOpenTheaterSlot = vi.fn();
+    render(
+      <DistrictTheatersBoard
+        cityDetails={getCityDetails('kallakurichi')}
+        stateDetails={getStateForCity('kallakurichi')}
+        movies={[
+          { id: 701, title: 'Tamil Blockbuster', original_language: 'ta', poster_path: '/ta.jpg', vote_average: 8.2, popularity: 100 },
+          { id: 702, title: 'English Action', original_language: 'en', poster_path: '/en.jpg', vote_average: 7.4, popularity: 80 },
+        ]}
+        currentUser={{ id: 'viewer-uuid-1' }}
+        onSelectMovie={vi.fn()}
+        onOpenShowtimes={vi.fn()}
+        onOpenTheaterSlot={onOpenTheaterSlot}
+      />
+    );
+
+    expect(screen.getByText('Mahalakshmi Cinemas')).toBeDefined();
+    expect(screen.getByText('Lena Cine Space')).toBeDefined();
+    expect(screen.getAllByText('Tamil Blockbuster').length).toBeGreaterThan(0);
+
+    const slotButtons = screen.getAllByRole('button', { name: /06:45 PM/i });
+    fireEvent.click(slotButtons[0]);
+    expect(onOpenTheaterSlot).toHaveBeenCalledWith(
+      expect.objectContaining({
+        theater: expect.objectContaining({ name: 'Mahalakshmi Cinemas' }),
+        slot: expect.objectContaining({ time: '06:45 PM' }),
+      })
+    );
   });
 });

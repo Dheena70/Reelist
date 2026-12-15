@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   X,
   User,
@@ -44,7 +44,7 @@ import { getMyReservations, cancelReservation } from '../api/bookings.js';
 import { downloadTicketImage } from '../utils/ticketCanvas.js';
 import ListDetailModal from './ListDetailModal.jsx';
 
-export default function UserProfileModal({ currentUser, initialSection = null, onClose, onLogout, onSelectMovie }) {
+export default function UserProfileModal({ currentUser, onClose, onLogout, onSelectMovie }) {
   const [watchlistCount, setWatchlistCount] = useState(0);
   const [feedbackMsg, setFeedbackMsg] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
@@ -72,7 +72,6 @@ export default function UserProfileModal({ currentUser, initialSection = null, o
   const [confirmCancelId, setConfirmCancelId] = useState(null);
   const [cancellingId, setCancellingId] = useState(null);
   const [ticketFeedback, setTicketFeedback] = useState(null); // { type: 'success' | 'error', text: string }
-  const ticketsSectionRef = useRef(null);
 
   useEffect(() => {
     let mounted = true;
@@ -102,12 +101,6 @@ export default function UserProfileModal({ currentUser, initialSection = null, o
       mounted = false;
     };
   }, []);
-
-  useEffect(() => {
-    if (initialSection === 'tickets' && ticketsSectionRef.current?.scrollIntoView) {
-      ticketsSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, [initialSection, reservations.length]);
 
   const handleCreateList = async (e) => {
     e.preventDefault();
@@ -624,15 +617,7 @@ export default function UserProfileModal({ currentUser, initialSection = null, o
           </section>
 
           {/* My Tickets & Seat Reservations */}
-          <section
-            ref={ticketsSectionRef}
-            className="user-profile__section"
-            style={
-              initialSection === 'tickets'
-                ? { borderColor: 'rgba(232, 181, 77, 0.35)', boxShadow: '0 0 0 1px rgba(232, 181, 77, 0.14)' }
-                : undefined
-            }
-          >
+          <section className="user-profile__section">
             <h4 className="user-profile__section-title">
               <Ticket size={15} style={{ display: 'inline', verticalAlign: '-2px', marginRight: '6px', color: '#e8b54d' }} />
               My Tickets &amp; Seat Reservations ({reservations.filter((r) => r.status === 'reserved').length} Active)

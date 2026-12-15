@@ -36,6 +36,7 @@ import {
 } from '../api/bookings.js';
 import ScreenSeatPreview from '../components/ScreenSeatPreview.jsx';
 import SeatSelectorView from '../components/SeatSelectorView.jsx';
+import MyTicketsModal from '../components/MyTicketsModal.jsx';
 import { buildQrMatrix, formatTicketShowtime } from '../utils/ticketCanvas.js';
 import { getSeatCameraPose, getHallCameraPose } from '../utils/cinema3dRenderer.js';
 
@@ -328,6 +329,56 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
       expect(fmt.dateTimeLine).toContain('15 Dec');
       expect(fmt.dateTimeLine).toContain('06:45 PM');
       expect(fmt.formatLine).toBe('Dolby Atmos');
+    });
+
+    it('renders dedicated MyTicketsModal without account details and supports ticket cancellation', async () => {
+      const limit = vi.fn().mockResolvedValue({
+        data: [
+          {
+            id: 'res-uuid-1',
+            booking_code: 'RL-TKT001',
+            movie_title: 'Jailer 2',
+            theater_name: 'ROX by DNC Theatres',
+            city_name: 'Salem',
+            show_label: '2026-12-15 • 08:45 PM (Dolby Atmos)',
+            seat_ids: ['F4', 'F5'],
+            total_inr: 398,
+            status: 'reserved',
+          },
+        ],
+        error: null,
+      });
+      const order = vi.fn().mockReturnValue({ limit });
+      const eqUser = vi.fn().mockReturnValue({ order });
+      const select = vi.fn().mockReturnValue({ eq: eqUser });
+
+      const updateEq2 = vi.fn().mockResolvedValue({ error: null });
+      const updateEq1 = vi.fn().mockReturnValue({ eq: updateEq2 });
+      const update = vi.fn().mockReturnValue({ eq: updateEq1 });
+
+      mockFrom.mockImplementation((table) => {
+        if (table === 'seat_bookings') return { select, update };
+        return {};
+      });
+
+      render(<MyTicketsModal onClose={vi.fn()} />);
+
+      await waitFor(() => {
+        expect(screen.getByText('Jailer 2')).toBeDefined();
+      });
+
+      // Strictly NO account details inside My Tickets
+      expect(screen.queryByText(/Cinephile Account/i)).toBeNull();
+      expect(screen.queryByText(/Delete Account/i)).toBeNull();
+      expect(screen.queryByText(/Data Backup/i)).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: /Cancel Ticket/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Confirm Cancel/i }));
+
+      await waitFor(() => {
+        expect(screen.getByText(/Ticket RL-TKT001 cancelled/i)).toBeDefined();
+      });
+      expect(update).toHaveBeenCalledWith({ status: 'cancelled' });
     });
   });
 });

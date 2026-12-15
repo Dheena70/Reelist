@@ -41,6 +41,7 @@ const TermsModal = lazyWithRetry(() => import('./components/TermsModal.jsx'));
 const ContactModal = lazyWithRetry(() => import('./components/ContactModal.jsx'));
 const ThankYouModal = lazyWithRetry(() => import('./components/ThankYouModal.jsx'));
 const UserProfileModal = lazyWithRetry(() => import('./components/UserProfileModal.jsx'));
+const MyTicketsModal = lazyWithRetry(() => import('./components/MyTicketsModal.jsx'));
 const PublicProfileModal = lazyWithRetry(() => import('./components/PublicProfileModal.jsx'));
 
 function getUserInitials(user) {
@@ -87,7 +88,7 @@ export default function App() {
   });
   const [activeLegalModal, setActiveLegalModal] = useState(null); // 'privacy' | 'terms' | 'contact' | 'thank-you'
   const [showProfileModal, setShowProfileModal] = useState(false);
-  const [profileInitialSection, setProfileInitialSection] = useState(null);
+  const [showMyTicketsModal, setShowMyTicketsModal] = useState(false);
   const [publicProfileUsername, setPublicProfileUsername] = useState(null);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [showOnboarding, setShowOnboarding] = useState(() => {
@@ -250,6 +251,7 @@ export default function App() {
     await analytics.logout();
     setCurrentUser(null);
     setShowProfileModal(false);
+    setShowMyTicketsModal(false);
     setSelectedId(null);
     setShowtimesMovie(null);
     setPublicProfileUsername(null);
@@ -597,10 +599,7 @@ export default function App() {
               <button
                 type="button"
                 className="top-nav__btn top-nav__btn--login"
-                onClick={() => {
-                  setProfileInitialSection('tickets');
-                  setShowProfileModal(true);
-                }}
+                onClick={() => setShowMyTicketsModal(true)}
                 title="View booked M-Tickets, download PNG pass, or cancel seats"
               >
                 <Ticket size={15} />
@@ -609,10 +608,7 @@ export default function App() {
               <button
                 type="button"
                 className="top-nav__user-avatar-btn"
-                onClick={() => {
-                  setProfileInitialSection(null);
-                  setShowProfileModal(true);
-                }}
+                onClick={() => setShowProfileModal(true)}
                 title={currentUser.email ? `User: ${currentUser.email} (Manage Profile & Data Backups)` : 'User Profile'}
                 aria-label="Open User Profile and Data Backups"
               >
@@ -1082,16 +1078,19 @@ export default function App() {
         </Suspense>
       )}
 
+      {/* Dedicated My Tickets Modal (Tickets & Cancellation Only) */}
+      {showMyTicketsModal && currentUser && (
+        <Suspense fallback={null}>
+          <MyTicketsModal onClose={() => setShowMyTicketsModal(false)} />
+        </Suspense>
+      )}
+
       {/* User Profile & Security Center Modal */}
       {showProfileModal && currentUser && (
         <Suspense fallback={null}>
           <UserProfileModal
             currentUser={currentUser}
-            initialSection={profileInitialSection}
-            onClose={() => {
-              setShowProfileModal(false);
-              setProfileInitialSection(null);
-            }}
+            onClose={() => setShowProfileModal(false)}
             onLogout={handleLogout}
             onSelectMovie={(movie) => {
               setShowProfileModal(false);

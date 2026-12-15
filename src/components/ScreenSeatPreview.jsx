@@ -389,7 +389,9 @@ export default function ScreenSeatPreview({
                 type="button"
                 onClick={() => {
                   onSelectSeat?.(sid);
+                  onRequestSeatView?.();
                 }}
+                title={`Sit in seat ${sid} for first-person POV`}
                 style={{
                   borderRadius: '999px',
                   padding: '2px 9px',
@@ -483,7 +485,7 @@ export default function ScreenSeatPreview({
           </div>
         )}
 
-        {/* Top-Right Quick Controls: Trailer + Reset View */}
+        {/* Top-Right Quick Controls: Sit in Seat POV + Trailer + Reset View */}
         <div
           style={{
             position: 'absolute',
@@ -494,6 +496,29 @@ export default function ScreenSeatPreview({
             zIndex: 9,
           }}
         >
+          {cameraMode === 'hall' && onRequestSeatView && (
+            <button
+              type="button"
+              onClick={onRequestSeatView}
+              style={{
+                borderRadius: '999px',
+                padding: '5px 11px',
+                fontSize: '11px',
+                fontWeight: 800,
+                background: 'rgba(232, 181, 77, 0.92)',
+                border: '1px solid rgba(254, 240, 138, 0.7)',
+                color: '#090a0f',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.35)',
+              }}
+            >
+              <Eye size={11} />
+              <span>Sit in {metrics.seatId}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={handlePlayTrailer}

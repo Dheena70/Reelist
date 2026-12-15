@@ -473,6 +473,7 @@ export default function SeatSelectorView({
             flexWrap: 'wrap',
             marginBottom: '1rem',
             paddingBottom: '0.75rem',
+            paddingRight: '44px',
             borderBottom: '1px solid rgba(255,255,255,0.08)',
           }}
         >
@@ -683,6 +684,7 @@ export default function SeatSelectorView({
           flexWrap: 'wrap',
           marginBottom: '1rem',
           paddingBottom: '0.75rem',
+          paddingRight: '44px',
           borderBottom: '1px solid rgba(255,255,255,0.08)',
         }}
       >

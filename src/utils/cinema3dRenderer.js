@@ -532,6 +532,140 @@ function drawTierRisers(ctx, cam, width, height, mode) {
   }
 }
 
+function drawSeatedPerson(ctx, pos, cam, width, height, { isViewer = false, seatId = '' } = {}) {
+  const headCenter = { x: pos.x, y: pos.y + 1.12, z: pos.z - 0.08 };
+  const headProj = projectPoint(headCenter, cam, width, height);
+  const headEdge = projectPoint({ x: pos.x + 0.145, y: pos.y + 1.12, z: pos.z - 0.08 }, cam, width, height);
+  if (!headProj || !headEdge) return;
+
+  const headRadius = Math.max(3.5, Math.min(24, Math.hypot(headEdge.x - headProj.x, headEdge.y - headProj.y)));
+
+  // Shoulders & upper torso leaning slightly into cinema seat
+  const torsoPts = [
+    projectPoint({ x: pos.x - 0.23, y: pos.y + 0.90, z: pos.z - 0.05 }, cam, width, height),
+    projectPoint({ x: pos.x + 0.23, y: pos.y + 0.90, z: pos.z - 0.05 }, cam, width, height),
+    projectPoint({ x: pos.x + 0.19, y: pos.y + 0.42, z: pos.z - 0.11 }, cam, width, height),
+    projectPoint({ x: pos.x - 0.19, y: pos.y + 0.42, z: pos.z - 0.11 }, cam, width, height),
+  ];
+
+  // Neck bridge
+  const neckPts = [
+    projectPoint({ x: pos.x - 0.055, y: pos.y + 1.02, z: pos.z - 0.07 }, cam, width, height),
+    projectPoint({ x: pos.x + 0.055, y: pos.y + 1.02, z: pos.z - 0.07 }, cam, width, height),
+    projectPoint({ x: pos.x + 0.065, y: pos.y + 0.88, z: pos.z - 0.06 }, cam, width, height),
+    projectPoint({ x: pos.x - 0.065, y: pos.y + 0.88, z: pos.z - 0.06 }, cam, width, height),
+  ];
+
+  const torsoFill = isViewer ? '#f59e0b' : '#1b1d2b';
+  const torsoStroke = isViewer ? '#fde68a' : 'rgba(148, 163, 184, 0.22)';
+  const skinFill = isViewer ? '#fde68a' : '#26293b';
+  const hairFill = isViewer ? '#1e293b' : '#11131d';
+
+  drawPolygon(ctx, torsoPts, torsoFill, torsoStroke, isViewer ? 1.3 : 0.7);
+  drawPolygon(ctx, neckPts, skinFill, null);
+
+  // Head + hair crown
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(headProj.x, headProj.y, headRadius, 0, Math.PI * 2);
+  ctx.fillStyle = hairFill;
+  ctx.fill();
+  ctx.lineWidth = isViewer ? 1.8 : 0.8;
+  ctx.strokeStyle = isViewer ? '#fef08a' : 'rgba(148, 163, 184, 0.28)';
+  ctx.stroke();
+
+  if (isViewer) {
+    // Subtle golden viewer halo + "YOU" pill badge above seated person
+    const badgeY = headProj.y - headRadius - 12;
+    const label = seatId ? `YOU • ${seatId}` : 'YOU';
+    ctx.font = '800 9.5px "Inter", sans-serif';
+    const tw = ctx.measureText(label).width;
+    const bw = tw + 12;
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.94)';
+    ctx.strokeStyle = '#fef3c7';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(headProj.x - bw * 0.5, badgeY - 8, bw, 15, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#090a0f';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, headProj.x, badgeY - 0.2);
+  }
+  ctx.restore();
+}
+
+function drawViewerSightlines(ctx, pos, cam, width, height) {
+  const eyeProj = projectPoint({ x: pos.x, y: pos.y + 1.14, z: pos.z - 0.14 }, cam, width, height);
+  if (!eyeProj) return;
+
+  const screenCorners = [
+    projectPoint({ x: -5.5, y: 6.75, z: 0.45 }, cam, width, height),
+    projectPoint({ x: 5.5, y: 6.75, z: 0.45 }, cam, width, height),
+    projectPoint({ x: 5.5, y: 2.15, z: 0.45 }, cam, width, height),
+    projectPoint({ x: -5.5, y: 2.15, z: 0.45 }, cam, width, height),
+  ];
+
+  ctx.save();
+  // Soft translucent view cone triangles to show how screen fills this person's eyes
+  for (let i = 0; i < 4; i++) {
+    const a = screenCorners[i];
+    const b = screenCorners[(i + 1) % 4];
+    if (!a || !b) continue;
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.045)';
+    ctx.beginPath();
+    ctx.moveTo(eyeProj.x, eyeProj.y);
+    ctx.lineTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
+  ctx.lineWidth = 1.1;
+  screenCorners.forEach((corner) => {
+    if (!corner) return;
+    ctx.beginPath();
+    ctx.moveTo(eyeProj.x, eyeProj.y);
+    ctx.lineTo(corner.x, corner.y);
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+
+function drawFirstPersonArmrests(ctx, width, height) {
+  ctx.save();
+  const armH = Math.max(30, height * 0.13);
+  const armW = Math.max(66, width * 0.14);
+
+  // Left & right foreground recliner armrests at bottom viewport corners
+  [
+    { side: 'left', pts: [[0, height], [armW, height], [armW * 0.62, height - armH], [0, height - armH * 0.88]] },
+    { side: 'right', pts: [[width, height], [width - armW, height], [width - armW * 0.62, height - armH], [width, height - armH * 0.88]] },
+  ].forEach(({ pts }) => {
+    const grad = ctx.createLinearGradient(0, height - armH, 0, height);
+    grad.addColorStop(0, '#1e2030');
+    grad.addColorStop(1, '#090a10');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(232, 181, 77, 0.25)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(pts[2][0], pts[2][1]);
+    ctx.lineTo(pts[3][0], pts[3][1]);
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+
 /**
  * Renders the full 3D cinema auditorium frame onto `ctx`.
  * Returns `{ screenRect, seatHitboxes }` for interactive overlay & click picking.
@@ -606,8 +740,12 @@ export function renderAuditoriumScene({
   for (let i = 0; i < seatQueue.length; i++) {
     const item = seatQueue[i];
     const { seatId, pos } = item;
+    const isOccupied = occupiedSet.has(seatId);
+    const isViewerSeat = mode === 'hall' && seatId === previewSeat;
+    const cameraInFrontOfSeat = cam.eye.z < pos.z + 0.14;
+
     const colors = getSeatColors(seatId, {
-      isOccupied: occupiedSet.has(seatId),
+      isOccupied,
       isSelected: selectedSet.has(seatId),
       isPreview: seatId === previewSeat,
       inBestZone: isBestViewZoneSeat(seatId),
@@ -651,10 +789,16 @@ export function renderAuditoriumScene({
     if (backPts.some((p) => !p)) continue;
 
     drawPolygon(ctx, basePts, colors.base, null);
+    if (!cameraInFrontOfSeat && (isOccupied || isViewerSeat)) {
+      drawSeatedPerson(ctx, pos, cam, width, height, { isViewer: isViewerSeat, seatId });
+    }
     drawPolygon(ctx, backPts, colors.back, colors.stroke, seatId === previewSeat ? 2 : 0.8);
     drawPolygon(ctx, headPts, colors.top, null);
     drawPolygon(ctx, leftArm, colors.arm, null);
     drawPolygon(ctx, rightArm, colors.arm, null);
+    if (cameraInFrontOfSeat && (isOccupied || isViewerSeat)) {
+      drawSeatedPerson(ctx, pos, cam, width, height, { isViewer: isViewerSeat, seatId });
+    }
 
     // Record screen bounding box for click selection in 3D Hall mode
     const xs = backPts.map((p) => p.x);
@@ -666,6 +810,14 @@ export function renderAuditoriumScene({
       minY: Math.min(...ys),
       maxY: Math.max(...ys),
     });
+  }
+
+  // Draw person sightlines in 3D Hall mode, or foreground chair armrests in 1st-person Seat View
+  if (mode === 'hall' && activeParsed) {
+    const viewerPos = getSeatWorldPos(activeParsed.rowIndex, activeParsed.colNumber);
+    drawViewerSightlines(ctx, viewerPos, cam, width, height);
+  } else if (hideOwnSeat) {
+    drawFirstPersonArmrests(ctx, width, height);
   }
 
   return { screenRect, seatHitboxes };

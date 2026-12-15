@@ -91,13 +91,6 @@ export default function App() {
   const [showMyTicketsModal, setShowMyTicketsModal] = useState(false);
   const [publicProfileUsername, setPublicProfileUsername] = useState(null);
   const [installPrompt, setInstallPrompt] = useState(null);
-  const [showOnboarding, setShowOnboarding] = useState(() => {
-    try {
-      return !localStorage.getItem('reelist_onboarded_dismissed');
-    } catch {
-      return false;
-    }
-  });
   const [lastInquiry, setLastInquiry] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authModalReason, setAuthModalReason] = useState('');
@@ -750,34 +743,6 @@ export default function App() {
             ) : (
               /* Home / Explore View */
               <>
-                {currentUser && showOnboarding && (
-                  <div className="onboarding-guide-card" role="region" aria-label="Welcome Guide">
-                    <div className="onboarding-guide-content">
-                      <div className="onboarding-guide-badge">
-                        <Sparkles size={14} />
-                        <span>Quick Tour</span>
-                      </div>
-                      <p className="onboarding-guide-text">
-                        <strong>Welcome to Reelist!</strong> 🎬 Browse trending cinema, now showing and upcoming releases &bull; Filter across regional languages &bull; Tap any movie poster to stream official HD trailers.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn-primary onboarding-guide-dismiss"
-                      onClick={() => {
-                        setShowOnboarding(false);
-                        try {
-                          localStorage.setItem('reelist_onboarded_dismissed', 'true');
-                        } catch {
-                          // ignore
-                        }
-                      }}
-                      aria-label="Dismiss quick tour"
-                    >
-                      Got It!
-                    </button>
-                  </div>
-                )}
                 {/* Global Trending & Theatrical Catalog Section */}
                 <section className="trending-catalog-section" aria-labelledby="trending-heading">
                   <div className="section-header-wrap section-header-wrap--with-toggle">

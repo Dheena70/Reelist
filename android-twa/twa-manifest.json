@@ -1,0 +1,41 @@
+{
+  "packageId": "com.reelist.cinema",
+  "host": "reelist-ufzq.vercel.app",
+  "name": "Reelist",
+  "launcherName": "Reelist",
+  "display": "standalone",
+  "themeColor": "#0B0B0F",
+  "themeColorDark": "#0B0B0F",
+  "navigationColor": "#0B0B0F",
+  "navigationColorDark": "#0B0B0F",
+  "navigationDividerColor": "#1A1B26",
+  "navigationDividerColorDark": "#1A1B26",
+  "backgroundColor": "#0B0B0F",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://reelist-ufzq.vercel.app/android-chrome-512x512.png",
+  "maskableIconUrl": "https://reelist-ufzq.vercel.app/android-chrome-512x512.png",
+  "monochromeIconUrl": "https://reelist-ufzq.vercel.app/android-chrome-192x192.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "reelist-release"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://reelist-ufzq.vercel.app/site.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://reelist-ufzq.vercel.app/",
+  "minSdkVersion": 21,
+  "orientation": "default",
+  "fingerprints": []
+}

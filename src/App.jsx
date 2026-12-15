@@ -10,6 +10,7 @@ import {
   Mail,
   Calendar,
   Star,
+  Smartphone,
 } from 'lucide-react';
 import { tmdb, getLanguageLabel } from './api/tmdb.js';
 import { analytics } from './api/analytics.js';
@@ -88,6 +89,7 @@ export default function App() {
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [profileInitialSection, setProfileInitialSection] = useState(null);
   const [publicProfileUsername, setPublicProfileUsername] = useState(null);
+  const [installPrompt, setInstallPrompt] = useState(null);
   const [showOnboarding, setShowOnboarding] = useState(() => {
     try {
       return !localStorage.getItem('reelist_onboarded_dismissed');
@@ -135,6 +137,35 @@ export default function App() {
     window.addEventListener('hashchange', handleHash);
     return () => window.removeEventListener('hashchange', handleHash);
   }, []);
+
+  // Capture PWA "Install App" prompt so Android & Desktop users can install Reelist in 1 tap
+  useEffect(() => {
+    const handleBeforeInstall = (event) => {
+      event.preventDefault();
+      setInstallPrompt(event);
+    };
+    const handleInstalled = () => {
+      setInstallPrompt(null);
+    };
+    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    window.addEventListener('appinstalled', handleInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+      window.removeEventListener('appinstalled', handleInstalled);
+    };
+  }, []);
+
+  const handleInstallApp = useCallback(async () => {
+    if (!installPrompt) return;
+    try {
+      await installPrompt.prompt();
+      await installPrompt.userChoice;
+    } catch {
+      // Prompt dismissed
+    } finally {
+      setInstallPrompt(null);
+    }
+  }, [installPrompt]);
 
   const handleClosePublicProfile = useCallback(() => {
     setPublicProfileUsername(null);
@@ -537,6 +568,18 @@ export default function App() {
         </div>
 
         <div className="top-nav__actions">
+          {installPrompt && (
+            <button
+              type="button"
+              className="top-nav__btn top-nav__btn--login"
+              onClick={handleInstallApp}
+              title="Install Reelist App on your phone or desktop"
+              style={{ background: 'rgba(16, 185, 129, 0.14)', border: '1px solid rgba(16, 185, 129, 0.4)', color: '#6ee7b7' }}
+            >
+              <Smartphone size={15} />
+              <span>Install App</span>
+            </button>
+          )}
           {currentUser && (displayedCatalogMovies[0] || movies[0]) && (
             <button
               type="button"

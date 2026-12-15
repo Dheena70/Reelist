@@ -1,11 +1,15 @@
 {
-  "name": "Reelist — Movie Explorer",
+  "id": "/",
+  "name": "Reelist — Cinema Explorer & Tickets",
   "short_name": "Reelist",
-  "description": "Discover trending theatrical blockbusters, watch trailers, check showtimes and IMDb ratings.",
+  "description": "Discover trending movies, stream official 4K trailers, preview 3D cinema seat views, and book tickets across Tamil Nadu & India.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#0b0b0f",
-  "theme_color": "#e8b54d",
+  "theme_color": "#0b0b0f",
+  "categories": ["entertainment", "movies"],
   "icons": [
     {
       "src": "/favicon-16x16.png",
@@ -25,12 +29,49 @@
     {
       "src": "/android-chrome-192x192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "/android-chrome-512x512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/og-image.png",
+      "sizes": "1200x630",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Reelist Cinema Explorer & Showtimes"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Trending & Showtimes",
+      "short_name": "Showtimes",
+      "url": "/",
+      "icons": [
+        {
+          "src": "/android-chrome-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

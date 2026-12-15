@@ -363,9 +363,11 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
 
         .verso-form-pane--signin {
           left: 0;
+          padding: 44px 74px 44px 44px;
         }
         .verso-form-pane--signup {
           left: 50%;
+          padding: 44px 44px 44px 74px;
         }
 
         /* Pointer Interaction Management (Prevent clicks into covered pane) */
@@ -433,6 +435,13 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
         .verso-input:focus {
           outline: none;
           border-bottom-color: #17382c;
+        }
+        .verso-input:-webkit-autofill,
+        .verso-input:-webkit-autofill:hover,
+        .verso-input:-webkit-autofill:focus {
+          -webkit-box-shadow: 0 0 0 1000px #f7f5ee inset;
+          -webkit-text-fill-color: #0f172a;
+          transition: background-color 5000s ease-in-out 0s;
         }
         .verso-input::placeholder {
           color: #8c8273;
@@ -677,65 +686,65 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
           background: linear-gradient(150deg, #102e23 0%, #081a13 55%, #040e0a 100%);
           overflow: hidden;
           box-shadow: 0 0 60px rgba(0, 0, 0, 0.55);
-          transform: skewX(-8deg);
+          transform: skewX(-5deg);
           transform-origin: center center;
           will-change: left, right;
         }
 
-        /* Pure Static CSS Resting States - Zero Dynamic Style Re-evaluation */
+        /* Pure Static CSS Resting States - Zero Overlap With Either Form Pane */
         .verso-card.is-login .verso-sliding-blade,
         .verso-card.is-forgot .verso-sliding-blade {
-          left: 46%;
-          right: -4%;
+          left: 50%;
+          right: -5%;
         }
 
         .verso-card.is-signup .verso-sliding-blade {
-          left: -4%;
-          right: 46%;
+          left: -5%;
+          right: 50%;
         }
 
         /* Frame-By-Frame Sweep Keyframes: Slow (1.35s), Smooth & Continuous */
         @keyframes sweepToSignupSlow {
           0% {
-            left: 46%;
-            right: -4%;
+            left: 50%;
+            right: -5%;
             animation-timing-function: cubic-bezier(0.38, 0, 0.22, 1);
           }
           42% {
-            left: -4%;
-            right: -4%;
+            left: -5%;
+            right: -5%;
             animation-timing-function: linear;
           }
           58% {
-            left: -4%;
-            right: -4%;
+            left: -5%;
+            right: -5%;
             animation-timing-function: cubic-bezier(0.22, 1, 0.38, 1);
           }
           100% {
-            left: -4%;
-            right: 46%;
+            left: -5%;
+            right: 50%;
           }
         }
 
         @keyframes sweepToSigninSlow {
           0% {
-            left: -4%;
-            right: 46%;
+            left: -5%;
+            right: 50%;
             animation-timing-function: cubic-bezier(0.38, 0, 0.22, 1);
           }
           42% {
-            left: -4%;
-            right: -4%;
+            left: -5%;
+            right: -5%;
             animation-timing-function: linear;
           }
           58% {
-            left: -4%;
-            right: -4%;
+            left: -5%;
+            right: -5%;
             animation-timing-function: cubic-bezier(0.22, 1, 0.38, 1);
           }
           100% {
-            left: 46%;
-            right: -4%;
+            left: 50%;
+            right: -5%;
           }
         }
 
@@ -777,12 +786,12 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
           pointer-events: none;
         }
 
-        /* Counter-Skew Inner Container (Cancels Out -8deg Skew For Text & Snacks) */
+        /* Counter-Skew Inner Container (Cancels Out -5deg Skew For Text & Snacks) */
         .verso-blade-inner {
           position: relative;
           width: 100%;
           height: 100%;
-          transform: skewX(8deg);
+          transform: skewX(5deg);
           display: flex;
           flex-direction: column;
           align-items: center;
@@ -1031,7 +1040,9 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
           .verso-blade-center-space {
             display: none;
           }
-          .verso-form-pane {
+          .verso-form-pane,
+          .verso-form-pane--signin,
+          .verso-form-pane--signup {
             position: relative !important;
             width: 100% !important;
             left: 0 !important;
@@ -1450,32 +1461,6 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
                   </>
                 ) : (
                   "Create account"
-                )}
-              </button>
-
-              <div className="verso-oauth-divider"><span>or</span></div>
-
-              <button
-                type="button"
-                className="verso-google-btn"
-                onClick={handleGoogleSignIn}
-                disabled={isSubmitting || isGoogleLoading || !isSupabaseConfigured}
-              >
-                {isGoogleLoading ? (
-                  <>
-                    <Loader2 size={16} className="animate-spin" />
-                    <span>Connecting to Google...</span>
-                  </>
-                ) : (
-                  <>
-                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-                      <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
-                      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
-                      <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
-                      <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
-                    </svg>
-                    <span>Continue with Google</span>
-                  </>
                 )}
               </button>
 

@@ -19,6 +19,7 @@ import {
   Download,
   ShieldCheck,
   Smartphone,
+  Share2,
 } from 'lucide-react';
 import {
   SEAT_ROWS,
@@ -32,19 +33,13 @@ import {
   getSeatTierSummary,
 } from '../utils/seatLayout.js';
 import { getOccupiedSeats, createReservation } from '../api/bookings.js';
-import { posterUrl } from '../api/tmdb.js';
+import { posterUrl, getLanguageLabel } from '../api/tmdb.js';
+import {
+  buildQrMatrix,
+  formatTicketShowtime,
+  downloadTicketImage,
+} from '../utils/ticketCanvas.js';
 import ScreenSeatPreview from './ScreenSeatPreview.jsx';
-
-function renderBarcodePattern(code = 'RL-PREVIEW') {
-  const bars = [];
-  for (let i = 0; i < 24; i++) {
-    const ch = code.charCodeAt(i % code.length);
-    const w = (ch % 3) + 1;
-    const x = i * 6;
-    bars.push(<rect key={i} x={x} y={0} width={w} height={36} fill="#0b0b0f" />);
-  }
-  return bars;
-}
 
 export default function SeatSelectorView({
   movie,
@@ -70,6 +65,7 @@ export default function SeatSelectorView({
   const [errorMsg, setErrorMsg] = useState('');
   const [confirmedBooking, setConfirmedBooking] = useState(null);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [downloadingPass, setDownloadingPass] = useState(false);
 
   const showtimeKey = buildShowtimeKey({
     tmdbId: movie?.id || 0,
@@ -215,25 +211,30 @@ export default function SeatSelectorView({
     }
   };
 
-  const handleDownloadPass = () => {
+  const handleDownloadPass = async () => {
     if (!confirmedBooking) return;
+    setDownloadingPass(true);
+    const langLabel = getLanguageLabel(movie?.original_language || 'ta');
+    const saved = await downloadTicketImage(confirmedBooking, {
+      posterUrl: moviePoster,
+      languageLabel: langLabel,
+    });
+    setDownloadingPass(false);
+    if (saved) return;
+
+    // Fallback text export only if Canvas 2D is unavailable
     const snackLines = (confirmedBooking.snacks || [])
       .map((s) => `  - ${s.qty}x ${s.name} (Rs.${s.subtotal})`)
       .join('\n');
     const content = [
-      '========================================',
-      '        REELIST DIGITAL M-TICKET        ',
-      '========================================',
-      `Booking Code : ${confirmedBooking.booking_code}`,
-      `Movie        : ${confirmedBooking.movie_title}`,
-      `Cinema       : ${confirmedBooking.theater_name}`,
-      `District     : ${confirmedBooking.city_name}`,
-      `Showtime     : ${confirmedBooking.show_label}`,
-      `Seats        : ${(confirmedBooking.seat_ids || selectedSeats).join(', ')}`,
-      ...(snackLines ? ['Snacks Add-on:\n' + snackLines] : []),
-      `Est. Value   : Rs.${confirmedBooking.total_inr} (Rs.0 Paid Online)`,
-      '========================================',
-      'Show this pass code in your Reelist Profile.',
+      'REELIST DIGITAL M-TICKET',
+      `Booking ID : ${confirmedBooking.booking_code}`,
+      `Movie      : ${confirmedBooking.movie_title}`,
+      `Cinema     : ${confirmedBooking.theater_name}, ${confirmedBooking.city_name}`,
+      `Showtime   : ${confirmedBooking.show_label}`,
+      `Seats      : ${(confirmedBooking.seat_ids || selectedSeats).join(', ')}`,
+      ...(snackLines ? ['Snacks:\n' + snackLines] : []),
+      `Total      : Rs.${confirmedBooking.total_inr}`,
     ].join('\n');
 
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
@@ -245,131 +246,191 @@ export default function SeatSelectorView({
     URL.revokeObjectURL(url);
   };
 
+  const handleSharePass = async () => {
+    if (!confirmedBooking) return;
+    const seatsText = (confirmedBooking.seat_ids || selectedSeats).join(', ');
+    const summary = `Reelist M-Ticket (${confirmedBooking.booking_code}): ${confirmedBooking.movie_title} at ${confirmedBooking.theater_name}, ${confirmedBooking.city_name} • ${confirmedBooking.show_label} • Seats: ${seatsText}`;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({ title: `${confirmedBooking.movie_title} M-Ticket`, text: summary });
+        return;
+      }
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(summary);
+        setCopiedCode(true);
+        setTimeout(() => setCopiedCode(false), 2000);
+      }
+    } catch {
+      // Share cancelled
+    }
+  };
+
   // ============================================================================
-  // STEP 3: CONFIRMED REELIST DIGITAL M-TICKET PASS
+  // STEP 3: CONFIRMED REELIST DIGITAL M-TICKET PASS (CINEMA PASS CARD + PNG)
   // ============================================================================
   if (confirmedBooking) {
+    const seatsList = confirmedBooking.seat_ids || selectedSeats;
+    const bookedTiers = getSeatTierSummary(seatsList);
+    const bookedTierLine =
+      bookedTiers.length > 0
+        ? bookedTiers.map((t) => `${t.tier.toUpperCase()} - ${t.seats.join(', ')}`).join(' • ')
+        : seatsList.join(', ');
+    const { dateTimeLine, formatLine } = formatTicketShowtime(confirmedBooking.show_label);
+    const langLabel = getLanguageLabel(movie?.original_language || 'ta');
+    const qrMatrix = buildQrMatrix(confirmedBooking.booking_code, 21);
+
     return (
-      <div style={{ padding: '0.5rem 0' }}>
+      <div style={{ padding: '0.25rem 0' }}>
         <div className="mticket-card">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '1rem' }}>
-            <CheckCircle2 size={24} color="#34d399" />
-            <div>
-              <h3 style={{ margin: 0, fontSize: '1.1rem', color: '#f3f1ea' }}>
-                Reelist M-Ticket Confirmed
-              </h3>
-              <span style={{ fontSize: '12px', color: '#e8b54d', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                <Smartphone size={12} />
-                <span>Saved to Your Account • ₹0 Charged Online</span>
-              </span>
+          {/* Top Header */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.9rem', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <CheckCircle2 size={22} color="#34d399" />
+              <div>
+                <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#f3f1ea' }}>
+                  Your Ticket
+                </h3>
+                <span style={{ fontSize: '11.5px', color: '#e8b54d', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  <Smartphone size={11} />
+                  <span>Reelist M-Ticket • ₹0 Charged Online</span>
+                </span>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={handleSharePass}
+              aria-label="Share M-Ticket"
+              title="Share or copy M-Ticket details"
+              style={{
+                background: 'rgba(255,255,255,0.08)',
+                border: '1px solid rgba(255,255,255,0.14)',
+                color: '#f3f1ea',
+                borderRadius: '8px',
+                padding: '6px 10px',
+                fontSize: '11.5px',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                cursor: 'pointer',
+              }}
+            >
+              <Share2 size={13} />
+              <span>Share</span>
+            </button>
           </div>
 
-          {/* Perforated M-Ticket Body */}
-          <div className="mticket-body">
-            <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+          {/* Perforated Cinema Paper Pass */}
+          <div className="mticket-paper">
+            <div className="mticket-paper__banner">
+              Ticket saved in your Reelist Profile. Show this QR pass at the venue gate.
+            </div>
+
+            <div className="mticket-paper__top">
               {moviePoster && (
                 <img
                   src={moviePoster}
                   alt={confirmedBooking.movie_title}
-                  width="58"
-                  height="86"
-                  style={{ borderRadius: '8px', objectFit: 'cover', flexShrink: 0, border: '1px solid rgba(255,255,255,0.12)' }}
+                  width="74"
+                  height="110"
+                  className="mticket-paper__poster"
                 />
               )}
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontSize: '15.5px', fontWeight: 800, color: '#ffffff' }}>
-                  {confirmedBooking.movie_title}
-                </div>
-                <div style={{ fontSize: '12.5px', color: '#cbd5e1', marginTop: '4px' }}>
-                  {confirmedBooking.theater_name} • {confirmedBooking.city_name}
-                </div>
-                <div style={{ fontSize: '12px', color: '#e8b54d', marginTop: '3px', fontWeight: 600 }}>
-                  {confirmedBooking.show_label}
+              <div className="mticket-paper__meta">
+                <div className="mticket-paper__title">{confirmedBooking.movie_title}</div>
+                <div className="mticket-paper__lang">{langLabel}, {formatLine}</div>
+                <div className="mticket-paper__datetime">{dateTimeLine}</div>
+                <div className="mticket-paper__venue">
+                  {confirmedBooking.theater_name}, {confirmedBooking.city_name}
                 </div>
               </div>
+              <span className="mticket-paper__side-label" aria-hidden="true">M-Ticket</span>
             </div>
 
-            <div className="mticket-divider" />
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
-              <div>
-                <div style={{ fontSize: '10px', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                  Confirmed Seats
-                </div>
-                <div style={{ fontSize: '15px', fontWeight: 800, color: '#e8b54d', marginTop: '2px' }}>
-                  {(confirmedBooking.seat_ids || selectedSeats).join(', ')}
-                </div>
-              </div>
-              <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: '10px', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                  Pass Value (Counter Pay)
-                </div>
-                <div style={{ fontSize: '15px', fontWeight: 800, color: '#f3f1ea', marginTop: '2px' }}>
-                  ₹{confirmedBooking.total_inr}
-                </div>
-              </div>
+            {/* Perforated Cutout Seam */}
+            <div className="mticket-paper__seam" aria-hidden="true">
+              <span className="mticket-paper__notch mticket-paper__notch--left" />
+              <span className="mticket-paper__dash" />
+              <span className="mticket-paper__notch mticket-paper__notch--right" />
             </div>
 
-            {confirmedBooking.snacks?.length > 0 && (
-              <div style={{ marginTop: '10px', paddingTop: '8px', borderTop: '1px dashed rgba(255,255,255,0.1)', fontSize: '11.5px', color: '#cbd5e1' }}>
-                <span style={{ color: '#94a3b8', fontWeight: 700 }}>Snacks Pre-order: </span>
-                {confirmedBooking.snacks.map((s) => `${s.qty}× ${s.name}`).join(', ')}
+            {/* Gate Scan Section */}
+            <div className="mticket-paper__center">
+              <div className="mticket-paper__count">
+                {seatsList.length} Ticket(s)
               </div>
-            )}
-          </div>
+              <div className="mticket-paper__screen">SCREEN 1</div>
+              <div className="mticket-paper__seats">{bookedTierLine}</div>
 
-          {/* Barcode + Copy Pass ID */}
-          <div className="mticket-barcode-strip">
-            <div>
-              <div style={{ fontSize: '10px', fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>
-                M-Ticket Pass ID
+              <div className="mticket-paper__qr-wrap">
+                <svg
+                  width="112"
+                  height="112"
+                  viewBox={`0 0 ${qrMatrix.length} ${qrMatrix.length}`}
+                  role="img"
+                  aria-label={`QR code for ${confirmedBooking.booking_code}`}
+                  style={{ display: 'block' }}
+                >
+                  <rect width={qrMatrix.length} height={qrMatrix.length} fill="#ffffff" />
+                  {qrMatrix.map((row, r) =>
+                    row.map((on, c) =>
+                      on ? <rect key={`${r}-${c}`} x={c} y={r} width={1} height={1} fill="#0f172a" /> : null
+                    )
+                  )}
+                </svg>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span style={{ fontSize: '15px', fontWeight: 900, color: '#0b0b0f', fontFamily: 'monospace' }}>
-                  {confirmedBooking.booking_code}
+
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginTop: '8px' }}>
+                <span className="mticket-paper__booking-id">
+                  BOOKING ID: {confirmedBooking.booking_code}
                 </span>
                 <button
                   type="button"
                   onClick={handleCopyCode}
                   aria-label="Copy M-Ticket Code"
                   style={{
-                    background: 'rgba(11,11,15,0.1)',
+                    background: '#e2e8f0',
                     border: 'none',
                     borderRadius: '5px',
-                    padding: '3px 6px',
+                    padding: '3px 7px',
                     cursor: 'pointer',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '3px',
-                    fontSize: '10px',
+                    fontSize: '10.5px',
                     fontWeight: 700,
-                    color: '#0b0b0f',
+                    color: '#0f172a',
                   }}
                 >
                   {copiedCode ? <Check size={11} /> : <Copy size={11} />}
                   <span>{copiedCode ? 'Copied' : 'Copy'}</span>
                 </button>
               </div>
+
+              {confirmedBooking.snacks?.length > 0 && (
+                <div className="mticket-paper__snacks">
+                  <strong>Snacks Pre-order:</strong>{' '}
+                  {confirmedBooking.snacks.map((s) => `${s.qty}× ${s.name}`).join(', ')}
+                </div>
+              )}
             </div>
-            <svg width="144" height="36" viewBox="0 0 144 36" aria-hidden="true">
-              {renderBarcodePattern(confirmedBooking.booking_code)}
-            </svg>
+
+            <div className="mticket-paper__total-row">
+              <span>Total Amount (Counter Pay)</span>
+              <strong>₹{Number(confirmedBooking.total_inr || 0).toFixed(2)}</strong>
+            </div>
           </div>
 
-          <p style={{ fontSize: '11.5px', color: '#94a3b8', margin: '0 0 1rem', lineHeight: 1.5 }}>
-            Your seats are locked in the Reelist database and stored inside your Profile&apos;s M-Tickets tab. Pay at the cinema counter or keep this pass for instant reference.
-          </p>
-
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '1rem' }}>
             <button
               type="button"
               className="btn-primary"
+              disabled={downloadingPass}
               onClick={handleDownloadPass}
-              style={{ flex: '1 1 160px', justifyContent: 'center', padding: '9px 14px', fontSize: '12.5px', borderRadius: '8px' }}
+              style={{ flex: '1 1 180px', justifyContent: 'center', padding: '10px 14px', fontSize: '12.5px', borderRadius: '9px' }}
             >
               <Download size={14} />
-              <span>Save M-Ticket</span>
+              <span>{downloadingPass ? 'Rendering Pass...' : 'Save M-Ticket (PNG)'}</span>
             </button>
             {mapsUrl && (
               <a
@@ -377,7 +438,7 @@ export default function SeatSelectorView({
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-outline"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 14px', fontSize: '12px', textDecoration: 'none', borderRadius: '8px' }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 14px', fontSize: '12px', textDecoration: 'none', borderRadius: '9px' }}
               >
                 <MapPin size={12} />
                 <span>Directions</span>

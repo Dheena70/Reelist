@@ -41,6 +41,7 @@ import {
   Ticket,
 } from 'lucide-react';
 import { getMyReservations, cancelReservation } from '../api/bookings.js';
+import { downloadTicketImage } from '../utils/ticketCanvas.js';
 import ListDetailModal from './ListDetailModal.jsx';
 
 export default function UserProfileModal({ currentUser, onClose, onLogout, onSelectMovie }) {
@@ -661,21 +662,31 @@ export default function UserProfileModal({ currentUser, onClose, onLogout, onSel
                     </div>
 
                     {resItem.status === 'reserved' && (
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        onClick={async () => {
-                          const { success } = await cancelReservation(resItem.id);
-                          if (success) {
-                            setReservations((prev) =>
-                              prev.map((item) => (item.id === resItem.id ? { ...item, status: 'cancelled' } : item))
-                            );
-                          }
-                        }}
-                        style={{ padding: '4px 10px', fontSize: '11.5px' }}
-                      >
-                        Cancel Hold
-                      </button>
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          className="btn-outline"
+                          onClick={() => downloadTicketImage(resItem)}
+                          style={{ padding: '4px 10px', fontSize: '11.5px', borderRadius: '6px', cursor: 'pointer' }}
+                        >
+                          Save PNG
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          onClick={async () => {
+                            const { success } = await cancelReservation(resItem.id);
+                            if (success) {
+                              setReservations((prev) =>
+                                prev.map((item) => (item.id === resItem.id ? { ...item, status: 'cancelled' } : item))
+                              );
+                            }
+                          }}
+                          style={{ padding: '4px 10px', fontSize: '11.5px' }}
+                        >
+                          Cancel Hold
+                        </button>
+                      </div>
                     )}
                   </div>
                 ))}

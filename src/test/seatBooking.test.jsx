@@ -36,6 +36,7 @@ import {
 } from '../api/bookings.js';
 import ScreenSeatPreview from '../components/ScreenSeatPreview.jsx';
 import SeatSelectorView from '../components/SeatSelectorView.jsx';
+import { buildQrMatrix, formatTicketShowtime } from '../utils/ticketCanvas.js';
 
 describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
   beforeEach(() => {
@@ -282,10 +283,24 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
       fireEvent.click(screen.getByRole('button', { name: /Confirm & Generate M-Ticket/i }));
 
       await waitFor(() => {
-        expect(screen.getByText(/Reelist M-Ticket Confirmed/i)).toBeDefined();
+        expect(screen.getByText(/Your Ticket/i)).toBeDefined();
       });
-      expect(screen.getByText('RL-PASS99')).toBeDefined();
+      expect(screen.getByText(/BOOKING ID: RL-PASS99/i)).toBeDefined();
+      expect(screen.getByText(/SCREEN 1/i)).toBeDefined();
+      expect(screen.getByRole('button', { name: /Save M-Ticket \(PNG\)/i })).toBeDefined();
+      expect(screen.getByRole('img', { name: /QR code for RL-PASS99/i })).toBeDefined();
       expect(screen.queryByText(/BookMyShow/i)).toBeNull();
+    });
+
+    it('generates deterministic 21x21 QR matrix and formats ticket showtime nicely', () => {
+      const m1 = buildQrMatrix('RL-ZPCQZVPY', 21);
+      const m2 = buildQrMatrix('RL-ZPCQZVPY', 21);
+      expect(m1.length).toBe(21);
+      expect(m1).toEqual(m2);
+      const fmt = formatTicketShowtime('2026-12-15 • 06:45 PM (Dolby Atmos)');
+      expect(fmt.dateTimeLine).toContain('15 Dec');
+      expect(fmt.dateTimeLine).toContain('06:45 PM');
+      expect(fmt.formatLine).toBe('Dolby Atmos');
     });
   });
 });

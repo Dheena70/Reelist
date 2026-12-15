@@ -32,7 +32,7 @@ import {
   findBestSeats,
   getSeatTierSummary,
 } from '../utils/seatLayout.js';
-import { getOccupiedSeats, createReservation } from '../api/bookings.js';
+import { getOccupiedSeats, createReservation, cancelReservation } from '../api/bookings.js';
 import { posterUrl, getLanguageLabel } from '../api/tmdb.js';
 import {
   buildQrMatrix,
@@ -66,6 +66,9 @@ export default function SeatSelectorView({
   const [confirmedBooking, setConfirmedBooking] = useState(null);
   const [copiedCode, setCopiedCode] = useState(false);
   const [downloadingPass, setDownloadingPass] = useState(false);
+  const [cancellingBooking, setCancellingBooking] = useState(false);
+  const [confirmCancelPass, setConfirmCancelPass] = useState(false);
+  const [bookingCancelled, setBookingCancelled] = useState(false);
 
   const showtimeKey = buildShowtimeKey({
     tmdbId: movie?.id || 0,
@@ -421,18 +424,21 @@ export default function SeatSelectorView({
             </div>
           </div>
 
+      {/* Footer Actions */}
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '1rem' }}>
-            <button
-              type="button"
-              className="btn-primary"
-              disabled={downloadingPass}
-              onClick={handleDownloadPass}
-              style={{ flex: '1 1 180px', justifyContent: 'center', padding: '10px 14px', fontSize: '12.5px', borderRadius: '9px' }}
-            >
-              <Download size={14} />
-              <span>{downloadingPass ? 'Rendering Pass...' : 'Save M-Ticket (PNG)'}</span>
-            </button>
-            {mapsUrl && (
+            {!bookingCancelled && (
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={downloadingPass}
+                onClick={handleDownloadPass}
+                style={{ flex: '1 1 180px', justifyContent: 'center', padding: '10px 14px', fontSize: '12.5px', borderRadius: '9px' }}
+              >
+                <Download size={14} />
+                <span>{downloadingPass ? 'Rendering Pass...' : 'Save M-Ticket (PNG)'}</span>
+              </button>
+            )}
+            {mapsUrl && !bookingCancelled && (
               <a
                 href={mapsUrl}
                 target="_blank"
@@ -444,6 +450,57 @@ export default function SeatSelectorView({
                 <span>Directions</span>
               </a>
             )}
+            {!bookingCancelled && confirmedBooking.id && (
+              !confirmCancelPass ? (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setConfirmCancelPass(true)}
+                  style={{ padding: '8px 14px', fontSize: '12px', color: '#fca5a5', borderColor: 'rgba(224, 90, 79, 0.35)' }}
+                >
+                  Cancel Ticket
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-danger-confirm"
+                  disabled={cancellingBooking}
+                  onClick={async () => {
+                    setCancellingBooking(true);
+                    setErrorMsg('');
+                    const { success, error } = await cancelReservation(confirmedBooking.id);
+                    setCancellingBooking(false);
+                    if (success) {
+                      setBookingCancelled(true);
+                      setConfirmCancelPass(false);
+                      const released = new Set(confirmedBooking.seat_ids || selectedSeats);
+                      setOccupiedSeats((prev) => prev.filter((id) => !released.has(id)));
+                    } else {
+                      setErrorMsg(error || 'Failed to cancel booking.');
+                    }
+                  }}
+                  style={{ padding: '8px 14px', fontSize: '12px' }}
+                >
+                  {cancellingBooking ? 'Cancelling...' : 'Confirm Cancel'}
+                </button>
+              )
+            )}
+            {bookingCancelled && (
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => {
+                  setConfirmedBooking(null);
+                  setBookingCancelled(false);
+                  setConfirmCancelPass(false);
+                  setCheckoutStep('seats');
+                  setSelectedSeats([]);
+                }}
+                style={{ padding: '8px 14px', fontSize: '12.5px', borderRadius: '9px' }}
+              >
+                Book Different Seats
+              </button>
+            )}
             <button
               type="button"
               className="btn-secondary"
@@ -453,6 +510,27 @@ export default function SeatSelectorView({
               Done
             </button>
           </div>
+          {bookingCancelled ? (
+            <div
+              role="status"
+              style={{
+                marginTop: '0.75rem',
+                padding: '9px 12px',
+                borderRadius: '8px',
+                background: 'rgba(16, 185, 129, 0.14)',
+                border: '1px solid rgba(16, 185, 129, 0.35)',
+                color: '#6ee7b7',
+                fontSize: '12px',
+                fontWeight: 600,
+              }}
+            >
+              Booking {confirmedBooking.booking_code} cancelled — seats {(confirmedBooking.seat_ids || selectedSeats).join(', ')} are now released.
+            </div>
+          ) : (
+            <p style={{ margin: '0.65rem 0 0', fontSize: '11.5px', color: '#94a3b8' }}>
+              Saved automatically under <strong style={{ color: '#e8b54d' }}>My Tickets</strong> in the top bar — open anytime to view, save PNG, or cancel seats.
+            </p>
+          )}
         </div>
       </div>
     );

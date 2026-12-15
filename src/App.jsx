@@ -86,6 +86,7 @@ export default function App() {
   });
   const [activeLegalModal, setActiveLegalModal] = useState(null); // 'privacy' | 'terms' | 'contact' | 'thank-you'
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [profileInitialSection, setProfileInitialSection] = useState(null);
   const [publicProfileUsername, setPublicProfileUsername] = useState(null);
   const [showOnboarding, setShowOnboarding] = useState(() => {
     try {
@@ -552,8 +553,23 @@ export default function App() {
             <>
               <button
                 type="button"
+                className="top-nav__btn top-nav__btn--login"
+                onClick={() => {
+                  setProfileInitialSection('tickets');
+                  setShowProfileModal(true);
+                }}
+                title="View booked M-Tickets, download PNG pass, or cancel seats"
+              >
+                <Ticket size={15} />
+                <span>My Tickets</span>
+              </button>
+              <button
+                type="button"
                 className="top-nav__user-avatar-btn"
-                onClick={() => setShowProfileModal(true)}
+                onClick={() => {
+                  setProfileInitialSection(null);
+                  setShowProfileModal(true);
+                }}
                 title={currentUser.email ? `User: ${currentUser.email} (Manage Profile & Data Backups)` : 'User Profile'}
                 aria-label="Open User Profile and Data Backups"
               >
@@ -1028,7 +1044,11 @@ export default function App() {
         <Suspense fallback={null}>
           <UserProfileModal
             currentUser={currentUser}
-            onClose={() => setShowProfileModal(false)}
+            initialSection={profileInitialSection}
+            onClose={() => {
+              setShowProfileModal(false);
+              setProfileInitialSection(null);
+            }}
             onLogout={handleLogout}
             onSelectMovie={(movie) => {
               setShowProfileModal(false);

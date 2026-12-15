@@ -262,10 +262,13 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
       });
       const select = vi.fn().mockReturnValue({ maybeSingle });
       const insert = vi.fn().mockReturnValue({ select });
+      const updateEq2 = vi.fn().mockResolvedValue({ error: null });
+      const updateEq1 = vi.fn().mockReturnValue({ eq: updateEq2 });
+      const update = vi.fn().mockReturnValue({ eq: updateEq1 });
 
       mockFrom.mockImplementation((table) => {
         if (table === 'showtime_occupied_seats') return { select: vi.fn().mockReturnValue({ eq: eqSeats }) };
-        if (table === 'seat_bookings') return { insert };
+        if (table === 'seat_bookings') return { insert, update };
         return {};
       });
 
@@ -305,6 +308,15 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
       expect(screen.getByRole('button', { name: /Save M-Ticket \(PNG\)/i })).toBeDefined();
       expect(screen.getByRole('img', { name: /QR code for RL-PASS99/i })).toBeDefined();
       expect(screen.queryByText(/BookMyShow/i)).toBeNull();
+
+      // Test cancelling directly from M-Ticket pass
+      fireEvent.click(screen.getByRole('button', { name: /Cancel Ticket/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Confirm Cancel/i }));
+
+      await waitFor(() => {
+        expect(screen.getByText(/Booking RL-PASS99 cancelled/i)).toBeDefined();
+      });
+      expect(update).toHaveBeenCalledWith({ status: 'cancelled' });
     });
 
     it('generates deterministic 21x21 QR matrix and formats ticket showtime nicely', () => {

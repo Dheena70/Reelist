@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
   User,
@@ -44,7 +44,7 @@ import { getMyReservations, cancelReservation } from '../api/bookings.js';
 import { downloadTicketImage } from '../utils/ticketCanvas.js';
 import ListDetailModal from './ListDetailModal.jsx';
 
-export default function UserProfileModal({ currentUser, onClose, onLogout, onSelectMovie }) {
+export default function UserProfileModal({ currentUser, initialSection = null, onClose, onLogout, onSelectMovie }) {
   const [watchlistCount, setWatchlistCount] = useState(0);
   const [feedbackMsg, setFeedbackMsg] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
@@ -69,6 +69,10 @@ export default function UserProfileModal({ currentUser, onClose, onLogout, onSel
   const [listError, setListError] = useState('');
   const [activeListId, setActiveListId] = useState(null);
   const [reservations, setReservations] = useState([]);
+  const [confirmCancelId, setConfirmCancelId] = useState(null);
+  const [cancellingId, setCancellingId] = useState(null);
+  const [ticketFeedback, setTicketFeedback] = useState(null); // { type: 'success' | 'error', text: string }
+  const ticketsSectionRef = useRef(null);
 
   useEffect(() => {
     let mounted = true;
@@ -98,6 +102,12 @@ export default function UserProfileModal({ currentUser, onClose, onLogout, onSel
       mounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (initialSection === 'tickets' && ticketsSectionRef.current?.scrollIntoView) {
+      ticketsSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [initialSection, reservations.length]);
 
   const handleCreateList = async (e) => {
     e.preventDefault();
@@ -613,22 +623,58 @@ export default function UserProfileModal({ currentUser, onClose, onLogout, onSel
             </div>
           </section>
 
-          {/* Seat Reservations / Preview Holds */}
-          <section className="user-profile__section">
+          {/* My Tickets & Seat Reservations */}
+          <section
+            ref={ticketsSectionRef}
+            className="user-profile__section"
+            style={
+              initialSection === 'tickets'
+                ? { borderColor: 'rgba(232, 181, 77, 0.35)', boxShadow: '0 0 0 1px rgba(232, 181, 77, 0.14)' }
+                : undefined
+            }
+          >
             <h4 className="user-profile__section-title">
               <Ticket size={15} style={{ display: 'inline', verticalAlign: '-2px', marginRight: '6px', color: '#e8b54d' }} />
-              Seat Reservations ({reservations.filter((r) => r.status === 'reserved').length} Active)
+              My Tickets &amp; Seat Reservations ({reservations.filter((r) => r.status === 'reserved').length} Active)
             </h4>
             <p className="user-profile__section-desc">
-              Demo preview holds created from the interactive seat chart (₹0 charged online).
+              Retrieve your M-Ticket passes, save PNGs, or cancel anytime to release your reserved seats immediately (₹0 charged online).
             </p>
+            {ticketFeedback && (
+              <div
+                role="status"
+                style={{
+                  marginTop: '6px',
+                  marginBottom: '8px',
+                  padding: '8px 10px',
+                  borderRadius: '6px',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  background:
+                    ticketFeedback.type === 'error'
+                      ? 'rgba(224, 90, 79, 0.14)'
+                      : 'rgba(16, 185, 129, 0.14)',
+                  border:
+                    ticketFeedback.type === 'error'
+                      ? '1px solid rgba(224, 90, 79, 0.35)'
+                      : '1px solid rgba(16, 185, 129, 0.35)',
+                  color: ticketFeedback.type === 'error' ? '#fca5a5' : '#6ee7b7',
+                }}
+              >
+                {ticketFeedback.text}
+              </div>
+            )}
             {reservations.length === 0 ? (
               <div style={{ padding: '12px', textAlign: 'center', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '6px', border: '1px dashed rgba(255, 255, 255, 0.08)', fontSize: '12px', color: '#94a3b8' }}>
-                No seat holds reserved yet. Open any movie and click &ldquo;Showtimes &amp; Seats&rdquo; to preview your seat view.
+                No tickets or seat holds reserved yet. Open any movie and click &ldquo;Showtimes &amp; Seats&rdquo; to book.
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '8px' }}>
-                {reservations.map((resItem) => (
+                {reservations.map((resItem) => {
+                  const isReserved = resItem.status === 'reserved';
+                  const isConfirming = confirmCancelId === resItem.id;
+                  const isBusy = cancellingId === resItem.id;
+                  return (
                   <div
                     key={resItem.id}
                     style={{
@@ -649,20 +695,20 @@ export default function UserProfileModal({ currentUser, onClose, onLogout, onSel
                         <span style={{ fontSize: '10px', fontFamily: 'monospace', background: 'rgba(232,181,77,0.16)', color: '#e8b54d', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
                           {resItem.booking_code}
                         </span>
-                        <span style={{ fontSize: '10px', padding: '1px 6px', borderRadius: '4px', fontWeight: 700, background: resItem.status === 'reserved' ? 'rgba(16,185,129,0.16)' : 'rgba(148,163,184,0.16)', color: resItem.status === 'reserved' ? '#34d399' : '#94a3b8' }}>
-                          {resItem.status === 'reserved' ? 'HOLD ACTIVE' : 'CANCELLED'}
+                        <span style={{ fontSize: '10px', padding: '1px 6px', borderRadius: '4px', fontWeight: 700, background: isReserved ? 'rgba(16,185,129,0.16)' : 'rgba(148,163,184,0.16)', color: isReserved ? '#34d399' : '#94a3b8' }}>
+                          {isReserved ? 'ACTIVE' : 'CANCELLED'}
                         </span>
                       </div>
                       <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '3px' }}>
                         {resItem.theater_name} ({resItem.city_name}) • {resItem.show_label}
                       </div>
                       <div style={{ fontSize: '11.5px', color: '#cbd5e1', marginTop: '2px' }}>
-                        Seats: <strong style={{ color: '#e8b54d' }}>{Array.isArray(resItem.seat_ids) ? resItem.seat_ids.join(', ') : ''}</strong> • Est. ₹{resItem.total_inr} (Demo Hold)
+                        Seats: <strong style={{ color: '#e8b54d' }}>{Array.isArray(resItem.seat_ids) ? resItem.seat_ids.join(', ') : ''}</strong> • Total: ₹{resItem.total_inr} {!isReserved ? '(Seats Released)' : ''}
                       </div>
                     </div>
 
-                    {resItem.status === 'reserved' && (
-                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    {isReserved && (
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
                         <button
                           type="button"
                           className="btn-outline"
@@ -671,25 +717,65 @@ export default function UserProfileModal({ currentUser, onClose, onLogout, onSel
                         >
                           Save PNG
                         </button>
-                        <button
-                          type="button"
-                          className="btn-secondary"
-                          onClick={async () => {
-                            const { success } = await cancelReservation(resItem.id);
-                            if (success) {
-                              setReservations((prev) =>
-                                prev.map((item) => (item.id === resItem.id ? { ...item, status: 'cancelled' } : item))
-                              );
-                            }
-                          }}
-                          style={{ padding: '4px 10px', fontSize: '11.5px' }}
-                        >
-                          Cancel Hold
-                        </button>
+                        {!isConfirming ? (
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            onClick={() => {
+                              setTicketFeedback(null);
+                              setConfirmCancelId(resItem.id);
+                            }}
+                            style={{ padding: '4px 10px', fontSize: '11.5px', color: '#fca5a5', borderColor: 'rgba(224, 90, 79, 0.35)' }}
+                          >
+                            Cancel Ticket
+                          </button>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              className="btn-danger-confirm"
+                              disabled={isBusy}
+                              onClick={async () => {
+                                setCancellingId(resItem.id);
+                                setTicketFeedback(null);
+                                const { success, error } = await cancelReservation(resItem.id);
+                                setCancellingId(null);
+                                if (success) {
+                                  setConfirmCancelId(null);
+                                  setReservations((prev) =>
+                                    prev.map((item) => (item.id === resItem.id ? { ...item, status: 'cancelled' } : item))
+                                  );
+                                  setTicketFeedback({
+                                    type: 'success',
+                                    text: `Ticket ${resItem.booking_code} cancelled & seat(s) ${(resItem.seat_ids || []).join(', ')} released.`,
+                                  });
+                                } else {
+                                  setTicketFeedback({
+                                    type: 'error',
+                                    text: error || 'Failed to cancel ticket. Try again.',
+                                  });
+                                }
+                              }}
+                              style={{ padding: '4px 10px', fontSize: '11.5px' }}
+                            >
+                              {isBusy ? 'Cancelling...' : 'Confirm Cancel'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              disabled={isBusy}
+                              onClick={() => setConfirmCancelId(null)}
+                              style={{ padding: '4px 9px', fontSize: '11.5px' }}
+                            >
+                              Keep
+                            </button>
+                          </>
+                        )}
                       </div>
                     )}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </section>

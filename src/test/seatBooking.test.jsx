@@ -37,6 +37,7 @@ import {
 import ScreenSeatPreview from '../components/ScreenSeatPreview.jsx';
 import SeatSelectorView from '../components/SeatSelectorView.jsx';
 import { buildQrMatrix, formatTicketShowtime } from '../utils/ticketCanvas.js';
+import { getSeatCameraPose, getHallCameraPose } from '../utils/cinema3dRenderer.js';
 
 describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
   beforeEach(() => {
@@ -70,6 +71,20 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
       expect(balconyRight.comfortLevel).toBe('balcony');
       expect(balconyRight.verticalTiltDeg).toBeLessThan(0);
       expect(balconyRight.horizontalAngleDeg).toBeGreaterThan(0);
+    });
+
+    it('computes distinct 3D seated POV poses for front, center, and balcony seats plus 3D hall orbit', () => {
+      const frontPose = getSeatCameraPose('A1');
+      const sweetPose = getSeatCameraPose('E6');
+      const balconyPose = getSeatCameraPose('H12');
+      const hallPose = getHallCameraPose();
+
+      expect(frontPose.eye.z).toBeLessThan(sweetPose.eye.z);
+      expect(balconyPose.eye.y).toBeGreaterThan(sweetPose.eye.y);
+      expect(frontPose.pitch).toBeGreaterThan(balconyPose.pitch);
+      expect(frontPose.yaw).toBeGreaterThan(0);
+      expect(balconyPose.yaw).toBeLessThan(0);
+      expect(hallPose.eye.y).toBeGreaterThan(balconyPose.eye.y);
     });
   });
 

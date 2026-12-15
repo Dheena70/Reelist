@@ -2,7 +2,7 @@ import { SEAT_ROWS, COLS_PER_ROW, parseSeatId, isBestViewZoneSeat } from './seat
 
 /**
  * Returns 3D auditorium world coordinates (in meters) for a given seat.
- * Screen sits at z = 0.3; rows step back and upward toward the Royal Balcony.
+ * Screen sits at z = 0.35; rows step back and upward toward the Royal Balcony.
  */
 export function getSeatWorldPos(rowIndex, colNumber) {
   const isRightWing = colNumber >= 7;
@@ -15,8 +15,8 @@ export function getSeatWorldPos(rowIndex, colNumber) {
   const balconyGap = rowIndex >= 6 ? 0.75 : 0;
   const z = 5.0 + rowIndex * 1.42 + frontGap + balconyGap;
 
-  const balconyRise = rowIndex >= 6 ? 0.52 : 0;
-  const y = 0.35 + rowIndex * 0.36 + balconyRise;
+  const balconyRise = rowIndex >= 6 ? 0.56 : 0;
+  const y = 0.38 + rowIndex * 0.38 + balconyRise;
 
   return { x, y, z };
 }
@@ -25,10 +25,10 @@ export function getSeatWorldPos(rowIndex, colNumber) {
  * Computes elevated 3D Hall orbit camera pose looking across all rows toward the screen.
  */
 export function getHallCameraPose(orbitYaw = -0.44, orbitPitch = 0.42, zoom = 1) {
-  const target = { x: 0, y: 2.3, z: 9.2 };
+  const target = { x: 0, y: 2.35, z: 9.2 };
   const clampedZoom = Math.max(0.65, Math.min(2.1, zoom));
   const clampedPitch = Math.max(0.12, Math.min(1.05, orbitPitch));
-  const radius = 16.4 / clampedZoom;
+  const radius = 16.2 / clampedZoom;
 
   const horizontalDist = radius * Math.cos(clampedPitch);
   const eye = {
@@ -44,11 +44,13 @@ export function getHallCameraPose(orbitYaw = -0.44, orbitPitch = 0.42, zoom = 1)
   const flatDist = Math.hypot(dx, dz) || 0.001;
   const pitch = Math.atan2(dy, flatDist);
 
-  return { eye, yaw, pitch, fovScale: 1.08 };
+  return { eye, yaw, pitch, fovScale: 1.04 };
 }
 
 /**
- * Computes first-person eye camera pose seated inside `seatId`, aimed at the screen center.
+ * Computes realistic first-person human eye camera pose seated inside `seatId`.
+ * Blends forward chair orientation with natural gaze toward the screen so
+ * side angles, front-row upward tilt, and elevated balcony depth feel authentic.
  */
 export function getSeatCameraPose(seatId = 'E6', headYaw = 0, headPitch = 0, zoom = 1) {
   const parsed = parseSeatId(seatId) || parseSeatId('E6');
@@ -56,16 +58,21 @@ export function getSeatCameraPose(seatId = 'E6', headYaw = 0, headPitch = 0, zoo
   const eye = {
     x: seatPos.x,
     y: seatPos.y + 1.18,
-    z: seatPos.z - 0.12,
+    z: seatPos.z - 0.1,
   };
 
-  // Look toward center of screen at (0, 4.35, 0.3)
+  // Screen center sits at (0, 4.45, 0.35)
   const dx = 0 - eye.x;
-  const dy = 4.35 - eye.y;
-  const dz = 0.3 - eye.z;
-  const baseYaw = Math.atan2(dx, -dz);
+  const dy = 4.45 - eye.y;
+  const dz = 0.35 - eye.z;
+  const screenYaw = Math.atan2(dx, -dz);
   const flatDist = Math.hypot(dx, dz) || 0.001;
-  const basePitch = Math.atan2(dy, flatDist);
+  const screenPitch = Math.atan2(dy, flatDist);
+
+  // Relaxed seated head posture: partial natural turn rather than 100% locked aim,
+  // preserving true lateral & vertical perspective across front/side/balcony seats.
+  const naturalYaw = screenYaw * 0.56;
+  const naturalPitch = 0.06 + screenPitch * 0.55;
 
   const clampedHeadYaw = Math.max(-0.95, Math.min(0.95, headYaw));
   const clampedHeadPitch = Math.max(-0.45, Math.min(0.55, headPitch));
@@ -73,9 +80,9 @@ export function getSeatCameraPose(seatId = 'E6', headYaw = 0, headPitch = 0, zoo
 
   return {
     eye,
-    yaw: baseYaw + clampedHeadYaw,
-    pitch: basePitch + clampedHeadPitch,
-    fovScale: 0.92 * clampedZoom,
+    yaw: naturalYaw + clampedHeadYaw,
+    pitch: naturalPitch + clampedHeadPitch,
+    fovScale: 0.78 * clampedZoom,
     seatRowIndex: parsed.rowIndex,
     seatColNumber: parsed.colNumber,
   };
@@ -113,9 +120,9 @@ function projectPoint(point, cam, width, height) {
   const sinP = Math.sin(cam.pitch);
   const ry = ty * cosP + rzTemp * sinP;
   const forward = -ty * sinP + rzTemp * cosP;
-  // Because camera looks along -Z in world space, camera depth = -forward
+  // Camera looks toward -Z in world space
   const depth = -forward;
-  if (depth < 0.25) return null;
+  if (depth < 0.28) return null;
 
   const focal = Math.min(width, height) * (cam.fovScale || 1.0);
   const sx = width * 0.5 + (rx / depth) * focal;
@@ -142,25 +149,156 @@ function drawPolygon(ctx, pts, fillStyle, strokeStyle, lineWidth = 1) {
   }
 }
 
+/**
+ * Draws realistic cinema side walls (acoustic rib columns + warm wall sconces + EXIT signs),
+ * sloped acoustic ceiling beams, and front stage plinth.
+ */
+function drawAuditoriumShell(ctx, cam, width, height, mode) {
+  const wallX = 7.75;
+  const zFront = 0.2;
+  const zBack = 19.6;
+  const ceilYFront = 8.4;
+  const ceilYBack = 9.5;
+
+  // Left & Right Main Wall Surfaces (visible mainly in Seat POV & angled Hall view)
+  if (mode === 'seat') {
+    const leftWall = [
+      projectPoint({ x: -wallX, y: ceilYFront, z: zFront }, cam, width, height),
+      projectPoint({ x: -wallX, y: ceilYBack, z: zBack }, cam, width, height),
+      projectPoint({ x: -wallX, y: 3.9, z: zBack }, cam, width, height),
+      projectPoint({ x: -wallX, y: 0, z: zFront }, cam, width, height),
+    ];
+    const rightWall = [
+      projectPoint({ x: wallX, y: ceilYBack, z: zBack }, cam, width, height),
+      projectPoint({ x: wallX, y: ceilYFront, z: zFront }, cam, width, height),
+      projectPoint({ x: wallX, y: 0, z: zFront }, cam, width, height),
+      projectPoint({ x: wallX, y: 3.9, z: zBack }, cam, width, height),
+    ];
+    drawPolygon(ctx, leftWall, '#0c0d14', 'rgba(255,255,255,0.03)', 1);
+    drawPolygon(ctx, rightWall, '#0c0d14', 'rgba(255,255,255,0.03)', 1);
+
+    // Ceiling dark canopy
+    const ceiling = [
+      projectPoint({ x: -wallX, y: ceilYFront, z: zFront }, cam, width, height),
+      projectPoint({ x: wallX, y: ceilYFront, z: zFront }, cam, width, height),
+      projectPoint({ x: wallX, y: ceilYBack, z: zBack }, cam, width, height),
+      projectPoint({ x: -wallX, y: ceilYBack, z: zBack }, cam, width, height),
+    ];
+    drawPolygon(ctx, ceiling, '#07070b', null);
+  }
+
+  // Acoustic wall ribs + warm sconce glow lamps along left & right walls
+  const ribZs = [4.0, 7.6, 11.2, 14.8];
+  for (const rz of ribZs) {
+    const floorY = Math.max(0, (rz - 3.0) * 0.24);
+    const ceilY = ceilYFront + ((rz - zFront) / (zBack - zFront)) * (ceilYBack - ceilYFront);
+
+    for (const side of [-1, 1]) {
+      const wx = side * (wallX - 0.08);
+      const pTop = projectPoint({ x: wx, y: ceilY - 0.1, z: rz }, cam, width, height);
+      const pBot = projectPoint({ x: wx, y: floorY, z: rz }, cam, width, height);
+      if (pTop && pBot) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(pTop.x, pTop.y);
+        ctx.lineTo(pBot.x, pBot.y);
+        ctx.stroke();
+      }
+
+      // Warm cinema wall sconce lamp
+      const sconcePos = projectPoint({ x: side * (wallX - 0.2), y: floorY + 2.85, z: rz }, cam, width, height);
+      if (sconcePos && sconcePos.depth < 19) {
+        const glowR = Math.max(10, Math.min(34, 150 / sconcePos.depth));
+        const g = ctx.createRadialGradient(sconcePos.x, sconcePos.y, 1, sconcePos.x, sconcePos.y, glowR);
+        g.addColorStop(0, 'rgba(251, 191, 36, 0.85)');
+        g.addColorStop(0.35, 'rgba(232, 181, 77, 0.28)');
+        g.addColorStop(1, 'rgba(232, 181, 77, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(sconcePos.x, sconcePos.y, glowR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Ceiling cross-beam & Dolby Atmos speaker pods (visible in Seat POV looking up or wide view)
+    if (mode === 'seat') {
+      const cLeft = projectPoint({ x: -wallX, y: ceilY - 0.05, z: rz }, cam, width, height);
+      const cRight = projectPoint({ x: wallX, y: ceilY - 0.05, z: rz }, cam, width, height);
+      if (cLeft && cRight) {
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(cLeft.x, cLeft.y);
+        ctx.lineTo(cRight.x, cRight.y);
+        ctx.stroke();
+      }
+      for (const spX of [-2.8, 2.8]) {
+        const sp = projectPoint({ x: spX, y: ceilY - 0.14, z: rz + 0.3 }, cam, width, height);
+        if (sp && sp.depth < 18) {
+          ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
+          ctx.strokeStyle = 'rgba(232, 181, 77, 0.24)';
+          ctx.lineWidth = 1;
+          ctx.fillRect(sp.x - 5, sp.y - 3, 10, 5);
+          ctx.strokeRect(sp.x - 5, sp.y - 3, 10, 5);
+        }
+      }
+    }
+  }
+
+  // Front Stage Floor & Carpet Reflection + Stage Plinth under Screen
+  const frontCarpet = [
+    projectPoint({ x: -wallX, y: 0, z: 0.4 }, cam, width, height),
+    projectPoint({ x: wallX, y: 0, z: 0.4 }, cam, width, height),
+    projectPoint({ x: wallX, y: 0, z: 4.9 }, cam, width, height),
+    projectPoint({ x: -wallX, y: 0, z: 4.9 }, cam, width, height),
+  ];
+  drawPolygon(ctx, frontCarpet, 'rgba(19, 16, 28, 0.95)', 'rgba(232, 181, 77, 0.08)', 1);
+
+  const stagePlinth = [
+    projectPoint({ x: -7.5, y: 1.45, z: 0.7 }, cam, width, height),
+    projectPoint({ x: 7.5, y: 1.45, z: 0.7 }, cam, width, height),
+    projectPoint({ x: 7.5, y: 0, z: 1.35 }, cam, width, height),
+    projectPoint({ x: -7.5, y: 0, z: 1.35 }, cam, width, height),
+  ];
+  drawPolygon(ctx, stagePlinth, '#120d14', 'rgba(232, 181, 77, 0.18)', 1);
+
+  // Glowing green EXIT badges at stage front corners
+  for (const side of [-1, 1]) {
+    const exitPos = projectPoint({ x: side * 7.25, y: 2.35, z: 2.1 }, cam, width, height);
+    if (exitPos) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.88)';
+      ctx.fillRect(exitPos.x - 10, exitPos.y - 4, 20, 9);
+      ctx.fillStyle = '#022c22';
+      ctx.font = '800 6px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('EXIT', exitPos.x, exitPos.y + 0.5);
+      ctx.restore();
+    }
+  }
+}
+
 function drawCurvedScreen(ctx, cam, width, height, movieTitle, screenImageEl) {
-  const halfW = 7.1;
+  const halfW = 7.15;
   const yBottom = 1.65;
-  const yTop = 7.45;
+  const yTop = 7.55;
   const baseZ = 0.35;
-  const curve = 0.58;
+  const curve = 0.6;
   const strips = 12;
 
   const cornerTopLeft = projectPoint({ x: -halfW, y: yTop, z: baseZ + curve }, cam, width, height);
   const cornerBottomRight = projectPoint({ x: halfW, y: yBottom, z: baseZ + curve }, cam, width, height);
 
-  // Subtle screen glow halo
+  // Screen glow halo illuminating theater front
   if (cornerTopLeft && cornerBottomRight) {
     const cx = (cornerTopLeft.x + cornerBottomRight.x) * 0.5;
     const cy = (cornerTopLeft.y + cornerBottomRight.y) * 0.5;
-    const rx = Math.max(80, Math.abs(cornerBottomRight.x - cornerTopLeft.x) * 0.65);
-    const halo = ctx.createRadialGradient(cx, cy, rx * 0.1, cx, cy, rx * 1.15);
-    halo.addColorStop(0, 'rgba(232, 181, 77, 0.22)');
-    halo.addColorStop(0.55, 'rgba(56, 189, 248, 0.08)');
+    const rx = Math.max(85, Math.abs(cornerBottomRight.x - cornerTopLeft.x) * 0.72);
+    const halo = ctx.createRadialGradient(cx, cy, rx * 0.08, cx, cy, rx * 1.2);
+    halo.addColorStop(0, 'rgba(232, 181, 77, 0.24)');
+    halo.addColorStop(0.5, 'rgba(56, 189, 248, 0.1)');
     halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = halo;
     ctx.fillRect(0, 0, width, height);
@@ -168,19 +306,19 @@ function drawCurvedScreen(ctx, cam, width, height, movieTitle, screenImageEl) {
 
   // Red velvet side curtains framing the stage
   const leftCurtain = [
-    projectPoint({ x: -8.9, y: yTop + 0.7, z: baseZ + curve + 0.15 }, cam, width, height),
-    projectPoint({ x: -halfW - 0.15, y: yTop + 0.35, z: baseZ + curve }, cam, width, height),
-    projectPoint({ x: -halfW - 0.15, y: 0.1, z: baseZ + curve }, cam, width, height),
-    projectPoint({ x: -8.9, y: 0.1, z: baseZ + curve + 0.15 }, cam, width, height),
+    projectPoint({ x: -7.75, y: yTop + 0.75, z: baseZ + curve + 0.18 }, cam, width, height),
+    projectPoint({ x: -halfW - 0.14, y: yTop + 0.3, z: baseZ + curve }, cam, width, height),
+    projectPoint({ x: -halfW - 0.14, y: 0.1, z: baseZ + curve }, cam, width, height),
+    projectPoint({ x: -7.75, y: 0.1, z: baseZ + curve + 0.18 }, cam, width, height),
   ];
   const rightCurtain = [
-    projectPoint({ x: halfW + 0.15, y: yTop + 0.35, z: baseZ + curve }, cam, width, height),
-    projectPoint({ x: 8.9, y: yTop + 0.7, z: baseZ + curve + 0.15 }, cam, width, height),
-    projectPoint({ x: 8.9, y: 0.1, z: baseZ + curve + 0.15 }, cam, width, height),
-    projectPoint({ x: halfW + 0.15, y: 0.1, z: baseZ + curve }, cam, width, height),
+    projectPoint({ x: halfW + 0.14, y: yTop + 0.3, z: baseZ + curve }, cam, width, height),
+    projectPoint({ x: 7.75, y: yTop + 0.75, z: baseZ + curve + 0.18 }, cam, width, height),
+    projectPoint({ x: 7.75, y: 0.1, z: baseZ + curve + 0.18 }, cam, width, height),
+    projectPoint({ x: halfW + 0.14, y: 0.1, z: baseZ + curve }, cam, width, height),
   ];
-  drawPolygon(ctx, leftCurtain, '#5b121b', 'rgba(220, 38, 38, 0.28)', 1);
-  drawPolygon(ctx, rightCurtain, '#5b121b', 'rgba(220, 38, 38, 0.28)', 1);
+  drawPolygon(ctx, leftCurtain, '#4c0f18', 'rgba(220, 38, 38, 0.25)', 1);
+  drawPolygon(ctx, rightCurtain, '#4c0f18', 'rgba(220, 38, 38, 0.25)', 1);
 
   const imgReady = screenImageEl && screenImageEl.complete && screenImageEl.naturalWidth > 0;
   let minX = Infinity;
@@ -263,7 +401,7 @@ function drawCurvedScreen(ctx, cam, width, height, movieTitle, screenImageEl) {
     }
 
     if (fullTopLeft && fullTopRight && fullBotRight && fullBotLeft) {
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(fullTopLeft.x, fullTopLeft.y);
@@ -291,6 +429,7 @@ function getSeatColors(seatId, { isOccupied, isSelected, isPreview, inBestZone }
       back: '#22c55e',
       top: '#4ade80',
       base: '#15803d',
+      arm: '#166534',
       stroke: '#dcfce7',
     };
   }
@@ -299,6 +438,7 @@ function getSeatColors(seatId, { isOccupied, isSelected, isPreview, inBestZone }
       back: '#f59e0b',
       top: '#fde047',
       base: '#b45309',
+      arm: '#92400e',
       stroke: '#ffffff',
     };
   }
@@ -307,6 +447,7 @@ function getSeatColors(seatId, { isOccupied, isSelected, isPreview, inBestZone }
       back: '#27272e',
       top: '#32323c',
       base: '#18181d',
+      arm: '#1f2029',
       stroke: 'rgba(255,255,255,0.06)',
     };
   }
@@ -315,15 +456,80 @@ function getSeatColors(seatId, { isOccupied, isSelected, isPreview, inBestZone }
       back: '#d97706',
       top: '#fbbf24',
       base: '#92400e',
+      arm: '#78350f',
       stroke: 'rgba(254, 240, 138, 0.45)',
     };
   }
   return {
-    back: '#e2e8f0',
+    back: '#cbd5e1',
     top: '#f8fafc',
-    base: '#94a3b8',
+    base: '#64748b',
+    arm: '#475569',
     stroke: 'rgba(15, 23, 42, 0.45)',
   };
+}
+
+/**
+ * Draws stadium tier concrete risers, glowing step LED strips, and balcony divider rail.
+ */
+function drawTierRisers(ctx, cam, width, height, mode) {
+  for (let rIdx = 0; rIdx < SEAT_ROWS.length; rIdx++) {
+    const rowMeta = SEAT_ROWS[rIdx];
+    const rowCenter = getSeatWorldPos(rIdx, 6);
+    const prevY = rIdx === 0 ? 0 : getSeatWorldPos(rIdx - 1, 6).y;
+    const zFrontEdge = rowCenter.z - 0.64;
+    const zBackEdge = rowCenter.z + 0.68;
+
+    // Stepped deck floor for this row
+    const deckQuad = [
+      projectPoint({ x: -7.5, y: rowCenter.y, z: zFrontEdge }, cam, width, height),
+      projectPoint({ x: 7.5, y: rowCenter.y, z: zFrontEdge }, cam, width, height),
+      projectPoint({ x: 7.5, y: rowCenter.y, z: zBackEdge }, cam, width, height),
+      projectPoint({ x: -7.5, y: rowCenter.y, z: zBackEdge }, cam, width, height),
+    ];
+    drawPolygon(ctx, deckQuad, '#11121c', 'rgba(255,255,255,0.03)', 0.6);
+
+    // Vertical riser face
+    const riserFace = [
+      projectPoint({ x: -7.5, y: rowCenter.y, z: zFrontEdge }, cam, width, height),
+      projectPoint({ x: 7.5, y: rowCenter.y, z: zFrontEdge }, cam, width, height),
+      projectPoint({ x: 7.5, y: prevY, z: zFrontEdge }, cam, width, height),
+      projectPoint({ x: -7.5, y: prevY, z: zFrontEdge }, cam, width, height),
+    ];
+    drawPolygon(ctx, riserFace, '#090a10', null);
+
+    // Glowing amber aisle step strip
+    const leftEdge = projectPoint({ x: -0.58, y: rowCenter.y + 0.03, z: zFrontEdge + 0.05 }, cam, width, height);
+    const rightEdge = projectPoint({ x: 0.58, y: rowCenter.y + 0.03, z: zFrontEdge + 0.05 }, cam, width, height);
+    if (leftEdge && rightEdge) {
+      ctx.strokeStyle = 'rgba(232, 181, 77, 0.45)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(leftEdge.x, leftEdge.y);
+      ctx.lineTo(rightEdge.x, rightEdge.y);
+      ctx.stroke();
+
+      if (mode === 'hall') {
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.9)';
+        ctx.font = '700 10px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(rowMeta.row, (leftEdge.x + rightEdge.x) * 0.5, leftEdge.y - 5);
+      }
+    }
+
+    // Balcony glass parapet railing in front of Row G (idx 6)
+    if (rIdx === 6) {
+      const railTop = rowCenter.y + 0.85;
+      const railQuad = [
+        projectPoint({ x: -7.2, y: railTop, z: zFrontEdge - 0.1 }, cam, width, height),
+        projectPoint({ x: 7.2, y: railTop, z: zFrontEdge - 0.1 }, cam, width, height),
+        projectPoint({ x: 7.2, y: rowCenter.y, z: zFrontEdge - 0.1 }, cam, width, height),
+        projectPoint({ x: -7.2, y: rowCenter.y, z: zFrontEdge - 0.1 }, cam, width, height),
+      ];
+      drawPolygon(ctx, railQuad, 'rgba(56, 189, 248, 0.07)', 'rgba(232, 181, 77, 0.35)', 1.2);
+    }
+  }
 }
 
 /**
@@ -347,47 +553,20 @@ export function renderAuditoriumScene({
 
   // Background atmosphere
   const bg = ctx.createLinearGradient(0, 0, 0, height);
-  bg.addColorStop(0, '#050508');
-  bg.addColorStop(0.55, '#0b0c14');
-  bg.addColorStop(1, '#040407');
+  bg.addColorStop(0, '#040407');
+  bg.addColorStop(0.5, '#090a11');
+  bg.addColorStop(1, '#040406');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
 
-  // Auditorium floor & stepped aisle runners
-  const floorQuad = [
-    projectPoint({ x: -8.6, y: 0.0, z: 2.5 }, cam, width, height),
-    projectPoint({ x: 8.6, y: 0.0, z: 2.5 }, cam, width, height),
-    projectPoint({ x: 8.6, y: 3.8, z: 18.5 }, cam, width, height),
-    projectPoint({ x: -8.6, y: 3.8, z: 18.5 }, cam, width, height),
-  ];
-  drawPolygon(ctx, floorQuad, 'rgba(16, 17, 26, 0.92)', null);
+  // Draw walls, sconces, ceiling, stage plinth & EXIT signs
+  drawAuditoriumShell(ctx, cam, width, height, mode);
 
-  // Draw curved cinema screen + red curtains
+  // Draw curved cinema screen + red velvet curtains
   const screenRect = drawCurvedScreen(ctx, cam, width, height, movieTitle, screenImageEl);
 
-  // Center aisle glowing stair markers + row letters
-  for (let rIdx = 0; rIdx < SEAT_ROWS.length; rIdx++) {
-    const rowMeta = SEAT_ROWS[rIdx];
-    const rowCenter = getSeatWorldPos(rIdx, 6);
-    const leftEdge = projectPoint({ x: -0.58, y: rowCenter.y + 0.04, z: rowCenter.z }, cam, width, height);
-    const rightEdge = projectPoint({ x: 0.58, y: rowCenter.y + 0.04, z: rowCenter.z }, cam, width, height);
-    if (leftEdge && rightEdge) {
-      ctx.strokeStyle = 'rgba(232, 181, 77, 0.35)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(leftEdge.x, leftEdge.y);
-      ctx.lineTo(rightEdge.x, rightEdge.y);
-      ctx.stroke();
-
-      if (mode === 'hall') {
-        ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
-        ctx.font = '700 10px "IBM Plex Mono", monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(rowMeta.row, (leftEdge.x + rightEdge.x) * 0.5, leftEdge.y - 4);
-      }
-    }
-  }
+  // Draw stepped risers, glowing aisle steps & balcony parapet
+  drawTierRisers(ctx, cam, width, height, mode);
 
   // Build seat descriptors and depth-sort back-to-front
   const occupiedSet = new Set(occupiedSeats);
@@ -398,11 +577,13 @@ export function renderAuditoriumScene({
   for (let rIdx = 0; rIdx < SEAT_ROWS.length; rIdx++) {
     const rowLetter = SEAT_ROWS[rIdx].row;
     for (let col = 1; col <= COLS_PER_ROW; col++) {
-      // In Seat POV mode, hide the seat the camera is inside and rows behind camera
-      if (hideOwnSeat && activeParsed && rIdx === activeParsed.rowIndex && col === activeParsed.colNumber) {
-        continue;
-      }
       const pos = getSeatWorldPos(rIdx, col);
+      // In Seat POV mode, hide own seat AND seats strictly behind the viewer's head
+      if (hideOwnSeat && activeParsed) {
+        if (rIdx === activeParsed.rowIndex && col === activeParsed.colNumber) continue;
+        if (pos.z > cam.eye.z + 0.35) continue;
+      }
+
       const dx = pos.x - cam.eye.x;
       const dy = pos.y + 0.45 - cam.eye.y;
       const dz = pos.z - cam.eye.z;
@@ -420,7 +601,7 @@ export function renderAuditoriumScene({
   seatQueue.sort((a, b) => b.distSq - a.distSq);
 
   const seatHitboxes = [];
-  const seatW = 0.32;
+  const seatW = 0.31;
 
   for (let i = 0; i < seatQueue.length; i++) {
     const item = seatQueue[i];
@@ -434,24 +615,37 @@ export function renderAuditoriumScene({
 
     // Seat cushion base
     const basePts = [
-      projectPoint({ x: pos.x - seatW, y: pos.y + 0.16, z: pos.z - 0.3 }, cam, width, height),
-      projectPoint({ x: pos.x + seatW, y: pos.y + 0.16, z: pos.z - 0.3 }, cam, width, height),
-      projectPoint({ x: pos.x + seatW, y: pos.y + 0.16, z: pos.z + 0.12 }, cam, width, height),
-      projectPoint({ x: pos.x - seatW, y: pos.y + 0.16, z: pos.z + 0.12 }, cam, width, height),
+      projectPoint({ x: pos.x - seatW, y: pos.y + 0.2, z: pos.z - 0.3 }, cam, width, height),
+      projectPoint({ x: pos.x + seatW, y: pos.y + 0.2, z: pos.z - 0.3 }, cam, width, height),
+      projectPoint({ x: pos.x + seatW, y: pos.y + 0.2, z: pos.z + 0.14 }, cam, width, height),
+      projectPoint({ x: pos.x - seatW, y: pos.y + 0.2, z: pos.z + 0.14 }, cam, width, height),
     ];
     // High backrest facing screen (-Z)
     const backPts = [
-      projectPoint({ x: pos.x - seatW, y: pos.y + 0.88, z: pos.z + 0.14 }, cam, width, height),
-      projectPoint({ x: pos.x + seatW, y: pos.y + 0.88, z: pos.z + 0.14 }, cam, width, height),
-      projectPoint({ x: pos.x + seatW, y: pos.y + 0.16, z: pos.z + 0.12 }, cam, width, height),
-      projectPoint({ x: pos.x - seatW, y: pos.y + 0.16, z: pos.z + 0.12 }, cam, width, height),
+      projectPoint({ x: pos.x - seatW, y: pos.y + 0.9, z: pos.z + 0.15 }, cam, width, height),
+      projectPoint({ x: pos.x + seatW, y: pos.y + 0.9, z: pos.z + 0.15 }, cam, width, height),
+      projectPoint({ x: pos.x + seatW, y: pos.y + 0.18, z: pos.z + 0.14 }, cam, width, height),
+      projectPoint({ x: pos.x - seatW, y: pos.y + 0.18, z: pos.z + 0.14 }, cam, width, height),
     ];
-    // Headrest highlight strip
+    // Headrest pad
     const headPts = [
-      projectPoint({ x: pos.x - seatW * 0.88, y: pos.y + 0.88, z: pos.z + 0.13 }, cam, width, height),
-      projectPoint({ x: pos.x + seatW * 0.88, y: pos.y + 0.88, z: pos.z + 0.13 }, cam, width, height),
-      projectPoint({ x: pos.x + seatW * 0.88, y: pos.y + 0.72, z: pos.z + 0.13 }, cam, width, height),
-      projectPoint({ x: pos.x - seatW * 0.88, y: pos.y + 0.72, z: pos.z + 0.13 }, cam, width, height),
+      projectPoint({ x: pos.x - seatW * 0.86, y: pos.y + 0.9, z: pos.z + 0.14 }, cam, width, height),
+      projectPoint({ x: pos.x + seatW * 0.86, y: pos.y + 0.9, z: pos.z + 0.14 }, cam, width, height),
+      projectPoint({ x: pos.x + seatW * 0.86, y: pos.y + 0.72, z: pos.z + 0.14 }, cam, width, height),
+      projectPoint({ x: pos.x - seatW * 0.86, y: pos.y + 0.72, z: pos.z + 0.14 }, cam, width, height),
+    ];
+    // Left & right padded armrests
+    const leftArm = [
+      projectPoint({ x: pos.x - seatW - 0.06, y: pos.y + 0.44, z: pos.z - 0.22 }, cam, width, height),
+      projectPoint({ x: pos.x - seatW + 0.02, y: pos.y + 0.44, z: pos.z - 0.22 }, cam, width, height),
+      projectPoint({ x: pos.x - seatW + 0.02, y: pos.y + 0.44, z: pos.z + 0.14 }, cam, width, height),
+      projectPoint({ x: pos.x - seatW - 0.06, y: pos.y + 0.44, z: pos.z + 0.14 }, cam, width, height),
+    ];
+    const rightArm = [
+      projectPoint({ x: pos.x + seatW - 0.02, y: pos.y + 0.44, z: pos.z - 0.22 }, cam, width, height),
+      projectPoint({ x: pos.x + seatW + 0.06, y: pos.y + 0.44, z: pos.z - 0.22 }, cam, width, height),
+      projectPoint({ x: pos.x + seatW + 0.06, y: pos.y + 0.44, z: pos.z + 0.14 }, cam, width, height),
+      projectPoint({ x: pos.x + seatW - 0.02, y: pos.y + 0.44, z: pos.z + 0.14 }, cam, width, height),
     ];
 
     if (backPts.some((p) => !p)) continue;
@@ -459,6 +653,8 @@ export function renderAuditoriumScene({
     drawPolygon(ctx, basePts, colors.base, null);
     drawPolygon(ctx, backPts, colors.back, colors.stroke, seatId === previewSeat ? 2 : 0.8);
     drawPolygon(ctx, headPts, colors.top, null);
+    drawPolygon(ctx, leftArm, colors.arm, null);
+    drawPolygon(ctx, rightArm, colors.arm, null);
 
     // Record screen bounding box for click selection in 3D Hall mode
     const xs = backPts.map((p) => p.x);

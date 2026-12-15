@@ -853,26 +853,49 @@ export default function SeatSelectorView({
               </div>
 
               {paymentMethod === 'upi_preview' ? (
-                <div style={{ fontSize: '11px', color: '#cbd5e1' }}>
-                  <input
-                    type="text"
-                    value={upiHandle}
-                    onChange={(e) => setUpiHandle(e.target.value)}
-                    placeholder="Optional UPI ID preview (e.g. name@okaxis)"
-                    style={{
-                      width: '100%',
-                      padding: '5px 8px',
-                      borderRadius: '6px',
-                      border: '1px solid rgba(255,255,255,0.12)',
-                      background: '#0b0b0f',
-                      color: '#f3f1ea',
-                      fontSize: '11.5px',
-                      marginBottom: '4px',
-                      boxSizing: 'border-box',
-                    }}
-                  />
-                  <span style={{ color: '#94a3b8' }}>
-                    Demo preview mode — locks seats in Supabase without charging any real money online.
+                <div style={{ fontSize: '11px', color: '#cbd5e1', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'rgba(255,255,255,0.03)', padding: '8px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.08)' }}>
+                    <div style={{ background: '#ffffff', padding: '4px', borderRadius: '6px', flexShrink: 0 }}>
+                      <svg
+                        width="54"
+                        height="54"
+                        viewBox="0 0 21 21"
+                        role="img"
+                        aria-label="UPI QR Preview"
+                        style={{ display: 'block' }}
+                      >
+                        <rect width="21" height="21" fill="#ffffff" />
+                        {buildQrMatrix(`upi-preview-${showtimeKey}-${grandTotal}`, 21).map((row, r) =>
+                          row.map((on, c) =>
+                            on ? <rect key={`${r}-${c}`} x={c} y={r} width={1} height={1} fill="#0f172a" /> : null
+                          )
+                        )}
+                      </svg>
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontWeight: 700, color: '#e8b54d', fontSize: '11.5px', marginBottom: '4px' }}>
+                        UPI / Card Preview (₹{grandTotal})
+                      </div>
+                      <input
+                        type="text"
+                        value={upiHandle}
+                        onChange={(e) => setUpiHandle(e.target.value)}
+                        placeholder="Optional UPI ID (e.g. name@okaxis)"
+                        style={{
+                          width: '100%',
+                          padding: '5px 8px',
+                          borderRadius: '6px',
+                          border: '1px solid rgba(255,255,255,0.12)',
+                          background: '#0b0b0f',
+                          color: '#f3f1ea',
+                          fontSize: '11.5px',
+                          boxSizing: 'border-box',
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <span style={{ color: '#94a3b8', lineHeight: 1.35 }}>
+                    Partner gateway test UI — locks seats in Supabase at ₹0 until Razorpay/Cashfree merchant keys are connected.
                   </span>
                 </div>
               ) : (

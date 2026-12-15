@@ -10,7 +10,7 @@ import {
 import MovieCard from './MovieCard.jsx';
 import { tmdb } from '../api/tmdb.js';
 import {
-  TAMIL_NADU_CITIES,
+  ALL_CITIES,
   getSavedCity,
   saveCity,
   getCityDetails,
@@ -245,7 +245,7 @@ export default function InTheatersSection({ onSelectMovie, onOpenShowtimes }) {
           </div>
           <div className="theaters-district-chips-container" role="region" aria-label="District selection">
             <div className="theaters-district-chips">
-              {TAMIL_NADU_CITIES.map((c) => (
+              {ALL_CITIES.map((c) => (
                 <button
                   key={c.id}
                   type="button"

@@ -271,6 +271,18 @@ export const TAMIL_NADU_CITIES = [
   }
 ];
 
+export const METRO_CITIES = [
+  { id: 'bengaluru', name: 'Bengaluru', tamilName: 'பெங்களூரு', region: 'Metro', theatersCount: 4 },
+  { id: 'hyderabad', name: 'Hyderabad', tamilName: 'ஹைதராபாத்', region: 'Metro', theatersCount: 4 },
+  { id: 'mumbai', name: 'Mumbai', tamilName: 'மும்பை', region: 'Metro', theatersCount: 4 },
+  { id: 'delhi-ncr', name: 'Delhi-NCR', tamilName: 'டெல்லி', region: 'Metro', theatersCount: 4 },
+  { id: 'kochi', name: 'Kochi', tamilName: 'கொச்சி', region: 'Metro', theatersCount: 3 },
+  { id: 'pune', name: 'Pune', tamilName: 'புனே', region: 'Metro', theatersCount: 3 },
+  { id: 'kolkata', name: 'Kolkata', tamilName: 'கொல்கத்தா', region: 'Metro', theatersCount: 3 },
+];
+
+export const ALL_CITIES = [...TAMIL_NADU_CITIES, ...METRO_CITIES];
+
 export const CITY_THEATERS = {
   "kallakurichi": [
     {
@@ -3595,6 +3607,195 @@ export const CITY_THEATERS = {
       "location": "Rajas City, Kavalkinaru, Kanyakumari Dist",
       "format": "Highway Cinema"
     }
+  ],
+  "bengaluru": [
+    {
+      "id": "bengaluru-th-1",
+      "name": "PVR IMAX Orion Mall",
+      "shortName": "PVR Orion Rajajinagar",
+      "location": "Brigade Gateway, Dr. Rajkumar Rd, Rajajinagar, Bengaluru",
+      "format": "IMAX Laser • 4K Dolby Atmos"
+    },
+    {
+      "id": "bengaluru-th-2",
+      "name": "PVR Phoenix Marketcity",
+      "shortName": "PVR Whitefield",
+      "location": "Whitefield Main Rd, Mahadevapura, Bengaluru",
+      "format": "4DX • 4K RGB Laser • Atmos"
+    },
+    {
+      "id": "bengaluru-th-3",
+      "name": "INOX Garuda Mall",
+      "shortName": "INOX MG Road",
+      "location": "Magrath Rd, Ashok Nagar, Bengaluru",
+      "format": "INSIGNIA • 4K Dolby 7.1"
+    },
+    {
+      "id": "bengaluru-th-4",
+      "name": "Urvashi Digital 4K Cinema",
+      "shortName": "Urvashi Lalbagh",
+      "location": "Lalbagh Main Rd, Sudhama Nagar, Bengaluru",
+      "format": "70mm 4K Laser • Dolby Atmos"
+    }
+  ],
+  "hyderabad": [
+    {
+      "id": "hyderabad-th-1",
+      "name": "AMB Cinemas (Gachibowli)",
+      "shortName": "AMB Kondapur",
+      "location": "Sarath City Capital Mall, Kondapur, Hyderabad",
+      "format": "M-Lounge • Barco 4K Laser • Dolby Atmos"
+    },
+    {
+      "id": "hyderabad-th-2",
+      "name": "Prasads Multiplex",
+      "shortName": "Prasads PCX",
+      "location": "NTR Gardens, Necklace Rd, Hyderabad",
+      "format": "PCX Large Format • 4K Dual Laser Atmos"
+    },
+    {
+      "id": "hyderabad-th-3",
+      "name": "PVR Nexus Mall Kukatpally",
+      "shortName": "PVR Kukatpally",
+      "location": "KPHB Colony, Kukatpally, Hyderabad",
+      "format": "P[XL] • 4K Laser • Dolby Atmos"
+    },
+    {
+      "id": "hyderabad-th-4",
+      "name": "Sudarshan 35mm 4K",
+      "shortName": "Sudarshan RTC X Roads",
+      "location": "RTC Cross Rd, Chikkadpally, Hyderabad",
+      "format": "4K RGB Laser • Dolby Atmos"
+    }
+  ],
+  "mumbai": [
+    {
+      "id": "mumbai-th-1",
+      "name": "PVR ICON Phoenix Palladium",
+      "shortName": "PVR Lower Parel",
+      "location": "High Street Phoenix, Lower Parel, Mumbai",
+      "format": "IMAX with Laser • LUXE • Dolby Atmos"
+    },
+    {
+      "id": "mumbai-th-2",
+      "name": "Maison INOX Jio World Drive",
+      "shortName": "INOX BKC",
+      "location": "Jio World Drive, Bandra Kurla Complex, Mumbai",
+      "format": "INSIGNIA • 4K Laser • Dolby Atmos"
+    },
+    {
+      "id": "mumbai-th-3",
+      "name": "PVR Citi Mall Andheri West",
+      "shortName": "PVR Andheri",
+      "location": "Link Rd, Andheri West, Mumbai",
+      "format": "4K RGB Laser • 3D • Dolby 7.1"
+    },
+    {
+      "id": "mumbai-th-4",
+      "name": "Gaiety Galaxy Cinemas",
+      "shortName": "Gaiety Bandra",
+      "location": "K.G. Marg, Bandra West, Mumbai",
+      "format": "4K Projection • Dolby Atmos"
+    }
+  ],
+  "delhi-ncr": [
+    {
+      "id": "delhi-th-1",
+      "name": "PVR Select CITYWALK IMAX",
+      "shortName": "PVR Saket",
+      "location": "Saket District Centre, New Delhi",
+      "format": "IMAX Laser • 4DX • Gold Class"
+    },
+    {
+      "id": "delhi-th-2",
+      "name": "PVR Director's Cut Ambience",
+      "shortName": "Director's Cut Vasant Kunj",
+      "location": "Ambience Mall, Vasant Kunj, New Delhi",
+      "format": "Luxury Recliner • 4K Dolby Atmos"
+    },
+    {
+      "id": "delhi-th-3",
+      "name": "INOX Insignia Epicuria",
+      "shortName": "INOX Nehru Place",
+      "location": "Nehru Place Metro Complex, New Delhi",
+      "format": "4K Laser • Dolby Atmos"
+    },
+    {
+      "id": "delhi-th-4",
+      "name": "Delite Cinema",
+      "shortName": "Delite Daryaganj",
+      "location": "Asaf Ali Rd, New Delhi",
+      "format": "Single Screen Heritage • 4K Atmos"
+    }
+  ],
+  "kochi": [
+    {
+      "id": "kochi-th-1",
+      "name": "PVR Lulu Mall",
+      "shortName": "PVR Lulu Edappally",
+      "location": "Lulu International Shopping Mall, Edappally, Kochi",
+      "format": "P[XL] • 4DX • 4K RGB Laser Atmos"
+    },
+    {
+      "id": "kochi-th-2",
+      "name": "Cinepolis Centre Square",
+      "shortName": "Cinepolis MG Road",
+      "location": "M.G. Road, Ernakulam, Kochi",
+      "format": "IMAX • VIP Recliner • Atmos"
+    },
+    {
+      "id": "kochi-th-3",
+      "name": "Vanitha Vineetha Multiplex",
+      "shortName": "Vanitha Edappally",
+      "location": "NH 66 Bypass, Edappally, Kochi",
+      "format": "Twin 4K Dolby Atmos"
+    }
+  ],
+  "pune": [
+    {
+      "id": "pune-th-1",
+      "name": "PVR ICON The Pavilion",
+      "shortName": "PVR SB Road",
+      "location": "Senapati Bapat Rd, Shivajinagar, Pune",
+      "format": "4DX • LUXE • 4K Dolby Atmos"
+    },
+    {
+      "id": "pune-th-2",
+      "name": "INOX Bund Garden",
+      "shortName": "INOX Bund Garden",
+      "location": "Bund Garden Rd, Camp, Pune",
+      "format": "INSIGNIA • 4K Laser • Atmos"
+    },
+    {
+      "id": "pune-th-3",
+      "name": "Cinepolis Seasons Mall",
+      "shortName": "Cinepolis Hadapsar",
+      "location": "Magarpatta City, Hadapsar, Pune",
+      "format": "IMAX • 4K 3D • Dolby 7.1"
+    }
+  ],
+  "kolkata": [
+    {
+      "id": "kolkata-th-1",
+      "name": "INOX South City Mall",
+      "shortName": "INOX South City",
+      "location": "Prince Anwar Shah Rd, Jadavpur, Kolkata",
+      "format": "IMAX • INSIGNIA • 4K Atmos"
+    },
+    {
+      "id": "kolkata-th-2",
+      "name": "PVR Mani Square",
+      "shortName": "PVR EM Bypass",
+      "location": "Mani Square Mall, EM Bypass, Kolkata",
+      "format": "4DX • 4K RGB Laser • Atmos"
+    },
+    {
+      "id": "kolkata-th-3",
+      "name": "Nandan West Bengal Film Centre",
+      "shortName": "Nandan Kolkata",
+      "location": "1/1 AJC Bose Rd, Rabindra Sadan, Kolkata",
+      "format": "Festival Auditorium • 4K DCP"
+    }
   ]
 };
 
@@ -3621,7 +3822,7 @@ export function saveCity(cityId) {
 }
 
 export function getCityDetails(cityId) {
-  return TAMIL_NADU_CITIES.find((c) => c.id === cityId) || TAMIL_NADU_CITIES[0];
+  return ALL_CITIES.find((c) => c.id === cityId) || ALL_CITIES[0];
 }
 
 export function getTheatersForCity(cityId) {

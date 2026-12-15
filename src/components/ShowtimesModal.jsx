@@ -18,6 +18,8 @@ import {
 import { posterUrl } from '../api/tmdb.js';
 import {
   TAMIL_NADU_CITIES,
+  METRO_CITIES,
+  ALL_CITIES,
   getTheatersForCity,
   getCityDetails,
   getSavedCity,
@@ -83,9 +85,9 @@ export default function ShowtimesModal({
   const modalRef = useRef(null);
 
   const filteredDistricts = useMemo(() => {
-    if (!districtSearch.trim()) return TAMIL_NADU_CITIES;
+    if (!districtSearch.trim()) return ALL_CITIES;
     const q = districtSearch.toLowerCase().trim();
-    return TAMIL_NADU_CITIES.filter(
+    return ALL_CITIES.filter(
       (c) => c.name.toLowerCase().includes(q) || c.tamilName.includes(q)
     );
   }, [districtSearch]);
@@ -198,7 +200,7 @@ export default function ShowtimesModal({
               <div className="city-selector-header">
                 <span className="city-selector-title">
                   <MapPin size={13} className="city-pin-icon" />
-                  <span>Select District / மாவட்டம் ({TAMIL_NADU_CITIES.length} Districts):</span>
+                  <span>Select City / District ({TAMIL_NADU_CITIES.length} TN Districts + {METRO_CITIES.length} Metros):</span>
                 </span>
                 <span className="city-current-badge">
                   📍 <strong>{cityDetails.tamilName}</strong> ({cityDetails.name}) • {theaters.length} Theaters
@@ -211,7 +213,7 @@ export default function ShowtimesModal({
                   <input
                     type="text"
                     className="city-search-input"
-                    placeholder="Search any TN district... (கள்ளக்குறிச்சி, சேலம், கோவை, திருப்பூர்...)"
+                    placeholder="Search TN district or metro (Chennai, Bengaluru, Mumbai, Hyderabad...)"
                     value={districtSearch}
                     onChange={(e) => setDistrictSearch(e.target.value)}
                   />

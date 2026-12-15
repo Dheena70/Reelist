@@ -768,6 +768,83 @@ export const tmdb = {
     };
   },
 
+  catalogStream: async (lang = 'all', signal) => {
+    const todayISO = toLocalIsoDate(new Date());
+    const minStreamISO = getRollingDateRange(365, 0).gte;
+
+    const formatStreamItems = (items) =>
+      (Array.isArray(items) ? items : [])
+        .filter((m) => m?.id && m?.poster_path && m?.release_date && m.release_date <= todayISO && (m.vote_count || 0) >= 15)
+        .map((m) => ({
+          ...m,
+          media_type: 'movie',
+          release_label: 'OTT • Rent/Buy',
+        }));
+
+    if (lang === 'all') {
+      const [south, hindi, english] = await Promise.all([
+        safeResults(
+          tmdbGet('/discover/movie', {
+            with_original_language: 'ta|te|ml|kn',
+            region: 'IN',
+            with_release_type: '4',
+            'release_date.gte': minStreamISO,
+            'release_date.lte': todayISO,
+            'vote_count.gte': 15,
+            sort_by: 'popularity.desc',
+            page: 1,
+          }, signal)
+        ),
+        safeResults(
+          tmdbGet('/discover/movie', {
+            with_original_language: 'hi',
+            region: 'IN',
+            with_release_type: '4',
+            'release_date.gte': minStreamISO,
+            'release_date.lte': todayISO,
+            'vote_count.gte': 20,
+            sort_by: 'popularity.desc',
+            page: 1,
+          }, signal)
+        ),
+        safeResults(
+          tmdbGet('/discover/movie', {
+            with_original_language: 'en',
+            region: 'IN',
+            with_release_type: '4',
+            'release_date.gte': minStreamISO,
+            'release_date.lte': todayISO,
+            'vote_count.gte': 40,
+            sort_by: 'popularity.desc',
+            page: 1,
+          }, signal)
+        ),
+      ]);
+
+      return {
+        results: interleaveResults([
+          formatStreamItems(south),
+          formatStreamItems(hindi),
+          formatStreamItems(english),
+        ]),
+      };
+    }
+
+    const langStream = await safeResults(
+      tmdbGet('/discover/movie', {
+        with_original_language: lang,
+        region: 'IN',
+        with_release_type: '4',
+        'release_date.gte': minStreamISO,
+        'release_date.lte': todayISO,
+        'vote_count.gte': lang === 'en' ? 30 : 10,
+        sort_by: 'popularity.desc',
+        page: 1,
+      }, signal)
+    );
+    return { results: formatStreamItems(langStream) };
+  },
+
   catalogTopRated: async ({ mediaType = 'movie' } = {}, signal) => {
     if (mediaType === 'tv') {
       const [indianTopTv, globalTopTv] = await Promise.all([

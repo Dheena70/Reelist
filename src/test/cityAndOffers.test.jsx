@@ -23,6 +23,7 @@ vi.mock('../lib/supabase.js', () => ({
 }));
 
 import { parseAppRoute, resolveCityIdFromSlug } from '../utils/cityRoutes.js';
+import { getTheatersForCity, ALL_CITIES, TAMIL_NADU_CITIES, METRO_CITIES } from '../data/theaters.js';
 import { evaluatePromoCode } from '../utils/offers.js';
 import EventsSection from '../components/EventsSection.jsx';
 
@@ -38,19 +39,34 @@ describe('City SEO Routing, Promo Offers & Live Events', () => {
     expect(resolveCityIdFromSlug('chennai')).toBe('chennai');
     expect(resolveCityIdFromSlug('tiruchirappalli')).toBe('trichy');
     expect(resolveCityIdFromSlug('ooty')).toBe('nilgiris');
+    expect(resolveCityIdFromSlug('bangalore')).toBe('bengaluru');
+    expect(resolveCityIdFromSlug('delhi')).toBe('delhi-ncr');
 
     expect(parseAppRoute('/movies/chennai', '')).toMatchObject({
       type: 'city_movies',
       cityId: 'chennai',
     });
+    expect(parseAppRoute('/movies/bengaluru', '')).toMatchObject({
+      type: 'city_movies',
+      cityId: 'bengaluru',
+    });
     expect(parseAppRoute('/events', '')).toEqual({
       type: 'section',
       section: 'events',
+    });
+    expect(parseAppRoute('/stream', '')).toEqual({
+      type: 'section',
+      section: 'stream',
     });
     expect(parseAppRoute('/in-theatres', '')).toEqual({
       type: 'section',
       section: 'now_playing',
     });
+
+    expect(ALL_CITIES.length).toBe(TAMIL_NADU_CITIES.length + METRO_CITIES.length);
+    expect(METRO_CITIES.length).toBeGreaterThanOrEqual(7);
+    expect(getTheatersForCity('mumbai').some((t) => /PVR ICON/i.test(t.name))).toBe(true);
+    expect(getTheatersForCity('hyderabad').some((t) => /AMB Cinemas/i.test(t.name))).toBe(true);
   });
 
   it('evaluates promo and bank codes accurately with minimum order enforcement', () => {

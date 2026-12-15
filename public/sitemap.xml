@@ -14,6 +14,11 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://reelist-ufzq.vercel.app/stream</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://reelist-ufzq.vercel.app/in-theatres</loc>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
@@ -23,6 +28,13 @@
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/bengaluru</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/hyderabad</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/mumbai</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/delhi-ncr</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/kochi</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/pune</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://reelist-ufzq.vercel.app/movies/kolkata</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
   <url><loc>https://reelist-ufzq.vercel.app/movies/chennai</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
   <url><loc>https://reelist-ufzq.vercel.app/movies/coimbatore</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
   <url><loc>https://reelist-ufzq.vercel.app/movies/madurai</loc><changefreq>daily</changefreq><priority>0.9</priority></url>

@@ -1,8 +1,8 @@
-import { TAMIL_NADU_CITIES, getCityDetails } from '../data/theaters.js';
+import { ALL_CITIES, getCityDetails } from '../data/theaters.js';
 
 /**
- * Clean URL slug lookup for Tamil Nadu districts so links like
- * `/movies/chennai` or `/movies/coimbatore` map directly to theater cities.
+ * Clean URL slug lookup for Tamil Nadu districts & India metro cities so links like
+ * `/movies/chennai` or `/movies/bengaluru` map directly to theater cities.
  */
 export function getCitySlug(city) {
   if (!city) return 'chennai';
@@ -11,7 +11,7 @@ export function getCitySlug(city) {
 }
 
 const SLUG_TO_CITY_ID = new Map();
-for (const city of TAMIL_NADU_CITIES) {
+for (const city of ALL_CITIES) {
   const id = String(city.id).toLowerCase();
   SLUG_TO_CITY_ID.set(id, city.id);
   const nameSlug = String(city.name || '')
@@ -24,7 +24,9 @@ for (const city of TAMIL_NADU_CITIES) {
 SLUG_TO_CITY_ID.set('tiruchirappalli', 'trichy');
 SLUG_TO_CITY_ID.set('kovai', 'coimbatore');
 SLUG_TO_CITY_ID.set('ooty', 'nilgiris');
-SLUG_TO_CITY_ID.set('kanyakumari', 'kanniyakumari');
+SLUG_TO_CITY_ID.set('kanyakumari', 'kanyakumari');
+SLUG_TO_CITY_ID.set('bangalore', 'bengaluru');
+SLUG_TO_CITY_ID.set('delhi', 'delhi-ncr');
 
 export function resolveCityIdFromSlug(slug) {
   if (!slug || typeof slug !== 'string') return null;
@@ -34,17 +36,17 @@ export function resolveCityIdFromSlug(slug) {
 
 export const TOP_SEO_CITIES = [
   'chennai',
+  'bengaluru',
+  'hyderabad',
+  'mumbai',
+  'delhi-ncr',
   'coimbatore',
   'madurai',
   'trichy',
   'salem',
   'kallakurichi',
-  'tiruppur',
-  'erode',
-  'vellore',
-  'thanjavur',
-  'tirunelveli',
-  'hosur',
+  'kochi',
+  'pune',
 ].map((id) => {
   const city = getCityDetails(id);
   return {
@@ -87,6 +89,9 @@ export function parseAppRoute(pathname = '/', hash = '') {
 
   if (cleanPath === '/events' || cleanHash === '#/events') {
     return { type: 'section', section: 'events' };
+  }
+  if (cleanPath === '/stream' || cleanHash === '#/stream') {
+    return { type: 'section', section: 'stream' };
   }
   if (cleanPath === '/in-theatres' || cleanPath === '/now-playing') {
     return { type: 'section', section: 'now_playing' };

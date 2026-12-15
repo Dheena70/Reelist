@@ -245,8 +245,14 @@ export default function App() {
     } else if (activeSection === 'events') {
       updatePageMeta({
         title: 'Live Events, Concerts, Comedy & Sports Tickets',
-        description: 'Book passes for concerts, stand-up comedy, live sports & stage plays across Chennai, Coimbatore, Madurai, Trichy & Salem.',
+        description: 'Book passes for concerts, stand-up comedy, live sports & stage plays across Chennai, Bengaluru, Mumbai, Coimbatore, Madurai, Trichy & Salem.',
         path: '/events',
+      });
+    } else if (activeSection === 'stream') {
+      updatePageMeta({
+        title: 'Reelist Stream — Rent, Buy & Watch Movies Online',
+        description: 'Discover digital OTT releases across Prime Video, Apple TV, Netflix, JioHotstar & YouTube with instant 4K trailers.',
+        path: '/stream',
       });
     } else if (activeSection === 'now_playing') {
       const cityInfo = getCityDetails(selectedCityId);
@@ -524,6 +530,8 @@ export default function App() {
           data = await tmdb.catalogInTheaters(catalogLanguage, signal);
         } else if (activeSection === 'upcoming') {
           data = await tmdb.catalogUpcoming(catalogLanguage, signal);
+        } else if (activeSection === 'stream') {
+          data = await tmdb.catalogStream(catalogLanguage, signal);
         } else if (activeSection === 'top_rated') {
           if (topRatedSource === 'reelist') {
             const { data: ratedItems } = await getReelistTopRated(20, 25);
@@ -790,6 +798,8 @@ export default function App() {
                       <h2 id="trending-heading" className="section-heading">
                         {activeSection === 'events'
                           ? 'Live Events, Concerts, Comedy & Sports'
+                          : activeSection === 'stream'
+                          ? `Reelist Stream • OTT & Digital${catalogLanguage !== 'all' ? ` (${getLanguageLabel(catalogLanguage)})` : ''}`
                           : !currentUser
                           ? 'Featured Cinema Posters'
                           : activeSection === 'now_playing'
@@ -806,11 +816,13 @@ export default function App() {
                       </h2>
                       <p className="section-subheading">
                         {activeSection === 'events'
-                          ? 'Book Concerts, Stand-Up Comedy, Sports & Stage Plays across Chennai, Coimbatore, Madurai, Trichy & Salem'
+                          ? 'Book Concerts, Stand-Up Comedy, Sports & Stage Plays across Chennai, Bengaluru, Mumbai, Coimbatore, Madurai, Trichy & Salem'
+                          : activeSection === 'stream'
+                          ? 'Stream, Rent & Buy Digital Releases (tap any title to see Prime Video, Apple TV, Netflix & JioHotstar links + 4K trailers)'
                           : !currentUser
                           ? 'Sign in to watch official trailers, reserve seats with Screen View preview, rate & review'
                           : activeSection === 'now_playing'
-                          ? `Now Showing in ${getCityDetails(selectedCityId).name} & across Tamil Nadu (verified theatrical releases)`
+                          ? `Now Showing in ${getCityDetails(selectedCityId).name} across 38 TN districts & major Indian metro cities`
                           : activeSection === 'upcoming'
                           ? 'Upcoming Theatrical Releases & Advance Premieres'
                           : activeSection === 'top_rated'
@@ -878,6 +890,20 @@ export default function App() {
                       >
                         <Sparkles size={14} />
                         <span>Events</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeSection === 'stream'}
+                        className={`format-switch-btn ${activeSection === 'stream' ? 'is-active' : ''}`}
+                        onClick={() => {
+                          setActiveSection('stream');
+                          setMediaType('movie');
+                          pushPathRoute('/stream');
+                        }}
+                      >
+                        <Film size={14} />
+                        <span>Stream</span>
                       </button>
                       <button
                         type="button"
@@ -1014,7 +1040,7 @@ export default function App() {
                       }
                       onSelect={handleSelectMovie}
                       onOpenShowtimes={handleOpenShowtimes}
-                      showShowtimes={Boolean(currentUser) && mediaType !== 'tv'}
+                      showShowtimes={Boolean(currentUser) && mediaType !== 'tv' && activeSection !== 'stream'}
                       isGuestPreview={!currentUser}
                       onRetry={handleRetry}
                     />

@@ -546,7 +546,7 @@ body {
 
 .hero {
   position: relative;
-  padding: 1.25rem 1.5rem 1.1rem;
+  padding: 0.75rem 1.5rem 0.75rem;
   text-align: center;
   background: radial-gradient(120% 140% at 50% -10%, #241b12 0%, var(--ink) 60%);
   border-bottom: 1px solid #2a2a33;
@@ -596,7 +596,7 @@ body {
 
 .hero__subtitle {
   color: var(--muted);
-  margin: 0.2rem 0 1rem;
+  margin: 0.15rem 0 0.7rem;
   font-size: var(--fs-sm);
 }
 
@@ -5826,18 +5826,74 @@ body {
    Media Format Switcher (Movies vs TV Shows / Web Series - IMDb Parity)
    -------------------------------------------------------------------------- */
 .trending-catalog-section {
-  padding-top: 1.5rem;
-  margin-top: 0.5rem;
+  padding-top: 0.85rem;
+  margin-top: 0;
 }
 
 .section-header-wrap--with-toggle {
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
-  gap: 1.5rem;
+  align-items: center;
+  gap: 0.9rem;
   flex-wrap: wrap;
-  margin-bottom: 1.5rem;
-  padding-bottom: 0.25rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.2rem;
+}
+
+.top-nav__city-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e8b54d;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.top-nav__city-select {
+  background: transparent;
+  border: none;
+  color: #f3f1ea;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+  max-width: 125px;
+}
+
+.top-nav__city-select option,
+.top-nav__city-select optgroup,
+.catalog-inline-select option {
+  background: #13141f;
+  color: #f3f1ea;
+}
+
+.catalog-inline-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #0b0c12;
+  border: 1px solid #28293d;
+  color: #e8b54d;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.catalog-inline-select {
+  background: transparent;
+  border: none;
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
 }
 
 .section-header-wrap--with-toggle .section-heading {

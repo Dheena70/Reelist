@@ -11,14 +11,21 @@ import {
   Calendar,
   Star,
   Smartphone,
+  MapPin,
 } from 'lucide-react';
 import { tmdb, getLanguageLabel } from './api/tmdb.js';
 import { analytics } from './api/analytics.js';
 import { hasPersistedSession, getSupabase } from './lib/supabase.js';
 import { updatePageMeta } from './utils/meta.js';
 import { lazyWithRetry } from './utils/lazyWithRetry.js';
-import { parseAppRoute, TOP_SEO_CITIES } from './utils/cityRoutes.js';
-import { getSavedCity, saveCity, getCityDetails } from './data/theaters.js';
+import { parseAppRoute } from './utils/cityRoutes.js';
+import {
+  TAMIL_NADU_CITIES,
+  METRO_CITIES,
+  getSavedCity,
+  saveCity,
+  getCityDetails,
+} from './data/theaters.js';
 import SearchBar from './components/SearchBar.jsx';
 import MovieGrid from './components/MovieGrid.jsx';
 import MonsterAuth from './components/MonsterAuth.jsx';
@@ -607,7 +614,47 @@ export default function App() {
         } ${selectedId || showtimesMovie ? 'top-nav--modal-open' : ''}`}
       >
         <div className="top-nav__brand">
-          <span className="top-nav__logo">REELIST</span>
+          <button
+            type="button"
+            className="top-nav__logo"
+            onClick={() => {
+              setShow404Page(false);
+              setQuery('');
+              setActiveQuery('');
+              setActiveSection('trending');
+              setMediaType('movie');
+              pushPathRoute('/');
+            }}
+            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+            title="Reelist Home"
+          >
+            REELIST
+          </button>
+
+          <label className="top-nav__city-pill" title="Select cinema city">
+            <MapPin size={13} aria-hidden="true" />
+            <select
+              aria-label="Select cinema city"
+              className="top-nav__city-select"
+              value={selectedCityId}
+              onChange={(e) => handleSelectCityRoute(e.target.value)}
+            >
+              <optgroup label="Metro Cities">
+                {METRO_CITIES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Tamil Nadu (38 Districts)">
+                {TAMIL_NADU_CITIES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name.replace(/\s*\([^)]*\)/, '')}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+          </label>
         </div>
 
         <div className="top-nav__actions">
@@ -941,12 +988,31 @@ export default function App() {
                           </button>
                         </div>
                       )}
+                      {activeSection !== 'top_rated' && activeSection !== 'events' && (
+                        <label className="catalog-inline-lang" title="Filter by language">
+                          <Globe size={13} aria-hidden="true" />
+                          <select
+                            aria-label="Filter by language"
+                            className="catalog-inline-select"
+                            value={catalogLanguage}
+                            onChange={(e) => setCatalogLanguage(e.target.value)}
+                          >
+                            <option value="all">All Languages</option>
+                            <option value="ta">Tamil (தமிழ்)</option>
+                            <option value="te">Telugu (తెలుగు)</option>
+                            <option value="hi">Hindi (हिंदी)</option>
+                            <option value="ml">Malayalam (മലയാളം)</option>
+                            <option value="kn">Kannada (ಕನ್ನಡ)</option>
+                            <option value="en">English / Global</option>
+                          </select>
+                        </label>
+                      )}
                     </div>
                     )}
                   </div>
 
                   {currentUser && activeSection === 'top_rated' && (
-                    <div style={{ display: 'flex', gap: '8px', padding: '0.75rem 0 0', flexWrap: 'wrap' }} role="tablist" aria-label="Top rated source">
+                    <div style={{ display: 'flex', gap: '8px', padding: '0 0 0.75rem', flexWrap: 'wrap' }} role="tablist" aria-label="Top rated source">
                       <button
                         type="button"
                         role="tab"
@@ -968,55 +1034,6 @@ export default function App() {
                         <Star size={12} fill="currentColor" />
                         <span>Reelist Community (≥25 votes)</span>
                       </button>
-                    </div>
-                  )}
-
-                  {currentUser && activeSection !== 'top_rated' && activeSection !== 'events' && (
-                    <div className="catalog-language-bar-wrap">
-                      <div className="catalog-language-bar" role="tablist" aria-label="Filter by language">
-                        {[
-                          { code: 'all', label: 'All', isAll: true },
-                          { code: 'ta', label: 'Tamil (தமிழ்)' },
-                          { code: 'te', label: 'Telugu (తెలుగు)' },
-                          { code: 'hi', label: 'Hindi (हिंदी)' },
-                          { code: 'ml', label: 'Malayalam (മലയാളം)' },
-                          { code: 'kn', label: 'Kannada (ಕನ್ನಡ)' },
-                          { code: 'en', label: 'English / Global' },
-                        ].map((lang) => (
-                          <button
-                            key={lang.code}
-                            type="button"
-                            role="tab"
-                            aria-selected={catalogLanguage === lang.code}
-                            className={`catalog-lang-chip ${catalogLanguage === lang.code ? 'is-active' : ''}`}
-                            onClick={() => setCatalogLanguage(lang.code)}
-                          >
-                            {lang.isAll && <Globe size={13} className="catalog-lang-icon" />}
-                            <span>{lang.label}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {currentUser && activeSection === 'now_playing' && (
-                    <div className="catalog-language-bar-wrap" style={{ marginTop: '0.5rem' }}>
-                      <div className="catalog-language-bar" role="navigation" aria-label="Select cinema city">
-                        {TOP_SEO_CITIES.map((c) => (
-                          <a
-                            key={c.id}
-                            href={c.href}
-                            className={`catalog-lang-chip ${selectedCityId === c.id ? 'is-active' : ''}`}
-                            style={{ textDecoration: 'none' }}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              handleSelectCityRoute(c.id);
-                            }}
-                          >
-                            <span>{c.name}</span>
-                          </a>
-                        ))}
-                      </div>
                     </div>
                   )}
 

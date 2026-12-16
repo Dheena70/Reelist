@@ -1134,7 +1134,10 @@ export default function App() {
             onOpenTerms={() => setActiveLegalModal('terms')}
             onOpenContact={() => setActiveLegalModal('contact')}
             onOpen404={() => setShow404Page(true)}
-            onSelectCity={handleSelectCityRoute}
+            onSelectCity={(cityId) => {
+              handleSelectCityRoute(cityId);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             onSelectEvents={() => {
               setActiveSection('events');
               setMediaType('movie');

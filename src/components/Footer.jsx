@@ -14,7 +14,7 @@ export default function Footer({ onOpenPrivacy, onOpenTerms, onOpenContact, onOp
               <span className="footer-brand-badge">CINEMA</span>
             </div>
             <p className="footer-brand-tagline">
-              Curated Theatrical, Live Events &amp; 3D Seat Preview across 38 Tamil Nadu districts, Tamil, Telugu, Hindi, Malayalam, Kannada and Global cinema.
+              Curated Theatrical, Live Events &amp; 3D Seat Preview across 38 Tamil Nadu districts &amp; major Indian cities — Tamil, Telugu, Hindi, Malayalam, Kannada and Global cinema.
             </p>
 
             <div className="footer-address-block">

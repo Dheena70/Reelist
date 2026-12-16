@@ -869,11 +869,19 @@ export const tmdb = {
   },
 
   catalogTopRated: async ({ mediaType = 'movie' } = {}, signal) => {
+    const todayISO = toLocalIsoDate(new Date());
+    const filterGlobalTop = (items, minVotes = 300) =>
+      (Array.isArray(items) ? items : []).filter((m) => {
+        const d = m?.release_date || m?.first_air_date;
+        return m?.id && m?.poster_path && (!d || d <= todayISO) && (m.vote_count || 0) >= minVotes;
+      });
+
     if (mediaType === 'tv') {
       const [indianTopTv, globalTopTv] = await Promise.all([
         safeResults(
           tmdbGet('/discover/tv', {
             with_original_language: 'ta|hi|te|ml|kn',
+            'first_air_date.lte': todayISO,
             'vote_count.gte': 30,
             sort_by: 'vote_average.desc',
             page: 1,
@@ -883,8 +891,8 @@ export const tmdb = {
       ]);
       return {
         results: interleaveResults([
-          indianTopTv.map(normalizeTvItem),
-          globalTopTv.map(normalizeTvItem),
+          filterGlobalTop(indianTopTv.map(normalizeTvItem), 30),
+          filterGlobalTop(globalTopTv.map(normalizeTvItem), 300),
         ]),
       };
     }
@@ -893,6 +901,7 @@ export const tmdb = {
       safeResults(
         tmdbGet('/discover/movie', {
           with_original_language: 'ta|te|hi|ml|kn',
+          'primary_release_date.lte': todayISO,
           'vote_count.gte': 120,
           sort_by: 'vote_average.desc',
           page: 1,
@@ -902,7 +911,10 @@ export const tmdb = {
     ]);
 
     return {
-      results: interleaveResults([indianTop, globalTop]),
+      results: interleaveResults([
+        filterGlobalTop(indianTop, 120),
+        filterGlobalTop(globalTop, 500),
+      ]),
     };
   },
 

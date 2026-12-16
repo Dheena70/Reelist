@@ -275,21 +275,30 @@ export async function downloadTicketImage(booking, { posterUrl = null, languageL
   ctx.arc(cardX + cardW, notchY, 18, 0, Math.PI * 2);
   ctx.fill();
 
-  // Centered Ticket Count + Screen + Tier & Seats
+  // Centered Ticket Count + Screen (or Event Pass) + Tier & Seats
   const seats = Array.isArray(booking.seat_ids) ? booking.seat_ids : [];
+  const isEventPass = String(booking.showtime_key || '').startsWith('evt_');
   const tiers = getSeatTierSummary(seats);
-  const tierLabel = tiers.length > 0 ? tiers.map((t) => `${t.tier.toUpperCase()} - ${t.seats.join(', ')}`).join(' | ') : seats.join(', ');
+  const tierLabel = isEventPass
+    ? `${booking.show_label ? `${booking.show_label} • ` : ''}Passes: ${seats.join(', ')}`
+    : tiers.length > 0
+    ? tiers.map((t) => `${t.tier.toUpperCase()} - ${t.seats.join(', ')}`).join(' | ')
+    : seats.join(', ');
 
   ctx.textAlign = 'center';
   const cx = W / 2;
 
   ctx.fillStyle = '#64748b';
   ctx.font = '600 18px system-ui, sans-serif';
-  ctx.fillText(`${seats.length || 1} Ticket${seats.length === 1 ? '' : 's'}`, cx, notchY + 52);
+  ctx.fillText(
+    isEventPass ? `${seats.length || 1} Pass${seats.length === 1 ? '' : 'es'}` : `${seats.length || 1} Ticket${seats.length === 1 ? '' : 's'}`,
+    cx,
+    notchY + 52
+  );
 
   ctx.fillStyle = '#0f172a';
   ctx.font = '900 32px system-ui, sans-serif';
-  ctx.fillText('SCREEN 1', cx, notchY + 96);
+  ctx.fillText(isEventPass ? 'LIVE EVENT PASS' : 'SCREEN 1', cx, notchY + 96);
 
   ctx.fillStyle = '#1e293b';
   ctx.font = '700 20px system-ui, sans-serif';

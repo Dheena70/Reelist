@@ -764,9 +764,9 @@ body {
 @media (max-width: 480px) {
   .marquee-search {
     border-radius: var(--radius-full);
-    padding: 0.3rem 0.3rem 0.3rem 0.85rem;
+    padding: 0.25rem 0.25rem 0.25rem 0.7rem;
     flex-wrap: nowrap;
-    gap: 0.45rem;
+    gap: 0.35rem;
   }
   .marquee-search input {
     min-width: 0;
@@ -776,9 +776,9 @@ body {
   .marquee-search button,
   .marquee-search__btn {
     width: auto;
-    padding: 0.5rem 1.05rem;
-    min-height: 38px;
-    font-size: 0.82rem;
+    padding: 0.45rem 0.85rem;
+    min-height: 36px;
+    font-size: 0.8rem;
   }
 }
 

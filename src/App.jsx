@@ -755,6 +755,10 @@ export default function App() {
                 <span>Log Out</span>
               </button>
             </>
+          ) : authHydrating ? (
+            <span style={{ fontSize: '0.72rem', color: '#e8b54d', fontWeight: 700, padding: '0 6px' }}>
+              Signing in...
+            </span>
           ) : (
             <button
               type="button"
@@ -892,7 +896,7 @@ export default function App() {
                           ? 'Live Events, Concerts, Comedy & Sports'
                           : activeSection === 'stream'
                           ? `Reelist Stream • OTT & Digital${catalogLanguage !== 'all' ? ` (${getLanguageLabel(catalogLanguage)})` : ''}`
-                          : !currentUser
+                          : !currentUser && !authHydrating
                           ? 'Featured Cinema Posters'
                           : activeSection === 'now_playing'
                           ? `In Theatres Now • ${getCityDetails(selectedCityId).name.replace(/\s*\([^)]*\)/, '')}${catalogLanguage !== 'all' ? ` (${getLanguageLabel(catalogLanguage)})` : ''}`
@@ -911,7 +915,7 @@ export default function App() {
                           ? 'Book Concerts, Stand-Up Comedy, Sports & Stage Plays across Chennai, Bengaluru, Mumbai, Coimbatore, Madurai, Trichy & Salem'
                           : activeSection === 'stream'
                           ? 'Stream, Rent & Buy Digital Releases (tap any title to see Prime Video, Apple TV, Netflix & JioHotstar links + 4K trailers)'
-                          : !currentUser
+                          : !currentUser && !authHydrating
                           ? 'Sign in to watch official trailers, reserve seats with Screen View preview, rate & review'
                           : activeSection === 'now_playing'
                           ? `Now Showing in ${getCityDetails(selectedCityId).name} across 38 TN districts & major Indian metro cities`

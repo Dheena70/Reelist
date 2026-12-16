@@ -1,4 +1,4 @@
-const CACHE_NAME = 'reelist-shell-v1';
+const CACHE_NAME = 'reelist-shell-v2';
 const STATIC_ASSETS = [
   '/',
   '/site.webmanifest',
@@ -40,19 +40,33 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for HTML navigations so fresh deploys never serve stale chunk URLs
+  // Network-first with fast cached shell fallback (1.2s) for HTML navigations
+  // so cold-start mobile launches stay snappy without stalling on splash screens
   if (request.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {
-    event.respondWith(
-      fetch(request)
+    event.respondWith((async () => {
+      const networkPromise = fetch(request)
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+            caches.open(CACHE_NAME).then((cache) => cache.put('/', copy)).catch(() => {});
           }
           return response;
         })
-        .catch(() => caches.match(request).then((cached) => cached || caches.match('/')))
-    );
+        .catch(() => null);
+
+      const cachedShell = await caches.match(request).then((c) => c || caches.match('/'));
+      if (cachedShell) {
+        const raced = await Promise.race([
+          networkPromise,
+          new Promise((resolve) => setTimeout(() => resolve(null), 1200)),
+        ]);
+        if (raced) return raced;
+        return cachedShell;
+      }
+
+      const fresh = await networkPromise;
+      return fresh || caches.match('/');
+    })());
     return;
   }
 

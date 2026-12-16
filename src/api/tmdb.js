@@ -252,17 +252,34 @@ function interleaveResults(lists, maxCount = 30) {
   return merged;
 }
 
+function applyManualOverrides(item) {
+  if (!item?.id || !Array.isArray(overrides) || overrides.length === 0) return item;
+  const match = overrides.find(
+    (o) => o.id === Number(item.id) || String(o.id) === String(item.id)
+  );
+  return match ? { ...item, ...match } : item;
+}
+
 function normalizeTvItem(item) {
+  const overridden = applyManualOverrides(item);
   return {
-    ...item,
+    ...overridden,
     media_type: 'tv',
-    title: item.title || item.name,
-    release_date: item.release_date || item.first_air_date,
+    title: overridden.title || overridden.name,
+    release_date: overridden.release_date || overridden.first_air_date,
   };
 }
 
 function filterCurrentTrending(items, { minDate, maxDate, minVotes = 5, mediaType = 'movie' }) {
   return (Array.isArray(items) ? items : [])
+    .map((item) =>
+      mediaType === 'tv'
+        ? normalizeTvItem(item)
+        : {
+            ...applyManualOverrides(item),
+            media_type: 'movie',
+          }
+    )
     .filter((item) => {
       if (!item?.id || !item?.poster_path) return false;
       const date = mediaType === 'tv' ? (item.release_date || item.first_air_date) : item.release_date;
@@ -271,15 +288,7 @@ function filterCurrentTrending(items, { minDate, maxDate, minVotes = 5, mediaTyp
       if ((item.vote_count || 0) < minVotes) return false;
       if (!(item.vote_average > 0)) return false;
       return true;
-    })
-    .map((item) =>
-      mediaType === 'tv'
-        ? normalizeTvItem(item)
-        : {
-            ...item,
-            media_type: 'movie',
-          }
-    );
+    });
 }
 
 async function safeResults(promise) {
@@ -428,6 +437,7 @@ export const tmdb = {
 
     const filterReleasedInTheaters = (items, minVotes = 1) =>
       items
+        .map((m) => applyManualOverrides(m))
         .filter(
           (m) =>
             m?.poster_path &&
@@ -542,6 +552,7 @@ export const tmdb = {
 
     const filterFutureTheatrical = (items) =>
       items
+        .map((m) => applyManualOverrides(m))
         .filter(
           (m) =>
             m?.poster_path &&

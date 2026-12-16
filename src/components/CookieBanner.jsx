@@ -27,13 +27,14 @@ export default function CookieBanner() {
     <div
       role="dialog"
       aria-label="Cookie and storage notice"
+      className="cookie-banner"
       style={{
         position: 'fixed',
         bottom: 16,
         left: 16,
         right: 16,
         margin: '0 auto',
-        zIndex: 9999,
+        zIndex: 980,
         maxWidth: 520,
         background: '#12141a',
         color: '#f1f5f9',

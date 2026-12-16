@@ -206,4 +206,44 @@ describe('Multi-language Catalog & Theatrical Date Filtering', () => {
     const res = await tmdb.catalogTrending({ lang: 'all', mediaType: 'tv' });
     expect(res.results.map((t) => t.id)).toEqual([601]);
   });
+
+  it('catalogTrending excludes premiere-only movies overridden to a future India release date', async () => {
+    vi.setSystemTime(new Date('2026-12-16T10:00:00+05:30'));
+    globalThis.fetch.mockImplementation(async (url) => {
+      const s = decodeURIComponent(String(url));
+      if (s.includes('trending/movie/day')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            results: [
+              {
+                id: 1003596,
+                title: 'Avengers: Doomsday',
+                original_language: 'en',
+                release_date: '2026-12-15',
+                vote_count: 140,
+                vote_average: 8.0,
+                poster_path: '/doomsday.jpg',
+              },
+              {
+                id: 509,
+                title: 'Already Released Hit',
+                original_language: 'ta',
+                release_date: '2026-12-10',
+                vote_count: 60,
+                vote_average: 7.8,
+                poster_path: '/released.jpg',
+              },
+            ],
+          }),
+        };
+      }
+      return { ok: true, status: 200, json: async () => ({ results: [] }) };
+    });
+
+    const res = await tmdb.catalogTrending({ lang: 'all', mediaType: 'movie' });
+    expect(res.results.map((m) => m.id)).toEqual([509]);
+    expect(res.results.map((m) => m.id)).not.toContain(1003596);
+  });
 });

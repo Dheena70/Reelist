@@ -727,6 +727,7 @@ export default function App() {
                 className="top-nav__btn top-nav__btn--logout"
                 onClick={handleLogout}
                 title="Log out and return to guest mode"
+                aria-label="Log out"
               >
                 <DoorOpen size={15} />
                 <span>Log Out</span>

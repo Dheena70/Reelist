@@ -65,8 +65,8 @@ export default function SearchBar({ value, onChange, onSubmit, currentUser, onRe
               setError('');
             }
           }}
-          placeholder="Search a movie, series, and artist"
-          aria-label="Search a movie, series, and artist"
+          placeholder="Search movies, series & cast..."
+          aria-label="Search movies, series, and cast"
           aria-invalid={!!error}
           aria-describedby={error ? 'marquee-search-error' : undefined}
           autoComplete="off"

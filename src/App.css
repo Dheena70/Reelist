@@ -8978,6 +8978,9 @@ body {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  min-width: 100%;
+  width: max-content;
+  margin: 0 auto;
 }
 
 .seat-map-row-label {
@@ -9221,26 +9224,26 @@ body {
   }
 
   .seat-map-row {
-    gap: 4px;
-  }
-
-  .seat-map-row-label {
-    width: 13px;
-    font-size: 10px;
-  }
-
-  .seat-map-seats {
     gap: 3px;
   }
 
+  .seat-map-row-label {
+    width: 12px;
+    font-size: 9.5px;
+  }
+
+  .seat-map-seats {
+    gap: 2px;
+  }
+
   .seat-map-aisle {
-    width: 7px;
+    width: 6px;
   }
 
   .seat-map-btn {
-    width: clamp(18px, 5.7vw, 24px);
-    height: clamp(20px, 5.7vw, 24px);
-    font-size: 9.5px;
+    width: clamp(16px, 5.1vw, 23px);
+    height: clamp(19px, 5.4vw, 24px);
+    font-size: 9px;
     border-radius: 4px;
   }
 
@@ -9276,10 +9279,8 @@ body {
   }
 
   .seat-telemetry-grid > div > div:last-child {
-    font-size: 10.5px !important;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: 10px !important;
+    line-height: 1.25;
   }
 }
 

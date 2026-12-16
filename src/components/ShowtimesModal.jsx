@@ -224,7 +224,7 @@ export default function ShowtimesModal({
                   <input
                     type="text"
                     className="city-search-input"
-                    placeholder="Search TN district or metro (Chennai, Bengaluru, Mumbai, Hyderabad...)"
+                    placeholder="Search district or city (Chennai, Salem...)"
                     value={districtSearch}
                     onChange={(e) => setDistrictSearch(e.target.value)}
                   />

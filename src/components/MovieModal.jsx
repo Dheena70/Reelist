@@ -1189,26 +1189,73 @@ export default function MovieModal({
                       </div>
 
                       <div className="trailer-spotlight__video-frame">
-                        <iframe
-                          key={`${trailer.key}-${isMuted}-${autoPlayEnabled}`}
-                          src={trailerEmbedUrl}
-                          title={`${details.title} Official Trailer`}
-                          referrerPolicy="strict-origin-when-cross-origin"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                          allowFullScreen
-                        />
-
-                        {/* Floating "Tap to unmute" overlay button on video */}
-                        {isMuted && autoPlayEnabled && (
-                          <button
-                            type="button"
-                            className="trailer-spotlight__unmute-overlay"
-                            onClick={() => setIsMuted(false)}
-                            title="Click to turn on sound"
+                        {trailer.isSearchFallback ? (
+                          <div
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              minHeight: '165px',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '10px',
+                              padding: '1rem',
+                              textAlign: 'center',
+                              background: details?.backdrop_path
+                                ? `linear-gradient(180deg, rgba(11,11,15,0.65), rgba(11,11,15,0.92)), url("${backdropUrl(details.backdrop_path, 'w780')}") center/cover`
+                                : 'radial-gradient(circle at center, rgba(232,181,77,0.14), rgba(11,11,15,0.98))',
+                            }}
                           >
-                            <VolumeX size={15} />
-                            <span>Tap to unmute</span>
-                          </button>
+                            <span style={{ fontSize: '0.82rem', color: '#cbd5e1', fontWeight: 600 }}>
+                              Official trailer stream is not indexed on TMDB yet
+                            </span>
+                            <a
+                              href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${details.title || details.name || ''} official trailer`)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                padding: '0.55rem 1rem',
+                                borderRadius: '999px',
+                                background: '#e8b54d',
+                                color: '#0b0b0f',
+                                fontWeight: 800,
+                                fontSize: '0.82rem',
+                                textDecoration: 'none',
+                              }}
+                            >
+                              <Film size={14} />
+                              <span>Watch Trailer on YouTube</span>
+                              <ExternalLink size={12} />
+                            </a>
+                          </div>
+                        ) : (
+                          <>
+                            <iframe
+                              key={`${trailer.key}-${isMuted}-${autoPlayEnabled}`}
+                              src={trailerEmbedUrl}
+                              title={`${details.title} Official Trailer`}
+                              referrerPolicy="strict-origin-when-cross-origin"
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                              allowFullScreen
+                            />
+
+                            {/* Floating "Tap to unmute" overlay button on video */}
+                            {isMuted && autoPlayEnabled && (
+                              <button
+                                type="button"
+                                className="trailer-spotlight__unmute-overlay"
+                                onClick={() => setIsMuted(false)}
+                                title="Click to turn on sound"
+                              >
+                                <VolumeX size={15} />
+                                <span>Tap to unmute</span>
+                              </button>
+                            )}
+                          </>
                         )}
                       </div>
                     </div>

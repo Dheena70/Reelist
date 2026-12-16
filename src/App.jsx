@@ -78,6 +78,15 @@ function getUserInitials(user) {
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState(() => analytics.getCurrentUser());
+  const [authHydrating, setAuthHydrating] = useState(() => {
+    if (analytics.getCurrentUser()) return false;
+    if (typeof window !== 'undefined') {
+      const h = window.location.hash || '';
+      const s = window.location.search || '';
+      if (h.includes('access_token=') || s.includes('code=')) return true;
+    }
+    return hasPersistedSession();
+  });
   const [showCurtain, setShowCurtain] = useState(false);
   const [query, setQuery] = useState('');
   const [activeQuery, setActiveQuery] = useState('');
@@ -314,7 +323,13 @@ export default function App() {
     let unsubscribe = () => {};
 
     // Only initialize / subscribe on mount if a persisted session, OAuth code, or recovery token might exist
-    if (hasPersistedSession()) {
+    let safetyTimer = null;
+    const hasOAuthCallback =
+      typeof window !== 'undefined' &&
+      ((window.location.hash || '').includes('access_token=') ||
+        (window.location.search || '').includes('code='));
+    if (hasOAuthCallback || hasPersistedSession()) {
+      safetyTimer = setTimeout(() => setAuthHydrating(false), 2500);
       getSupabase().then((client) => {
         if (client) {
           client.auth.getSession().then(({ data }) => {
@@ -326,10 +341,15 @@ export default function App() {
                 role: 'user',
               });
             }
-          }).catch(() => {});
+          }).catch(() => {}).finally(() => {
+            setAuthHydrating(false);
+          });
+        } else {
+          setAuthHydrating(false);
         }
         unsubscribe = analytics.onAuthStateChange((event, _session, user) => {
           setCurrentUser(user);
+          setAuthHydrating(false);
           if (event === 'PASSWORD_RECOVERY') {
             setAuthInitialMode('recovery');
             setAuthModalReason('Password Recovery');
@@ -342,10 +362,12 @@ export default function App() {
     const user = analytics.getCurrentUser();
     if (user) {
       analytics.recordVisit();
+      setAuthHydrating(false);
     }
     syncUserState();
 
     return () => {
+      if (safetyTimer) clearTimeout(safetyTimer);
       if (unsubscribe) unsubscribe();
     };
   }, []);
@@ -784,6 +806,10 @@ export default function App() {
                 currentUser={currentUser}
                 onRequireAuth={requireAuth}
               />
+            ) : authHydrating ? (
+              <div style={{ marginTop: '1.25rem', display: 'flex', justifyContent: 'center', color: '#e8b54d', fontSize: '0.88rem', fontWeight: 600 }}>
+                <span>Signing you in to Reelist...</span>
+              </div>
             ) : (
               <div style={{ marginTop: '1.25rem', display: 'flex', justifyContent: 'center' }}>
                 <button

@@ -66,17 +66,28 @@ function ScoreRing({ score, color }) {
   );
 }
 
-function pickTrailerEmbedUrl(details, fallbackTitle) {
+function pickTrailerEmbedInfo(details, fallbackTitle) {
   const videos = details?.videos?.results || [];
   const trailer =
     videos.find((v) => v.site === 'YouTube' && v.type === 'Trailer' && v.official) ||
     videos.find((v) => v.site === 'YouTube' && v.type === 'Trailer') ||
     videos.find((v) => v.site === 'YouTube');
+  const titleQuery = encodeURIComponent(`${fallbackTitle || 'movie'} official trailer`);
+  const searchUrl = `https://www.youtube.com/results?search_query=${titleQuery}`;
   if (trailer?.key) {
-    return `https://www.youtube-nocookie.com/embed/${trailer.key}?autoplay=1&rel=0&playsinline=1`;
+    return {
+      hasDirectKey: true,
+      embedUrl: `https://www.youtube-nocookie.com/embed/${trailer.key}?autoplay=1&rel=0&playsinline=1`,
+      watchUrl: `https://www.youtube.com/watch?v=${trailer.key}`,
+      searchUrl,
+    };
   }
-  const q = encodeURIComponent(`${fallbackTitle || 'movie'} official trailer`);
-  return `https://www.youtube-nocookie.com/embed?listType=search&list=${q}&autoplay=1&rel=0&playsinline=1`;
+  return {
+    hasDirectKey: false,
+    embedUrl: null,
+    watchUrl: searchUrl,
+    searchUrl,
+  };
 }
 
 export default function ScreenSeatPreview({
@@ -97,7 +108,7 @@ export default function ScreenSeatPreview({
   const [hallOrbit, setHallOrbit] = useState({ yaw: -0.44, pitch: 0.44, zoom: 1 });
   const [screenRect, setScreenRect] = useState(null);
   const [playingTrailer, setPlayingTrailer] = useState(false);
-  const [trailerUrl, setTrailerUrl] = useState(null);
+  const [trailerInfo, setTrailerInfo] = useState(null);
   const [loadingTrailer, setLoadingTrailer] = useState(false);
 
   const canvasRef = useRef(null);
@@ -308,7 +319,7 @@ export default function ScreenSeatPreview({
     }
     setLookOffset({ yaw: 0, pitch: 0, zoom: 1 });
     if (movie?.videos?.results?.length) {
-      setTrailerUrl(pickTrailerEmbedUrl(movie, movie?.title || movie?.name));
+      setTrailerInfo(pickTrailerEmbedInfo(movie, movie?.title || movie?.name));
       setPlayingTrailer(true);
       return;
     }
@@ -316,9 +327,9 @@ export default function ScreenSeatPreview({
     try {
       const mediaType = movie?.media_type === 'tv' ? 'tv' : 'movie';
       const details = movie?.id ? await tmdb.details(movie.id, mediaType) : null;
-      setTrailerUrl(pickTrailerEmbedUrl(details || movie, movie?.title || movie?.name));
+      setTrailerInfo(pickTrailerEmbedInfo(details || movie, movie?.title || movie?.name));
     } catch {
-      setTrailerUrl(pickTrailerEmbedUrl(movie, movie?.title || movie?.name));
+      setTrailerInfo(pickTrailerEmbedInfo(movie, movie?.title || movie?.name));
     } finally {
       setLoadingTrailer(false);
       setPlayingTrailer(true);
@@ -437,7 +448,7 @@ export default function ScreenSeatPreview({
         />
 
         {/* In-screen Trailer Player overlay in Seat POV */}
-        {playingTrailer && trailerUrl && (
+        {playingTrailer && trailerInfo && (
           <div
             style={{
               position: 'absolute',
@@ -450,16 +461,57 @@ export default function ScreenSeatPreview({
               overflow: 'hidden',
               border: '2px solid rgba(232, 181, 77, 0.75)',
               boxShadow: '0 0 32px rgba(232, 181, 77, 0.35)',
-              background: '#000',
+              background: '#08090e',
             }}
           >
-            <iframe
-              src={trailerUrl}
-              title={`${movie?.title || 'Movie'} trailer from seat ${metrics.seatId}`}
-              allow="autoplay; encrypted-media; picture-in-picture"
-              allowFullScreen
-              style={{ width: '100%', height: '100%', border: 'none' }}
-            />
+            {trailerInfo.hasDirectKey && trailerInfo.embedUrl ? (
+              <iframe
+                src={trailerInfo.embedUrl}
+                title={`${movie?.title || 'Movie'} trailer from seat ${metrics.seatId}`}
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+                style={{ width: '100%', height: '100%', border: 'none' }}
+              />
+            ) : (
+              <div
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                  padding: '8px 12px',
+                  textAlign: 'center',
+                  background: 'radial-gradient(circle at center, rgba(232,181,77,0.18), rgba(8,9,14,0.96))',
+                }}
+              >
+                <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#f3f1ea' }}>
+                  {movie?.title || 'Trailer'} — Inline embed not listed on TMDB
+                </span>
+                <a
+                  href={trailerInfo.watchUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    padding: '5px 10px',
+                    borderRadius: '999px',
+                    background: '#e8b54d',
+                    color: '#0b0b0f',
+                    fontSize: '10.5px',
+                    fontWeight: 800,
+                    textDecoration: 'none',
+                  }}
+                >
+                  <Play size={11} />
+                  <span>Watch Trailer on YouTube ↗</span>
+                </a>
+              </div>
+            )}
             <button
               type="button"
               onClick={() => setPlayingTrailer(false)}

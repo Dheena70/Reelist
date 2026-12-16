@@ -270,6 +270,8 @@ function normalizeTvItem(item) {
   };
 }
 
+const NON_FEATURE_PROMO_TITLE_RE = /\b(world premiere|making of|behind the scenes|on set of|red carpet)\b/i;
+
 function filterCurrentTrending(items, { minDate, maxDate, minVotes = 5, mediaType = 'movie' }) {
   return (Array.isArray(items) ? items : [])
     .map((item) =>
@@ -282,10 +284,17 @@ function filterCurrentTrending(items, { minDate, maxDate, minVotes = 5, mediaTyp
     )
     .filter((item) => {
       if (!item?.id || !item?.poster_path) return false;
+      if (item.exclude_trending) return false;
+      const title = String(item.title || item.name || '');
+      if (NON_FEATURE_PROMO_TITLE_RE.test(title)) return false;
       const date = mediaType === 'tv' ? (item.release_date || item.first_air_date) : item.release_date;
       if (!date || date > maxDate) return false;
       if (minDate && date < minDate) return false;
-      if ((item.vote_count || 0) < minVotes) return false;
+      const lang = String(item.original_language || '').toLowerCase();
+      const effectiveMinVotes = ['ta', 'te', 'ml', 'kn', 'hi'].includes(lang)
+        ? minVotes
+        : Math.max(minVotes, 15);
+      if ((item.vote_count || 0) < effectiveMinVotes) return false;
       if (!(item.vote_average > 0)) return false;
       return true;
     });

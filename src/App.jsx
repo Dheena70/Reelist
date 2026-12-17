@@ -25,6 +25,7 @@ import {
   getCitiesForState,
   getSavedCity,
   saveCity,
+  clearSavedCity,
   getCityDetails,
 } from './data/theaters.js';
 import SearchBar from './components/SearchBar.jsx';
@@ -95,8 +96,18 @@ export default function App() {
   const [reloadTrigger, setReloadTrigger] = useState(0);
   const [activeSection, setActiveSection] = useState('trending'); // 'trending' | 'now_playing' | 'upcoming' | 'top_rated' | 'events'
   const [selectedCityId, setSelectedCityId] = useState(() => getSavedCity());
-  const activeState = useMemo(() => getStateForCity(selectedCityId), [selectedCityId]);
-  const stateDistricts = useMemo(() => getCitiesForState(activeState.id), [activeState.id]);
+  const [selectedStateId, setSelectedStateId] = useState(() => {
+    const initialCity = getSavedCity();
+    return initialCity ? (getStateForCity(initialCity)?.id || '') : '';
+  });
+  const activeState = useMemo(
+    () => INDIAN_STATES.find((s) => s.id === selectedStateId) || null,
+    [selectedStateId]
+  );
+  const stateDistricts = useMemo(
+    () => getCitiesForState(selectedStateId),
+    [selectedStateId]
+  );
   const [topRatedSource, setTopRatedSource] = useState('tmdb'); // 'tmdb' | 'reelist'
   const [mediaType, setMediaType] = useState('movie'); // 'movie' | 'tv'
   const [catalogLanguage, setCatalogLanguage] = useState('all');
@@ -144,6 +155,7 @@ export default function App() {
         setMediaType('movie');
       } else if (parsed.type === 'city_movies') {
         setSelectedCityId(parsed.cityId);
+        setSelectedStateId(getStateForCity(parsed.cityId)?.id || '');
         saveCity(parsed.cityId);
         setActiveSection('now_playing');
         setMediaType('movie');
@@ -167,11 +179,17 @@ export default function App() {
 
   const handleSelectCityRoute = useCallback((cityId) => {
     setSelectedCityId(cityId);
-    saveCity(cityId);
+    if (cityId) {
+      setSelectedStateId(getStateForCity(cityId)?.id || '');
+      saveCity(cityId);
+      setActiveSection('now_playing');
+      setMediaType('movie');
+      pushPathRoute(`/movies/${cityId}`);
+    } else {
+      clearSavedCity();
+      pushPathRoute('/in-theatres');
+    }
     setShow404Page(false);
-    setActiveSection('now_playing');
-    setMediaType('movie');
-    pushPathRoute(`/movies/${cityId}`);
   }, [pushPathRoute]);
 
   // Capture PWA "Install App" prompt so Android & Desktop users can install Reelist in 1 tap
@@ -524,14 +542,42 @@ export default function App() {
 
   const handleSelectArtist = useCallback(async (artistSummary) => {
     if (!artistSummary) return;
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
     setLoading(true);
     try {
-      const full = await tmdb.personDetails(artistSummary.id || artistSummary.tmdb_id);
+      const personId = artistSummary.id || artistSummary.tmdb_id;
+      const full = personId ? await tmdb.personDetails(personId) : null;
       if (full) {
         setMatchedArtist(full);
+      } else {
+        setMatchedArtist({
+          id: personId || artistSummary.name,
+          tmdb_id: personId || null,
+          name: artistSummary.name || 'Artist',
+          profile_path: artistSummary.profile_path || null,
+          known_for_department: artistSummary.known_for_department || 'Acting',
+          biography: '',
+          birthday: null,
+          deathday: null,
+          place_of_birth: null,
+          filmography: Array.isArray(artistSummary.known_for) ? artistSummary.known_for : [],
+          languages: [{ code: 'all', name: 'All Languages', count: (artistSummary.known_for || []).length }],
+        });
       }
     } catch (err) {
       console.error('Failed to load artist details:', err);
+      setMatchedArtist({
+        id: artistSummary.id || artistSummary.name,
+        tmdb_id: artistSummary.id || null,
+        name: artistSummary.name || 'Artist',
+        profile_path: artistSummary.profile_path || null,
+        known_for_department: artistSummary.known_for_department || 'Acting',
+        biography: '',
+        filmography: Array.isArray(artistSummary.known_for) ? artistSummary.known_for : [],
+        languages: [{ code: 'all', name: 'All Languages', count: (artistSummary.known_for || []).length }],
+      });
     } finally {
       setLoading(false);
     }
@@ -648,6 +694,8 @@ export default function App() {
               setShow404Page(false);
               setQuery('');
               setActiveQuery('');
+              setMatchedArtist(null);
+              setSimilarArtists([]);
               setActiveSection('trending');
               setMediaType('movie');
               pushPathRoute('/');
@@ -659,24 +707,34 @@ export default function App() {
           </button>
 
           <div className="top-nav__location-group" role="group" aria-label="Select State and District">
-            <label className="top-nav__city-pill" title="1. Select State">
+            <label className="top-nav__city-pill" title="1. Select State or Union Territory">
               <MapPin size={13} aria-hidden="true" />
               <select
                 aria-label="Select state"
                 className="top-nav__city-select"
-                value={activeState.id}
+                value={selectedStateId}
                 onChange={(e) => {
-                  const firstInState = getCitiesForState(e.target.value)[0];
-                  if (firstInState) {
-                    handleSelectCityRoute(firstInState.id);
-                  }
+                  const nextStateId = e.target.value;
+                  setSelectedStateId(nextStateId);
+                  setSelectedCityId('');
+                  clearSavedCity();
                 }}
               >
-                {INDIAN_STATES.map((st) => (
-                  <option key={st.id} value={st.id}>
-                    {st.name}
-                  </option>
-                ))}
+                <option value="">Select State</option>
+                <optgroup label="28 Indian States">
+                  {INDIAN_STATES.filter((st) => st.type !== 'ut').map((st) => (
+                    <option key={st.id} value={st.id}>
+                      {st.name}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="8 Union Territories">
+                  {INDIAN_STATES.filter((st) => st.type === 'ut').map((st) => (
+                    <option key={st.id} value={st.id}>
+                      {st.name}
+                    </option>
+                  ))}
+                </optgroup>
               </select>
             </label>
 
@@ -685,8 +743,14 @@ export default function App() {
                 aria-label="Select district"
                 className="top-nav__city-select"
                 value={selectedCityId}
-                onChange={(e) => handleSelectCityRoute(e.target.value)}
+                disabled={!selectedStateId}
+                onChange={(e) => {
+                  if (e.target.value) {
+                    handleSelectCityRoute(e.target.value);
+                  }
+                }}
               >
+                <option value="">Select District</option>
                 {stateDistricts.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name.replace(/\s*\([^)]*\)/, '')}
@@ -846,43 +910,77 @@ export default function App() {
           </header>
 
           <main className="container">
-            {mode === 'search' ? (
+            {matchedArtist ? (
+              <section className="search-results-section" aria-label="Artist Profile and Filmography">
+                <div className="hero__actions" style={{ marginBottom: '0.85rem', justifyContent: 'flex-start' }}>
+                  <button
+                    type="button"
+                    className="hero__action-btn"
+                    onClick={() => setMatchedArtist(null)}
+                  >
+                    ← Back to {activeQuery ? `"${activeQuery}" results` : 'Explore Cinema'}
+                  </button>
+                </div>
+                <ArtistSpotlight
+                  artist={matchedArtist}
+                  similarArtists={similarArtists}
+                  onSelectArtist={handleSelectArtist}
+                  onSelectMovie={handleSelectMovie}
+                />
+              </section>
+            ) : mode === 'search' ? (
               /* Search Results View */
               <section className="search-results-section" aria-label="Search results">
-                {matchedArtist ? (
-                  /* Dedicated Artist Spotlight & Complete Multilingual Filmography */
-                  <ArtistSpotlight
-                    artist={matchedArtist}
-                    similarArtists={similarArtists}
-                    onSelectArtist={handleSelectArtist}
-                    onSelectMovie={handleSelectMovie}
-                  />
-                ) : (
-                  <>
-                    <h2 className="section-heading">{heading}</h2>
+                <>
+                  <h2 className="section-heading">{heading}</h2>
 
-                    {/* Google Search Spotlight Knowledge Card for top match */}
-                    {!loading && movies.length > 0 && (
-                      <SearchSpotlight
-                        movie={movies[0]}
-                        onSelectMovie={handleSelectMovie}
-                        onOpenShowtimes={handleOpenShowtimes}
-                      />
-                    )}
+                  {!loading && similarArtists.length > 0 && (
+                    <div className="artist-similar-bar" style={{ marginBottom: '1rem' }} aria-label="Matching Artists and Cast">
+                      <div className="artist-similar-bar__header">
+                        <span className="artist-similar-bar__title">Artists &amp; Cast Matching Search (Tap to view full filmography):</span>
+                      </div>
+                      <div className="artist-similar-bar__list">
+                        {similarArtists.map((sim) => (
+                          <button
+                            key={sim.id || sim.name}
+                            type="button"
+                            className="artist-similar-card"
+                            onClick={() => handleSelectArtist(sim)}
+                            title={`View ${sim.name} filmography`}
+                          >
+                            <div className="artist-similar-card__meta">
+                              <span className="artist-similar-card__name">{sim.name}</span>
+                              <span style={{ fontSize: '10.5px', color: '#94a3b8' }}>
+                                {sim.known_for_department || 'Actor'}
+                              </span>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
-                    <MovieGrid
-                      movies={movies}
-                      loading={loading}
-                      error={error}
-                      emptyLabel="Try another title, series, or artist name, or check the spelling."
-                      onSelect={handleSelectMovie}
+                  {/* Google Search Spotlight Knowledge Card for top match */}
+                  {!loading && movies.length > 0 && (
+                    <SearchSpotlight
+                      movie={movies[0]}
+                      onSelectMovie={handleSelectMovie}
                       onOpenShowtimes={handleOpenShowtimes}
-                      showShowtimes={Boolean(currentUser)}
-                      isGuestPreview={!currentUser}
-                      onRetry={handleRetry}
                     />
-                  </>
-                )}
+                  )}
+
+                  <MovieGrid
+                    movies={movies}
+                    loading={loading}
+                    error={error}
+                    emptyLabel="Try another title, series, or artist name, or check the spelling."
+                    onSelect={handleSelectMovie}
+                    onOpenShowtimes={handleOpenShowtimes}
+                    showShowtimes={Boolean(currentUser)}
+                    isGuestPreview={!currentUser}
+                    onRetry={handleRetry}
+                  />
+                </>
               </section>
             ) : (
               /* Home / Explore View */
@@ -899,7 +997,7 @@ export default function App() {
                           : !currentUser && !authHydrating
                           ? 'Featured Cinema Posters'
                           : activeSection === 'now_playing'
-                          ? `In Theatres Now • ${getCityDetails(selectedCityId).name.replace(/\s*\([^)]*\)/, '')}${catalogLanguage !== 'all' ? ` (${getLanguageLabel(catalogLanguage)})` : ''}`
+                          ? `In Theatres Now • ${getCityDetails(selectedCityId)?.name?.replace(/\s*\([^)]*\)/, '') || 'Select State & District'}${catalogLanguage !== 'all' ? ` (${getLanguageLabel(catalogLanguage)})` : ''}`
                           : activeSection === 'upcoming'
                           ? `Coming Soon to Theatres${catalogLanguage !== 'all' ? ` • ${getLanguageLabel(catalogLanguage)}` : ''}`
                           : activeSection === 'top_rated'
@@ -918,7 +1016,9 @@ export default function App() {
                           : !currentUser && !authHydrating
                           ? 'Sign in to watch official trailers, reserve seats with Screen View preview, rate & review'
                           : activeSection === 'now_playing'
-                          ? `Now Showing in ${getCityDetails(selectedCityId).name} across 38 TN districts & major Indian metro cities`
+                          ? selectedCityId
+                            ? `Now Showing in ${getCityDetails(selectedCityId)?.name} across India's 28 States & 8 Union Territories`
+                            : 'Select your State & District to inspect active local cinemas and running movies'
                           : activeSection === 'upcoming'
                           ? 'Upcoming Theatrical Releases & Advance Premieres'
                           : activeSection === 'top_rated'
@@ -953,7 +1053,7 @@ export default function App() {
                         onClick={() => {
                           setActiveSection('now_playing');
                           setMediaType('movie');
-                          pushPathRoute(`/movies/${selectedCityId}`);
+                          pushPathRoute(selectedCityId ? `/movies/${selectedCityId}` : '/in-theatres');
                         }}
                       >
                         <Ticket size={14} />
@@ -1099,6 +1199,13 @@ export default function App() {
                       <DistrictTheatersBoard
                         cityDetails={getCityDetails(selectedCityId)}
                         stateDetails={activeState}
+                        selectedStateId={selectedStateId}
+                        onSelectState={(nextStateId) => {
+                          setSelectedStateId(nextStateId);
+                          setSelectedCityId('');
+                          clearSavedCity();
+                        }}
+                        onSelectCity={handleSelectCityRoute}
                         movies={displayedCatalogMovies}
                         loading={loading}
                         error={error}

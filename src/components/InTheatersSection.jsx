@@ -173,16 +173,18 @@ export default function InTheatersSection({ onSelectMovie, onOpenShowtimes }) {
             <h2 className="in-theaters-section__title">
               In Theaters
             </h2>
-            <button
-              type="button"
-              className="theaters-location-chip theaters-location-chip--interactive"
-              onClick={() => onOpenShowtimes && onOpenShowtimes(currentList[0] || null)}
-              title={`View showtimes for ${cityTheaters.length} cinemas in ${currentCity.name} (${currentCity.tamilName})`}
-            >
-              <MapPin size={11} />
-              <span>{currentCity.tamilName} ({currentCity.name}) • {cityTheaters.length} Cinemas Active</span>
-              <span className="location-chip__action">View Showtimes →</span>
-            </button>
+            {currentCity && (
+              <button
+                type="button"
+                className="theaters-location-chip theaters-location-chip--interactive"
+                onClick={() => onOpenShowtimes && onOpenShowtimes(currentList[0] || null)}
+                title={`View showtimes for ${cityTheaters.length} cinemas in ${currentCity.name} (${currentCity.tamilName})`}
+              >
+                <MapPin size={11} />
+                <span>{currentCity.tamilName} ({currentCity.name}) • {cityTheaters.length} Cinemas Active</span>
+                <span className="location-chip__action">View Showtimes →</span>
+              </button>
+            )}
           </div>
           <p className="in-theaters-section__subtitle">
             Tamil, Telugu, Hindi, Malayalam, Kannada & Global Theatrical Releases

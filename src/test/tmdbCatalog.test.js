@@ -180,8 +180,8 @@ describe('Multi-language Catalog & Theatrical Date Filtering', () => {
     expect(ids).not.toContain(505); // Unreleased future title excluded from Trending
     expect(ids).not.toContain(506); // Zero-vote NR placeholder excluded
     expect(ids).not.toContain(507); // Zero-vote regional placeholder excluded
-    // 45 days before 2026-12-15 is 2026-10-31
-    expect(capturedUrls.some((u) => u.includes('primary_release_date.gte=2026-10-31'))).toBe(true);
+    // 90 days before 2026-12-15 is 2026-09-16
+    expect(capturedUrls.some((u) => u.includes('primary_release_date.gte=2026-09-16'))).toBe(true);
   });
 
   it('catalogTrending excludes old shows and unreleased NR placeholders for TV series', async () => {
@@ -276,5 +276,53 @@ describe('Multi-language Catalog & Theatrical Date Filtering', () => {
     expect(ids).not.toContain(1170608);
     expect(ids).not.toContain(1870711);
     expect(ids).not.toContain(999111);
+  });
+
+  it('search merges /search/movie IN results and resolves regional artists cleanly', async () => {
+    globalThis.fetch.mockImplementation(async (url) => {
+      const s = decodeURIComponent(String(url));
+      if (s.includes('search/person')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            results: [
+              { id: 12345, name: 'Sivakarthikeyan', popularity: 8.5, known_for_department: 'Acting', known_for: [] },
+            ],
+          }),
+        };
+      }
+      if (s.includes('person/12345')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            id: 12345,
+            name: 'Sivakarthikeyan',
+            combined_credits: {
+              cast: [{ id: 888, title: 'Amaran', original_language: 'ta', release_date: '2024-10-31', popularity: 25 }],
+              crew: [{ id: 889, title: 'Doctor (Producer)', original_language: 'ta', release_date: '2021-10-09', job: 'Producer', popularity: 12 }],
+            },
+          }),
+        };
+      }
+      if (s.includes('search/movie')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            results: [
+              { id: 888, title: 'Amaran', original_language: 'ta', release_date: '2024-10-31', poster_path: '/amaran.jpg', popularity: 25 },
+            ],
+          }),
+        };
+      }
+      return { ok: true, status: 200, json: async () => ({ results: [] }) };
+    });
+
+    const res = await tmdb.search('Sivakarthikeyan');
+    expect(res.artist?.name).toBe('Sivakarthikeyan');
+    expect(res.artist?.filmography.map((f) => f.id)).toEqual([888, 889]);
+    expect(res.results.map((m) => m.id)).toContain(888);
   });
 });

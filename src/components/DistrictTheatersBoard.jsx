@@ -9,7 +9,7 @@ import {
   Info,
   Ticket,
 } from 'lucide-react';
-import { getTheatersForCity } from '../data/theaters.js';
+import { INDIAN_STATES, getCitiesForState, getTheatersForCity } from '../data/theaters.js';
 import MovieGrid from './MovieGrid.jsx';
 
 function prioritizeMoviesForState(movies, preferredLanguages = []) {
@@ -30,6 +30,9 @@ function prioritizeMoviesForState(movies, preferredLanguages = []) {
 export default function DistrictTheatersBoard({
   cityDetails,
   stateDetails,
+  selectedStateId = '',
+  onSelectState,
+  onSelectCity,
   movies = [],
   loading = false,
   error = null,
@@ -42,8 +45,14 @@ export default function DistrictTheatersBoard({
   const [boardMode, setBoardMode] = useState('movies_grid'); // 'movies_grid' | 'by_theaters'
   const [filterQuery, setFilterQuery] = useState('');
 
-  const cityName = (cityDetails?.name || 'Chennai').replace(/\s*\([^)]*\)/, '');
-  const stateName = stateDetails?.name || 'Tamil Nadu';
+  const effectiveStateId = stateDetails?.id || selectedStateId || '';
+  const stateDistricts = useMemo(
+    () => getCitiesForState(effectiveStateId),
+    [effectiveStateId]
+  );
+
+  const cityName = (cityDetails?.name || '').replace(/\s*\([^)]*\)/, '');
+  const stateName = stateDetails?.name || '';
   const theaters = useMemo(() => getTheatersForCity(cityDetails?.id), [cityDetails?.id]);
 
   const prioritizedMovies = useMemo(
@@ -58,6 +67,107 @@ export default function DistrictTheatersBoard({
       `${t.name} ${t.location} ${t.format}`.toLowerCase().includes(q)
     );
   }, [theaters, filterQuery]);
+
+  if (!cityDetails?.id) {
+    return (
+      <div style={{ marginTop: '0.5rem' }}>
+        <div
+          style={{
+            padding: '1.5rem 1.25rem',
+            borderRadius: '14px',
+            background: '#13141f',
+            border: '1px solid rgba(232, 181, 77, 0.28)',
+            marginBottom: '1.25rem',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#e8b54d', fontWeight: 800, fontSize: '14px', marginBottom: '6px' }}>
+            <MapPin size={16} />
+            <span>Select Your State &amp; District to Explore Active Cinemas</span>
+          </div>
+          <p style={{ margin: '0 0 1rem', fontSize: '13px', color: '#94a3b8' }}>
+            Covers all 28 Indian States and 8 Union Territories (including all 38 Tamil Nadu districts). Pick your State first, then select your District / City.
+          </p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+            <div>
+              <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', marginBottom: '4px', fontWeight: 700 }}>
+                1. State / Union Territory
+              </label>
+              <select
+                aria-label="Choose State or UT"
+                value={effectiveStateId}
+                onChange={(e) => onSelectState && onSelectState(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '9px 12px',
+                  borderRadius: '8px',
+                  background: '#0b0b0f',
+                  border: '1px solid rgba(255,255,255,0.16)',
+                  color: '#f8fafc',
+                  fontSize: '13px',
+                }}
+              >
+                <option value="">Select State</option>
+                <optgroup label="28 Indian States">
+                  {INDIAN_STATES.filter((st) => st.type !== 'ut').map((st) => (
+                    <option key={st.id} value={st.id}>{st.name}</option>
+                  ))}
+                </optgroup>
+                <optgroup label="8 Union Territories">
+                  {INDIAN_STATES.filter((st) => st.type === 'ut').map((st) => (
+                    <option key={st.id} value={st.id}>{st.name}</option>
+                  ))}
+                </optgroup>
+              </select>
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', marginBottom: '4px', fontWeight: 700 }}>
+                2. District / City
+              </label>
+              <select
+                aria-label="Choose District or City"
+                value=""
+                disabled={!effectiveStateId}
+                onChange={(e) => {
+                  if (e.target.value && onSelectCity) {
+                    onSelectCity(e.target.value);
+                  }
+                }}
+                style={{
+                  width: '100%',
+                  padding: '9px 12px',
+                  borderRadius: '8px',
+                  background: '#0b0b0f',
+                  border: '1px solid rgba(232, 181, 77, 0.35)',
+                  color: '#f8fafc',
+                  fontSize: '13px',
+                  opacity: effectiveStateId ? 1 : 0.6,
+                }}
+              >
+                <option value="">Select District</option>
+                {stateDistricts.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name.replace(/\s*\([^)]*\)/, '')} ({c.theatersCount} Active)
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <MovieGrid
+          movies={movies}
+          loading={loading}
+          error={error}
+          emptyLabel="Select your State & District above to inspect active local cinemas."
+          onSelect={onSelectMovie}
+          onOpenShowtimes={onOpenShowtimes}
+          showShowtimes={Boolean(currentUser)}
+          isGuestPreview={!currentUser}
+          onRetry={onRetry}
+        />
+      </div>
+    );
+  }
 
   if (loading) {
     return (

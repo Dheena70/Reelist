@@ -152,8 +152,10 @@ describe('City SEO Routing, Promo Offers & Live Events', () => {
     expect(vercel.rewrites[0].destination).toBe('/index.html');
   });
 
-  it('maps Indian states to districts, removes closed Geetha Navanithan theater, and renders active cinemas board', () => {
-    expect(INDIAN_STATES.length).toBeGreaterThanOrEqual(7);
+  it('maps all 28 Indian states and 8 union territories (36 total), removes closed Geetha Navanithan theater, and renders active cinemas board', () => {
+    expect(INDIAN_STATES.length).toBe(36);
+    expect(INDIAN_STATES.filter((s) => s.type !== 'ut').length).toBe(28);
+    expect(INDIAN_STATES.filter((s) => s.type === 'ut').length).toBe(8);
     expect(getStateForCity('pune').id).toBe('mh');
     expect(getCitiesForState('mh').map((c) => c.id)).toEqual(['mumbai', 'pune']);
     expect(getCitiesForState('tn').length).toBe(38);

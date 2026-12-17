@@ -17,11 +17,14 @@ import {
 } from 'lucide-react';
 import { posterUrl } from '../api/tmdb.js';
 import {
+  INDIAN_STATES,
   TAMIL_NADU_CITIES,
   METRO_CITIES,
   ALL_CITIES,
   getTheatersForCity,
   getCityDetails,
+  getStateForCity,
+  getCitiesForState,
   getSavedCity,
   saveCity,
 } from '../data/theaters.js';
@@ -70,6 +73,10 @@ export default function ShowtimesModal({
 }) {
   const [viewMode, setViewMode] = useState(() => (initialTheaterId && !initialSlot ? 'by_theater' : 'by_movie')); // 'by_movie' | 'by_theater'
   const [selectedCityId, setSelectedCityId] = useState(() => initialCityId || getSavedCity());
+  const [selectedStateId, setSelectedStateId] = useState(() => {
+    const initCity = initialCityId || getSavedCity();
+    return initCity ? (getStateForCity(initCity)?.id || '') : '';
+  });
   const [districtSearch, setDistrictSearch] = useState('');
   const [cinemaSearch, setCinemaSearch] = useState('');
   const [formatFilter, setFormatFilter] = useState('all');
@@ -96,12 +103,17 @@ export default function ShowtimesModal({
   const modalRef = useRef(null);
 
   const filteredDistricts = useMemo(() => {
-    if (!districtSearch.trim()) return ALL_CITIES;
-    const q = districtSearch.toLowerCase().trim();
-    return ALL_CITIES.filter(
-      (c) => c.name.toLowerCase().includes(q) || c.tamilName.includes(q)
-    );
-  }, [districtSearch]);
+    if (districtSearch.trim()) {
+      const q = districtSearch.toLowerCase().trim();
+      return ALL_CITIES.filter(
+        (c) => c.name.toLowerCase().includes(q) || c.tamilName.includes(q)
+      );
+    }
+    if (selectedStateId) {
+      return getCitiesForState(selectedStateId);
+    }
+    return ALL_CITIES;
+  }, [districtSearch, selectedStateId]);
 
   const filteredTheaters = useMemo(() => {
     return theaters.filter((t) => {
@@ -160,14 +172,17 @@ export default function ShowtimesModal({
 
   const handleCityChange = (cityId) => {
     setSelectedCityId(cityId);
-    saveCity(cityId);
+    if (cityId) {
+      setSelectedStateId(getStateForCity(cityId)?.id || '');
+      saveCity(cityId);
+    }
     setDistrictSearch('');
     setCinemaSearch('');
   };
 
   const getMapsUrl = (theater) => {
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-      `${theater.name} ${theater.location} ${cityDetails.name}`
+      `${theater.name} ${theater.location} ${cityDetails?.name || ''}`
     )}`;
   };
 
@@ -211,15 +226,49 @@ export default function ShowtimesModal({
               <div className="city-selector-header">
                 <span className="city-selector-title">
                   <MapPin size={13} className="city-pin-icon" />
-                  <span>Select City / District ({TAMIL_NADU_CITIES.length} TN Districts + {METRO_CITIES.length} Metros):</span>
+                  <span>Select State &amp; District ({INDIAN_STATES.length} States/UTs • {TAMIL_NADU_CITIES.length} TN + {METRO_CITIES.length} India Cities):</span>
                 </span>
                 <span className="city-current-badge">
-                  📍 <strong>{cityDetails.tamilName}</strong> ({cityDetails.name}) • {theaters.length} Theaters
+                  {cityDetails ? (
+                    <>📍 <strong>{cityDetails.tamilName}</strong> ({cityDetails.name}) • {theaters.length} Theaters</>
+                  ) : (
+                    <>📍 <strong>Select District</strong></>
+                  )}
                 </span>
               </div>
 
-              <div className="city-search-row">
-                <div className="city-search-input-wrap">
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
+                <select
+                  aria-label="Filter showtime states"
+                  value={selectedStateId}
+                  onChange={(e) => {
+                    const nextState = e.target.value;
+                    setSelectedStateId(nextState);
+                    setSelectedCityId('');
+                  }}
+                  style={{
+                    flex: '1 1 160px',
+                    padding: '6px 10px',
+                    borderRadius: '8px',
+                    background: '#0b0b0f',
+                    border: '1px solid rgba(255,255,255,0.14)',
+                    color: '#f3f1ea',
+                    fontSize: '12px',
+                  }}
+                >
+                  <option value="">Select State (All India)</option>
+                  <optgroup label="28 Indian States">
+                    {INDIAN_STATES.filter((st) => st.type !== 'ut').map((st) => (
+                      <option key={st.id} value={st.id}>{st.name}</option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="8 Union Territories">
+                    {INDIAN_STATES.filter((st) => st.type === 'ut').map((st) => (
+                      <option key={st.id} value={st.id}>{st.name}</option>
+                    ))}
+                  </optgroup>
+                </select>
+                <div className="city-search-input-wrap" style={{ flex: '2 1 180px' }}>
                   <Search size={13} className="city-search-icon" />
                   <input
                     type="text"
@@ -274,7 +323,7 @@ export default function ShowtimesModal({
               >
                 <Building2 size={14} />
                 <span>
-                  Browse {cityDetails.name} Theaters ({theaters.length})
+                  Browse {cityDetails?.name || 'District'} Theaters ({theaters.length})
                 </span>
               </button>
             </div>
@@ -310,7 +359,7 @@ export default function ShowtimesModal({
                     <span className="showtimes-modal__tag">
                       <Sparkles size={12} />
                       <span>
-                        REELIST BOX OFFICE • {cityDetails.name.toUpperCase()} ({cityDetails.tamilName})
+                        REELIST BOX OFFICE • {(cityDetails?.name || 'Select District').toUpperCase()}{cityDetails?.tamilName ? ` (${cityDetails.tamilName})` : ''}
                       </span>
                     </span>
                     <h2 id="showtimes-modal-title" className="showtimes-modal__title">
@@ -391,7 +440,7 @@ export default function ShowtimesModal({
                       <input
                         type="text"
                         className="city-search-input"
-                        placeholder={`Filter cinemas in ${cityDetails.name}...`}
+                        placeholder={`Filter cinemas in ${cityDetails?.name || 'selected district'}...`}
                         value={cinemaSearch}
                         onChange={(e) => setCinemaSearch(e.target.value)}
                       />
@@ -439,13 +488,18 @@ export default function ShowtimesModal({
                 <div className="showtimes-theaters-list">
                   <div className="theaters-list-heading">
                     <h3>
-                      Cinemas in {cityDetails.name} ({filteredTheaters.length}
-                      {filteredTheaters.length !== theaters.length ? ` of ${theaters.length}` : ''})
+                      {cityDetails
+                        ? `Cinemas in ${cityDetails.name} (${filteredTheaters.length}${filteredTheaters.length !== theaters.length ? ` of ${theaters.length}` : ''})`
+                        : 'Choose Your District Above'}
                     </h3>
                     <span className="theaters-price-note">Tickets {priceRangeLabel}</span>
                   </div>
 
-                  {filteredTheaters.length === 0 ? (
+                  {!cityDetails ? (
+                    <div className="theaters-empty-filter">
+                      <p>Please select your State &amp; District from the bar above to view active local cinemas and showtimes.</p>
+                    </div>
+                  ) : filteredTheaters.length === 0 ? (
                     <div className="theaters-empty-filter">
                       <p>No cinemas match those filters in {cityDetails.name}.</p>
                       <button

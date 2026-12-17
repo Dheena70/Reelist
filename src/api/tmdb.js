@@ -309,16 +309,36 @@ async function safeResults(promise) {
   }
 }
 
+function sortByMomentum(items) {
+  return [...items].sort((a, b) => {
+    const tierA = (a.vote_count || 0) >= 5 ? 1 : 0;
+    const tierB = (b.vote_count || 0) >= 5 ? 1 : 0;
+    if (tierB !== tierA) return tierB - tierA;
+    const scoreA =
+      Math.log10((a.popularity || 1) + 1) * 20 +
+      Math.min(35, Math.log10((a.vote_count || 0) + 1) * 14);
+    const scoreB =
+      Math.log10((b.popularity || 1) + 1) * 20 +
+      Math.min(35, Math.log10((b.vote_count || 0) + 1) * 14);
+    return scoreB - scoreA;
+  });
+}
+
 function formatPersonDetails(target) {
   if (!target) return null;
-  const credits = target.combined_credits?.cast || target.known_for || [];
+  const castCredits = target.combined_credits?.cast || target.movie_credits?.cast || target.known_for || [];
+  const crewCredits = target.combined_credits?.crew || target.movie_credits?.crew || [];
+  const credits = [...castCredits, ...crewCredits];
   const filmography = [];
-  const seenIds = new Set();
+  const seenKeys = new Set();
   const langCounts = {};
 
   for (const item of credits) {
-    if (!item || !item.id || seenIds.has(item.id)) continue;
-    seenIds.add(item.id);
+    if (!item || !item.id) continue;
+    const itemType = item.media_type || (item.first_air_date ? 'tv' : 'movie');
+    const dedupeKey = `${itemType}:${item.id}`;
+    if (seenKeys.has(dedupeKey)) continue;
+    seenKeys.add(dedupeKey);
 
     const title = item.title || item.name || 'Untitled';
     const releaseDate = item.release_date || item.first_air_date || '';
@@ -332,7 +352,7 @@ function formatPersonDetails(target) {
       ...item,
       title,
       name: title,
-      character: item.character || '',
+      character: item.character || item.job || '',
       release_date: releaseDate,
       first_air_date: releaseDate,
       year,
@@ -343,7 +363,7 @@ function formatPersonDetails(target) {
       vote_average: item.vote_average ? Number(item.vote_average.toFixed(1)) : null,
       vote_count: item.vote_count || 0,
       overview: item.overview || '',
-      media_type: item.media_type || (item.first_air_date ? 'tv' : 'movie'),
+      media_type: itemType,
       popularity: item.popularity || 0,
     });
   }
@@ -441,25 +461,30 @@ export const tmdb = {
 
   catalogInTheaters: async (lang = 'all', signal) => {
     const todayISO = toLocalIsoDate(new Date());
-    const minISO = getRollingDateRange(30, 0).gte;
-    const strictPastISO = getRollingDateRange(35, 0).gte;
+    const minISO = getRollingDateRange(65, 0).gte;
+    const strictPastISO = getRollingDateRange(75, 0).gte;
 
     const filterReleasedInTheaters = (items, minVotes = 1) =>
-      items
-        .map((m) => applyManualOverrides(m))
-        .filter(
-          (m) =>
-            m?.poster_path &&
-            m?.release_date &&
-            m.release_date <= todayISO &&
-            m.release_date >= strictPastISO &&
-            (m.vote_count || 0) >= minVotes
-        )
-        .map((m) => ({
-          ...m,
-          media_type: 'movie',
-          release_label: formatReleaseBadge(m.release_date) || 'In theaters',
-        }));
+      sortByMomentum(
+        items
+          .map((m) => applyManualOverrides(m))
+          .filter(
+            (m) =>
+              m?.poster_path &&
+              m?.release_date &&
+              m.release_date <= todayISO &&
+              m.release_date >= strictPastISO &&
+              ((m.vote_count || 0) >= minVotes ||
+                (minVotes <= 1 &&
+                  ['ta', 'te', 'ml', 'kn', 'hi'].includes(m.original_language) &&
+                  (m.popularity || 0) >= 5))
+          )
+          .map((m) => ({
+            ...m,
+            media_type: 'movie',
+            release_label: formatReleaseBadge(m.release_date) || 'In theaters',
+          }))
+      );
 
     if (lang === 'all') {
       const [liveNowPlaying, south, hindi, english] = await Promise.all([
@@ -656,7 +681,7 @@ export const tmdb = {
 
   catalogTrending: async ({ lang = 'all', mediaType = 'movie' } = {}, signal) => {
     const todayISO = toLocalIsoDate(new Date());
-    const minMovieISO = getRollingDateRange(45, 0).gte;
+    const minMovieISO = getRollingDateRange(90, 0).gte;
     const minTvISO = getRollingDateRange(180, 0).gte;
 
     if (mediaType === 'tv') {
@@ -713,9 +738,10 @@ export const tmdb = {
     }
 
     if (lang === 'all') {
-      const [trendingDay, trendingWeek, south, hindi] = await Promise.all([
+      const [trendingDay, trendingWeek, nowInIndia, south, hindi] = await Promise.all([
         safeResults(tmdbGet('/trending/movie/day', {}, signal)),
         safeResults(tmdbGet('/trending/movie/week', {}, signal)),
+        safeResults(tmdbGet('/movie/now_playing', { page: 1, region: 'IN' }, signal)),
         safeResults(
           tmdbGet('/discover/movie', {
             with_original_language: 'ta|te|ml|kn',
@@ -739,15 +765,16 @@ export const tmdb = {
       ]);
 
       const liveTrending = interleaveResults([
-        filterCurrentTrending(trendingDay, { minDate: minMovieISO, maxDate: todayISO, minVotes: 1, mediaType: 'movie' }),
-        filterCurrentTrending(trendingWeek, { minDate: minMovieISO, maxDate: todayISO, minVotes: 1, mediaType: 'movie' }),
+        sortByMomentum(filterCurrentTrending(trendingDay, { minDate: minMovieISO, maxDate: todayISO, minVotes: 1, mediaType: 'movie' })),
+        sortByMomentum(filterCurrentTrending(nowInIndia, { minDate: minMovieISO, maxDate: todayISO, minVotes: 1, mediaType: 'movie' })),
+        sortByMomentum(filterCurrentTrending(trendingWeek, { minDate: minMovieISO, maxDate: todayISO, minVotes: 1, mediaType: 'movie' })),
       ]);
 
       return {
         results: interleaveResults([
           liveTrending,
-          filterCurrentTrending(south, { minDate: minMovieISO, maxDate: todayISO, minVotes: 1, mediaType: 'movie' }),
-          filterCurrentTrending(hindi, { minDate: minMovieISO, maxDate: todayISO, minVotes: 1, mediaType: 'movie' }),
+          sortByMomentum(filterCurrentTrending(south, { minDate: minMovieISO, maxDate: todayISO, minVotes: 1, mediaType: 'movie' })),
+          sortByMomentum(filterCurrentTrending(hindi, { minDate: minMovieISO, maxDate: todayISO, minVotes: 1, mediaType: 'movie' })),
         ]),
       };
     }
@@ -981,8 +1008,10 @@ export const tmdb = {
     const similarArtists = [];
 
     try {
-      const [multiData, personData] = await Promise.allSettled([
+      const [multiData, movieInData, tvData, personData] = await Promise.allSettled([
         tmdbGet('/search/multi', { query: queryForApi, page, include_adult: false }, signal),
+        tmdbGet('/search/movie', { query: queryForApi, page, include_adult: false, region: 'IN' }, signal),
+        tmdbGet('/search/tv', { query: queryForApi, page, include_adult: false }, signal),
         tmdbGet('/search/person', { query: queryForApi, page: 1, include_adult: false }, signal),
       ]);
 
@@ -990,20 +1019,27 @@ export const tmdb = {
         ? personData.value.results
         : [];
 
-      for (const p of rawPersonResults.slice(0, 5)) {
+      for (const p of rawPersonResults.slice(0, 6)) {
         similarArtists.push({
           id: p.id,
           tmdb_id: p.id,
           name: p.name,
           profile_path: p.profile_path,
           known_for_department: p.known_for_department || 'Acting',
+          known_for: p.known_for || [],
           total_films: (p.known_for || []).length,
           popularity: p.popularity || 10,
         });
       }
 
       const topPerson = rawPersonResults[0];
-      if (topPerson && (topPerson.name.toLowerCase() === rawQ || topPerson.name.toLowerCase() === queryForApi.toLowerCase() || topPerson.popularity > 15)) {
+      if (
+        topPerson &&
+        (topPerson.name.toLowerCase() === rawQ ||
+          topPerson.name.toLowerCase() === queryForApi.toLowerCase() ||
+          topPerson.name.toLowerCase().includes(rawQ) ||
+          topPerson.popularity >= 2)
+      ) {
         try {
           const fullPerson = await tmdbGet(`/person/${topPerson.id}`, { append_to_response: 'combined_credits' }, signal);
           artist = formatPersonDetails(fullPerson);
@@ -1012,34 +1048,65 @@ export const tmdb = {
         }
       }
 
+      const mergedMap = new Map();
+      const ingestList = (list, forcedType = null) => {
+        for (const item of Array.isArray(list) ? list : []) {
+          const mType = forcedType || item?.media_type;
+          if (mType !== 'movie' && mType !== 'tv') continue;
+          if (!item?.id) continue;
+          const key = `${mType}:${item.id}`;
+          if (!mergedMap.has(key)) {
+            mergedMap.set(key, {
+              ...item,
+              media_type: mType,
+              title: item.title || item.name,
+              release_date: item.release_date || item.first_air_date,
+            });
+          }
+        }
+      };
+
       if (multiData.status === 'fulfilled' && multiData.value?.results) {
+        ingestList(multiData.value.results);
+      }
+      if (movieInData.status === 'fulfilled' && movieInData.value?.results) {
+        ingestList(movieInData.value.results, 'movie');
+      }
+      if (tvData.status === 'fulfilled' && tvData.value?.results) {
+        ingestList(tvData.value.results, 'tv');
+      }
+
+      if (mergedMap.size > 0) {
         const cleanRawQ = rawQ.replace(/[^a-z0-9\s]/g, '').trim();
         const currentYear = new Date().getFullYear();
 
-        const filtered = multiData.value.results
-          .filter((item) => item.media_type === 'movie' || item.media_type === 'tv')
-          .map((item) => ({
-            ...item,
-            title: item.title || item.name,
-            release_date: item.release_date || item.first_air_date,
-          }))
-          .sort((a, b) => {
-            const score = (item) => {
-              const t = (item.title || '').toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
-              const exact = t === cleanRawQ ? 100 : t.startsWith(cleanRawQ) ? 40 : 0;
-              const yr = parseInt(String(item.release_date || '').slice(0, 4), 10) || 0;
-              const recency = yr >= currentYear ? 25 : yr >= currentYear - 1 ? 15 : 0;
-              const pop = Math.min(35, Math.log10((item.popularity || 1) + 1) * 12);
-              const hasPoster = item.poster_path ? 10 : 0;
-              return exact + recency + pop + hasPoster;
-            };
-            return score(b) - score(a);
-          });
+        const filtered = Array.from(mergedMap.values()).sort((a, b) => {
+          const score = (item) => {
+            const t = (item.title || '').toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
+            const exact = t === cleanRawQ ? 100 : t.startsWith(cleanRawQ) ? 45 : 0;
+            const yr = parseInt(String(item.release_date || '').slice(0, 4), 10) || 0;
+            const recency = yr >= currentYear ? 28 : yr >= currentYear - 1 ? 15 : 0;
+            const indianBoost = ['ta', 'te', 'hi', 'ml', 'kn'].includes(
+              String(item.original_language || '').toLowerCase()
+            )
+              ? 12
+              : 0;
+            const pop = Math.min(35, Math.log10((item.popularity || 1) + 1) * 12);
+            const hasPoster = item.poster_path ? 10 : 0;
+            return exact + recency + indianBoost + pop + hasPoster;
+          };
+          return score(b) - score(a);
+        });
+
+        const totalPages =
+          (multiData.status === 'fulfilled' && multiData.value?.total_pages) ||
+          (movieInData.status === 'fulfilled' && movieInData.value?.total_pages) ||
+          1;
 
         return {
-          page: multiData.value.page || 1,
+          page: (multiData.status === 'fulfilled' && multiData.value?.page) || 1,
           results: filtered,
-          total_pages: multiData.value.total_pages || 1,
+          total_pages: totalPages,
           total_results: filtered.length,
           artist,
           similarArtists,

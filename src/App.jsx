@@ -295,11 +295,11 @@ export default function App() {
       });
     } else if (activeSection === 'now_playing') {
       const cityInfo = getCityDetails(selectedCityId);
-      const cityShort = cityInfo.name.replace(/\s*\([^)]*\)/, '');
+      const cityShort = cityInfo ? cityInfo.name.replace(/\s*\([^)]*\)/, '') : 'India';
       updatePageMeta({
-        title: `Movies & Showtimes in ${cityShort}`,
-        description: `Browse Now Showing movies, 3D cinema seat views & ticket booking in ${cityShort}, Tamil Nadu on Reelist.`,
-        path: `/movies/${selectedCityId}`,
+        title: cityInfo ? `Movies & Showtimes in ${cityShort}` : 'Movies & Showtimes Across India',
+        description: `Browse Now Showing movies, 3D cinema seat views & ticket booking in ${cityShort} on Reelist.`,
+        path: selectedCityId ? `/movies/${selectedCityId}` : '/in-theatres',
       });
     } else {
       updatePageMeta({
@@ -330,11 +330,17 @@ export default function App() {
     setPublicProfileUsername(null);
     setQuery('');
     setActiveQuery('');
+    setMatchedArtist(null);
+    setSimilarArtists([]);
+    setSelectedStateId('');
+    setSelectedCityId('');
+    clearSavedCity();
     setActiveSection('trending');
     setCatalogLanguage('all');
     setMediaType('movie');
     setShowCurtain(false);
-  }, []);
+    pushPathRoute('/');
+  }, [pushPathRoute]);
 
   // Listen for Supabase session changes and password recovery events
   useEffect(() => {
@@ -706,59 +712,61 @@ export default function App() {
             REELIST
           </button>
 
-          <div className="top-nav__location-group" role="group" aria-label="Select State and District">
-            <label className="top-nav__city-pill" title="1. Select State or Union Territory">
-              <MapPin size={13} aria-hidden="true" />
-              <select
-                aria-label="Select state"
-                className="top-nav__city-select"
-                value={selectedStateId}
-                onChange={(e) => {
-                  const nextStateId = e.target.value;
-                  setSelectedStateId(nextStateId);
-                  setSelectedCityId('');
-                  clearSavedCity();
-                }}
-              >
-                <option value="">Select State</option>
-                <optgroup label="28 Indian States">
-                  {INDIAN_STATES.filter((st) => st.type !== 'ut').map((st) => (
-                    <option key={st.id} value={st.id}>
-                      {st.name}
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label="8 Union Territories">
-                  {INDIAN_STATES.filter((st) => st.type === 'ut').map((st) => (
-                    <option key={st.id} value={st.id}>
-                      {st.name}
-                    </option>
-                  ))}
-                </optgroup>
-              </select>
-            </label>
+          {currentUser && (
+            <div className="top-nav__location-group" role="group" aria-label="Select State and District">
+              <label className="top-nav__city-pill" title="1. Select State or Union Territory">
+                <MapPin size={13} aria-hidden="true" />
+                <select
+                  aria-label="Select state"
+                  className="top-nav__city-select"
+                  value={selectedStateId}
+                  onChange={(e) => {
+                    const nextStateId = e.target.value;
+                    setSelectedStateId(nextStateId);
+                    setSelectedCityId('');
+                    clearSavedCity();
+                  }}
+                >
+                  <option value="">Select State</option>
+                  <optgroup label="28 Indian States">
+                    {INDIAN_STATES.filter((st) => st.type !== 'ut').map((st) => (
+                      <option key={st.id} value={st.id}>
+                        {st.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="8 Union Territories">
+                    {INDIAN_STATES.filter((st) => st.type === 'ut').map((st) => (
+                      <option key={st.id} value={st.id}>
+                        {st.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                </select>
+              </label>
 
-            <label className="top-nav__city-pill top-nav__city-pill--district" title="2. Select District or City">
-              <select
-                aria-label="Select district"
-                className="top-nav__city-select"
-                value={selectedCityId}
-                disabled={!selectedStateId}
-                onChange={(e) => {
-                  if (e.target.value) {
-                    handleSelectCityRoute(e.target.value);
-                  }
-                }}
-              >
-                <option value="">Select District</option>
-                {stateDistricts.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name.replace(/\s*\([^)]*\)/, '')}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+              <label className="top-nav__city-pill top-nav__city-pill--district" title="2. Select District or City">
+                <select
+                  aria-label="Select district"
+                  className="top-nav__city-select"
+                  value={selectedCityId}
+                  disabled={!selectedStateId}
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      handleSelectCityRoute(e.target.value);
+                    }
+                  }}
+                >
+                  <option value="">Select District</option>
+                  {stateDistricts.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name.replace(/\s*\([^)]*\)/, '')}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
         </div>
 
         <div className="top-nav__actions">
@@ -1246,10 +1254,18 @@ export default function App() {
             onOpenContact={() => setActiveLegalModal('contact')}
             onOpen404={() => setShow404Page(true)}
             onSelectCity={(cityId) => {
+              if (!currentUser) {
+                requireAuth('Sign in or continue with Google to browse cinemas and showtimes');
+                return;
+              }
               handleSelectCityRoute(cityId);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onSelectEvents={() => {
+              if (!currentUser) {
+                requireAuth('Sign in or continue with Google to explore and book Live Events');
+                return;
+              }
               setActiveSection('events');
               setMediaType('movie');
               pushPathRoute('/events');

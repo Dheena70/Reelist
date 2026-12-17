@@ -5932,12 +5932,24 @@ body {
 }
 
 @media (max-width: 640px) {
+  .top-nav__location-group {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: calc(100% - 76px);
+  }
   .top-nav__city-pill {
-    padding: 3px 7px;
+    padding: 3px 6px;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 50%;
   }
   .top-nav__city-select {
     font-size: 11px;
-    max-width: 108px;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 

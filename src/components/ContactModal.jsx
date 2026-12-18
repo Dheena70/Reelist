@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Mail, MapPin, Send, X, Clock, AlertCircle } from 'lucide-react';
 import { CONTACT_EMAIL } from '../config/constants.js';
 import { submitContactMessage } from '../api/contact.js';
@@ -11,6 +11,14 @@ export default function ContactModal({ onClose, onSuccess }) {
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -101,8 +109,9 @@ export default function ContactModal({ onClose, onSuccess }) {
                 placeholder="e.g. Cinema Enthusiast"
                 className={errors.name ? 'has-error' : ''}
                 aria-invalid={!!errors.name}
+                aria-describedby={errors.name ? 'contact-name-error' : undefined}
               />
-              {errors.name && <span className="form-err-msg"><AlertCircle size={12} /> {errors.name}</span>}
+              {errors.name && <span id="contact-name-error" className="form-err-msg"><AlertCircle size={12} /> {errors.name}</span>}
             </div>
 
             <div className="contact-form-group">
@@ -118,8 +127,9 @@ export default function ContactModal({ onClose, onSuccess }) {
                 placeholder="you@domain.com"
                 className={errors.email ? 'has-error' : ''}
                 aria-invalid={!!errors.email}
+                aria-describedby={errors.email ? 'contact-email-error' : undefined}
               />
-              {errors.email && <span className="form-err-msg"><AlertCircle size={12} /> {errors.email}</span>}
+              {errors.email && <span id="contact-email-error" className="form-err-msg"><AlertCircle size={12} /> {errors.email}</span>}
             </div>
 
             <div className="contact-form-group">
@@ -150,8 +160,9 @@ export default function ContactModal({ onClose, onSuccess }) {
                 placeholder="Tell us what you loved or what we can improve..."
                 className={errors.message ? 'has-error' : ''}
                 aria-invalid={!!errors.message}
+                aria-describedby={errors.message ? 'contact-message-error' : undefined}
               />
-              {errors.message && <span className="form-err-msg"><AlertCircle size={12} /> {errors.message}</span>}
+              {errors.message && <span id="contact-message-error" className="form-err-msg"><AlertCircle size={12} /> {errors.message}</span>}
             </div>
 
             {submitError && (

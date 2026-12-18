@@ -319,6 +319,7 @@ function ArtistSpotlightInner({
                 className="artist-search-box__clear"
                 onClick={() => setFilterQuery('')}
                 title="Clear search"
+                aria-label="Clear filmography search"
               >
                 ×
               </button>

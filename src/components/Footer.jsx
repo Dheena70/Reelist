@@ -2,7 +2,7 @@ import { MapPin, Mail } from 'lucide-react';
 import { CONTACT_EMAIL } from '../config/constants.js';
 import { TOP_SEO_CITIES } from '../utils/cityRoutes.js';
 
-export default function Footer({ onOpenPrivacy, onOpenTerms, onOpenContact, onOpen404, onSelectCity, onSelectEvents }) {
+export default function Footer({ onOpenPrivacy, onOpenTerms, onOpenContact, onSelectCity, onSelectEvents }) {
   return (
     <footer className="site-footer" role="contentinfo" aria-label="Reelist Cinema footer">
       <div className="site-footer__container">
@@ -14,7 +14,7 @@ export default function Footer({ onOpenPrivacy, onOpenTerms, onOpenContact, onOp
               <span className="footer-brand-badge">CINEMA</span>
             </div>
             <p className="footer-brand-tagline">
-              Curated Theatrical, Live Events &amp; 3D Seat Preview across 38 Tamil Nadu districts &amp; major Indian cities — Tamil, Telugu, Hindi, Malayalam, Kannada and Global cinema.
+              Curated Theatrical, Live Events &amp; 3D Seat Preview across India&apos;s 28 States &amp; 8 Union Territories — Tamil, Telugu, Hindi, Malayalam, Kannada and Global cinema.
             </p>
 
             <div className="footer-address-block">
@@ -89,11 +89,6 @@ export default function Footer({ onOpenPrivacy, onOpenTerms, onOpenContact, onOp
               <li>
                 <button type="button" className="footer-link-btn" onClick={onOpenTerms}>
                   Terms & Conditions
-                </button>
-              </li>
-              <li>
-                <button type="button" className="footer-link-btn" onClick={onOpen404}>
-                  404 Missing Scene
                 </button>
               </li>
             </ul>

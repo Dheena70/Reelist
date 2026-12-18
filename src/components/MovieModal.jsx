@@ -411,13 +411,22 @@ export default function MovieModal({
   };
 
   // Keyboard accessibility: Escape to close and Tab focus trapping
+  const onCloseRef = useRef(onClose);
+  const showRatingPickerRef = useRef(showRatingPicker);
+  onCloseRef.current = onClose;
+  showRatingPickerRef.current = showRatingPicker;
+
   useEffect(() => {
-    // Focus the close button once modal appears
+    const previousFocus = document.activeElement;
     closeBtnRef.current?.focus();
 
     function onKeyDown(e) {
       if (e.key === 'Escape') {
-        onClose();
+        if (showRatingPickerRef.current) {
+          setShowRatingPicker(false);
+          return;
+        }
+        onCloseRef.current();
         return;
       }
 
@@ -441,8 +450,13 @@ export default function MovieModal({
     }
 
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose, details]);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (previousFocus && typeof previousFocus.focus === 'function') {
+        previousFocus.focus();
+      }
+    };
+  }, []);
 
   // Extract official trailer with universal search fallback
   const trailer = useMemo(() => {
@@ -510,17 +524,7 @@ export default function MovieModal({
       zh: 'Mandarin',
       it: 'Italian',
     };
-    const origName = origMap[origCode] || details.spoken_languages?.[0]?.english_name || 'English';
-
-    // Standard pan-Indian multi-lingual theatrical release suite
-    const indianReleaseSuite = [
-      { code: 'en', name: 'English' },
-      { code: 'hi', name: 'Hindi' },
-      { code: 'ta', name: 'Tamil' },
-      { code: 'te', name: 'Telugu' },
-      { code: 'ml', name: 'Malayalam' },
-      { code: 'kn', name: 'Kannada' },
-    ];
+    const origName = origMap[origCode] || details.spoken_languages?.[0]?.english_name || 'Unknown';
 
     const results = [];
     const addedCodes = new Set();
@@ -529,25 +533,8 @@ export default function MovieModal({
     results.push({ name: origName, isOriginal: true, code: origCode });
     addedCodes.add(origCode);
 
-    // 2. Check if movie is a major theatrical release (Hollywood blockbuster or Pan-Indian movie)
-    const genres = (details.genres || []).map((g) => (g.name || '').toLowerCase());
-    const isBlockbuster =
-      genres.some((g) => ['action', 'adventure', 'science fiction', 'fantasy', 'animation'].includes(g)) ||
-      (details.vote_count && details.vote_count > 100) ||
-      (details.popularity && details.popularity > 15) ||
-      ['en', 'ta', 'te', 'hi', 'ml', 'kn'].includes(origCode);
-
-    if (isBlockbuster) {
-      indianReleaseSuite.forEach((lang) => {
-        if (!addedCodes.has(lang.code)) {
-          results.push({ name: lang.name, isOriginal: false, code: lang.code });
-          addedCodes.add(lang.code);
-        }
-      });
-    }
-
-    // 3. Append any other spoken_languages that exist in TMDB
-    if (details.spoken_languages) {
+    // 2. Append spoken_languages that actually exist in TMDB metadata
+    if (Array.isArray(details.spoken_languages)) {
       details.spoken_languages.forEach((l) => {
         const code = (l.iso_639_1 || '').toLowerCase();
         const name = l.english_name || l.name;
@@ -600,34 +587,6 @@ export default function MovieModal({
       ...(usData?.buy || []),
     ];
     rentBuy.forEach((p) => add(p, 'Rent / Buy'));
-
-    // 4. Studio Fallback for fresh/theatrical releases without TMDB provider tags yet
-    if (list.length === 0) {
-      const titleLower = (details.title || '').toLowerCase();
-      const rawComps = details.production_companies;
-      const companies = Array.isArray(rawComps)
-        ? rawComps.map((c) => (c?.name || String(c)).toLowerCase())
-        : (typeof rawComps === 'string' ? [rawComps.toLowerCase()] : []);
-
-      if (companies.some((c) => c.includes('sony') || c.includes('columbia')) || titleLower.includes('spider-man')) {
-        list.push({ name: 'Netflix', badge: 'Stream Partner' });
-        list.push({ name: 'Amazon Prime Video', badge: 'Digital Premiere' });
-        list.push({ name: 'Apple TV', badge: 'VOD' });
-      } else if (companies.some((c) => c.includes('marvel') || c.includes('disney') || c.includes('pixar') || c.includes('20th century'))) {
-        list.push({ name: 'Disney+ Hotstar', badge: 'Official OTT' });
-        list.push({ name: 'Amazon Prime Video', badge: 'VOD' });
-      } else if (companies.some((c) => c.includes('warner') || c.includes('dc ') || c.includes('hbo'))) {
-        list.push({ name: 'JioCinema', badge: 'Official OTT' });
-        list.push({ name: 'Amazon Prime Video', badge: 'Rent / Buy' });
-      } else if (companies.some((c) => c.includes('universal') || c.includes('dreamworks'))) {
-        list.push({ name: 'JioCinema', badge: 'Stream' });
-        list.push({ name: 'Netflix', badge: 'OTT Partner' });
-      } else {
-        list.push({ name: 'Amazon Prime Video', badge: 'Stream' });
-        list.push({ name: 'Netflix', badge: 'Stream' });
-        list.push({ name: 'Disney+ Hotstar', badge: 'Stream' });
-      }
-    }
 
     return list.slice(0, 6);
   }, [details]);
@@ -694,7 +653,7 @@ export default function MovieModal({
   const director = useMemo(() => {
     if (details?.director) return details.director;
     if (details?.created_by?.length > 0) return details.created_by.map((c) => c.name).join(', ');
-    const fromCrew = details?.credits?.crew?.filter((c) => c.job === 'Director' || c.job === 'Creator' || c.job === 'Executive Producer').map((c) => c.name);
+    const fromCrew = details?.credits?.crew?.filter((c) => c.job === 'Director' || c.job === 'Creator').map((c) => c.name);
     if (fromCrew?.length > 0) return fromCrew.slice(0, 2).join(', ');
     return null;
   }, [details]);
@@ -1662,7 +1621,7 @@ export default function MovieModal({
                         </span>
                       ))
                     ) : (
-                      <span className="meta-chip meta-chip--muted">Check regional cinema listings</span>
+                      <span className="meta-chip meta-chip--muted">Streaming availability not listed on TMDB yet</span>
                     )}
                   </div>
                 </div>
@@ -1697,6 +1656,7 @@ export default function MovieModal({
                             title={isCurrent ? 'Currently Playing' : `Switch to ${part.title}`}
                             onKeyDown={(e) => {
                               if ((e.key === 'Enter' || e.key === ' ') && !isCurrent) {
+                                e.preventDefault();
                                 handleSwitchMovie(part.id);
                               }
                             }}
@@ -1719,7 +1679,7 @@ export default function MovieModal({
                               <span className="continuation-card__part-badge">
                                 {isCurrent ? '★ Current' : `Part ${part.partNumber || pIdx + 1}`}
                               </span>
-                              {part.vote_average && (
+                              {Number(part.vote_average) > 0 && (
                                 <span className="continuation-card__rating">
                                   ★ {Number(part.vote_average).toFixed(1)}
                                 </span>
@@ -1754,18 +1714,21 @@ export default function MovieModal({
                     <div className="related-movies-carousel">
                       {relatedMovies.map((rel) => {
                         const relPoster = posterUrl(rel.poster_path, 'w185');
-                        const relYear = rel.release_date ? rel.release_date.slice(0, 4) : '';
+                        const relTitle = rel.title || rel.name || 'Untitled';
+                        const relDate = rel.release_date || rel.first_air_date || '';
+                        const relYear = relDate ? relDate.slice(0, 4) : '';
 
                         return (
                           <div
-                            key={rel.id}
+                            key={`${rel.media_type || (isTv ? 'tv' : 'movie')}-${rel.id}`}
                             className="related-movie-card"
                             onClick={() => handleSwitchMovie(rel.id, rel.media_type || (isTv ? 'tv' : 'movie'))}
                             role="button"
                             tabIndex={0}
-                            title={`Watch ${rel.title}`}
+                            title={`Watch ${relTitle}`}
                             onKeyDown={(e) => {
                               if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
                                 handleSwitchMovie(rel.id, rel.media_type || (isTv ? 'tv' : 'movie'));
                               }
                             }}
@@ -1774,7 +1737,7 @@ export default function MovieModal({
                               {relPoster ? (
                                 <img
                                   src={relPoster}
-                                  alt={`${rel.title} recommended film poster`}
+                                  alt={`${relTitle} recommended film poster`}
                                   width="154"
                                   height="231"
                                   className="related-movie-card__img"
@@ -1785,7 +1748,7 @@ export default function MovieModal({
                                   <Film size={20} />
                                 </div>
                               )}
-                              {rel.vote_average && (
+                              {Number(rel.vote_average) > 0 && (
                                 <span className="related-movie-card__rating">
                                   ★ {Number(rel.vote_average).toFixed(1)}
                                 </span>
@@ -1795,8 +1758,8 @@ export default function MovieModal({
                               </div>
                             </div>
                             <div className="related-movie-card__meta">
-                              <span className="related-movie-card__title" title={rel.title}>
-                                {rel.title}
+                              <span className="related-movie-card__title" title={relTitle}>
+                                {relTitle}
                               </span>
                               {relYear && (
                                 <span className="related-movie-card__year">{relYear}</span>

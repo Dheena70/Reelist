@@ -245,7 +245,7 @@ export default function App() {
     } else if (activeLegalModal === 'privacy') {
       updatePageMeta({
         title: 'Privacy Policy',
-        description: 'Learn how Reelist Cinema Technologies protects your privacy, watchlist storage, and personal credentials.',
+        description: 'Learn how Reelist Cinema protects your privacy, watchlist storage, and personal credentials.',
         path: 'privacy',
       });
     } else if (activeLegalModal === 'terms') {
@@ -257,7 +257,7 @@ export default function App() {
     } else if (activeLegalModal === 'contact') {
       updatePageMeta({
         title: 'Contact Reelist Cinema Concierge',
-        description: 'Get in touch with Reelist Cinema Technologies headquarters in Chennai for inquiries, movie suggestions, or support.',
+        description: 'Get in touch with Reelist Cinema Concierge in Kallakurichi, Tamil Nadu for inquiries, movie suggestions, or support.',
         path: 'contact',
       });
     } else if (activeLegalModal === 'thank-you') {
@@ -688,6 +688,7 @@ export default function App() {
         </Suspense>
       )}
       <nav
+        aria-label="Primary navigation"
         className={`top-nav ${navVisible ? 'top-nav--visible' : 'top-nav--hidden'} ${
           isScrolled ? 'top-nav--scrolled' : ''
         } ${selectedId || showtimesMovie ? 'top-nav--modal-open' : ''}`}
@@ -1252,7 +1253,6 @@ export default function App() {
             onOpenPrivacy={() => setActiveLegalModal('privacy')}
             onOpenTerms={() => setActiveLegalModal('terms')}
             onOpenContact={() => setActiveLegalModal('contact')}
-            onOpen404={() => setShow404Page(true)}
             onSelectCity={(cityId) => {
               if (!currentUser) {
                 requireAuth('Sign in or continue with Google to browse cinemas and showtimes');

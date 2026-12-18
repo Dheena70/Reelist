@@ -5933,23 +5933,34 @@ body {
 
 @media (max-width: 640px) {
   .top-nav__location-group {
-    flex: 1 1 auto;
+    flex: 1 1 0%;
     min-width: 0;
-    max-width: calc(100% - 76px);
+    max-width: 100%;
+    justify-content: flex-end;
+    gap: 4px;
+    overflow: hidden;
   }
   .top-nav__city-pill {
     padding: 3px 6px;
-    flex: 1 1 0;
+    gap: 3px;
+    flex: 1 1 0%;
     min-width: 0;
-    max-width: 50%;
+    max-width: 122px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .top-nav__city-pill svg {
+    flex-shrink: 0;
   }
   .top-nav__city-select {
     font-size: 11px;
+    flex: 1 1 auto;
     width: 100%;
     min-width: 0;
-    max-width: none;
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
@@ -9049,9 +9060,12 @@ body {
 
 @media (max-width: 720px) {
   .top-nav {
-    padding: 0.45rem 0.75rem;
+    padding: 0.42rem 0.7rem;
     flex-wrap: wrap;
-    row-gap: 6px;
+    row-gap: 5px;
+    box-sizing: border-box;
+    max-width: 100vw;
+    overflow-x: clip;
   }
 
   .top-nav__brand {
@@ -9059,18 +9073,21 @@ body {
     justify-content: space-between;
     gap: 6px;
     min-width: 0;
+    overflow: hidden;
   }
 
   .top-nav__location-group {
     min-width: 0;
-    flex-shrink: 1;
+    flex: 1 1 0%;
+    justify-content: flex-end;
     gap: 4px;
+    overflow: hidden;
   }
 
   .top-nav__actions {
     width: 100%;
     justify-content: flex-end;
-    gap: 5px;
+    gap: 4px;
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
@@ -9082,20 +9099,36 @@ body {
   }
 
   .top-nav__btn {
-    padding: 0.28rem 0.55rem;
-    min-height: 30px;
-    font-size: 0.7rem;
+    padding: 0.26rem 0.5rem;
+    min-height: 28px;
+    font-size: 0.68rem;
     white-space: nowrap;
     flex-shrink: 0;
+  }
+
+  .section-header-wrap--with-toggle {
+    min-width: 0;
+    gap: 0.65rem;
+  }
+
+  .section-header-wrap--with-toggle > div:first-child {
+    min-width: 0;
+    max-width: 100%;
   }
 
   .media-format-switcher {
     width: 100%;
     max-width: 100%;
+    box-sizing: border-box;
     flex-wrap: nowrap;
     overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding: 4px 16px 4px 4px;
+    gap: 4px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 20px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 20px), transparent 100%);
   }
 
   .media-format-switcher::-webkit-scrollbar {
@@ -9105,6 +9138,11 @@ body {
   .format-switch-btn {
     flex-shrink: 0;
     white-space: nowrap;
+    scroll-snap-align: start;
+    padding: 0.38rem 0.72rem;
+    min-height: 33px;
+    font-size: 0.74rem;
+    gap: 0.3rem;
   }
 
   input[type='text'],
@@ -9129,25 +9167,42 @@ body {
 
 @media (max-width: 640px) {
   .top-nav {
-    padding: 0.42rem 0.7rem;
+    padding: 0.38rem 0.65rem;
+  }
+
+  .top-nav__logo {
+    font-size: 1.05rem;
+    flex-shrink: 0;
+    white-space: nowrap;
   }
 
   .top-nav__actions {
     gap: 4px;
-    justify-content: space-between;
+    justify-content: flex-end;
   }
 
   .top-nav__btn {
-    padding: 0.26rem 0.48rem;
-    min-height: 29px;
-    font-size: 0.68rem;
-    gap: 0.28rem;
+    padding: 0.24rem 0.45rem;
+    min-height: 27px;
+    font-size: 0.67rem;
+    gap: 0.24rem;
+  }
+
+  .top-nav__btn--logout span {
+    display: none;
   }
 
   .top-nav__user-avatar {
-    width: 28px;
-    height: 28px;
-    font-size: 0.68rem;
+    width: 26px;
+    height: 26px;
+    font-size: 0.65rem;
+  }
+
+  .format-switch-btn {
+    padding: 0.35rem 0.64rem;
+    min-height: 31px;
+    font-size: 0.72rem;
+    gap: 0.28rem;
   }
 
   .container {

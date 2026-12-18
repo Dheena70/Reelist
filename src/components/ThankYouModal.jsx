@@ -1,7 +1,16 @@
+import { useEffect, useState } from 'react';
 import { CheckCircle2, Home } from 'lucide-react';
 
 export default function ThankYouModal({ submissionData, onClose, onReturnHome }) {
-  const refCode = 'RL-' + Math.floor(100000 + Math.random() * 900000);
+  const [refCode] = useState(() => 'RL-' + Math.floor(100000 + Math.random() * 900000));
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   return (
     <div className="modal-scrim" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="thank-you-title">

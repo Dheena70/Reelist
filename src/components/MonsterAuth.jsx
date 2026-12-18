@@ -113,10 +113,11 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
     if (error) setError("");
   };
 
-  // Password rules validation (UX only)
+  // Password rules validation matching validatePasswordComplexity
   const pwRules = {
     length: (password || "").length >= 8,
     upper: /[A-Z]/.test(password || ""),
+    lower: /[a-z]/.test(password || ""),
     number: /[0-9]/.test(password || ""),
     special: /[!@#$%^&*(),.?":{}|<>_~+=-]/.test(password || ""),
   };
@@ -124,6 +125,7 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
   const recoveryRules = {
     length: (recoveryPassword || "").length >= 8,
     upper: /[A-Z]/.test(recoveryPassword || ""),
+    lower: /[a-z]/.test(recoveryPassword || ""),
     number: /[0-9]/.test(recoveryPassword || ""),
     special: /[!@#$%^&*(),.?":{}|<>_~+=-]/.test(recoveryPassword || ""),
   };
@@ -1236,7 +1238,7 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
               </form>
             ) : (
               /* --- SIGN IN FORM --- */
-              <form onSubmit={handleSubmit} noValidate autoComplete="off">
+              <form onSubmit={handleSubmit} noValidate>
                 <h2 className="verso-heading">Sign in</h2>
                 <div className="verso-accent-bar" />
 
@@ -1245,6 +1247,8 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
                     <input
                       type="email"
                       id="signin-email"
+                      autoComplete="username"
+                      aria-label="Username or email"
                       className="verso-input"
                       placeholder="Username or email"
                       value={email}
@@ -1260,6 +1264,8 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
                     <input
                       type={showPassword ? "text" : "password"}
                       id="signin-password"
+                      autoComplete="current-password"
+                      aria-label="Password"
                       className="verso-input"
                       placeholder="Password"
                       value={password}
@@ -1383,7 +1389,7 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
               </div>
             )}
 
-            <form onSubmit={handleSubmit} noValidate autoComplete="off">
+            <form onSubmit={handleSubmit} noValidate>
               <h2 className="verso-heading">Create account</h2>
               <div className="verso-accent-bar" />
 
@@ -1392,6 +1398,8 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
                   <input
                     type="text"
                     id="signup-name"
+                    autoComplete="name"
+                    aria-label="Full name"
                     className="verso-input"
                     placeholder="Full name"
                     value={name}
@@ -1407,6 +1415,8 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
                   <input
                     type="email"
                     id="signup-email"
+                    autoComplete="email"
+                    aria-label="Email address"
                     className="verso-input"
                     placeholder="Email address"
                     value={email}
@@ -1422,6 +1432,8 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
                   <input
                     type={showSignupPassword ? "text" : "password"}
                     id="signup-password"
+                    autoComplete="new-password"
+                    aria-label="Password"
                     className="verso-input"
                     placeholder="Password"
                     value={password}
@@ -1442,10 +1454,11 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
                   <div className="verso-pw-bars">
                     <span className={`verso-pw-bar ${pwRules.length ? "is-valid" : ""}`} />
                     <span className={`verso-pw-bar ${pwRules.upper ? "is-valid" : ""}`} />
+                    <span className={`verso-pw-bar ${pwRules.lower ? "is-valid" : ""}`} />
                     <span className={`verso-pw-bar ${pwRules.number ? "is-valid" : ""}`} />
                     <span className={`verso-pw-bar ${pwRules.special ? "is-valid" : ""}`} />
                   </div>
-                  <span>Use 8 characters or more.</span>
+                  <span>Use 8+ chars with upper, lower, number &amp; symbol.</span>
                 </div>
               </div>
 

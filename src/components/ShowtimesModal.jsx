@@ -273,6 +273,7 @@ export default function ShowtimesModal({
                   <input
                     type="text"
                     className="city-search-input"
+                    aria-label="Search district or city"
                     placeholder="Search district or city..."
                     value={districtSearch}
                     onChange={(e) => setDistrictSearch(e.target.value)}
@@ -381,7 +382,7 @@ export default function ShowtimesModal({
                           <span>Lang: {currentMovie.original_language.toUpperCase()}</span>
                         </span>
                       )}
-                      {currentMovie.vote_average && (
+                      {Number(currentMovie.vote_average) > 0 && (
                         <span className="showtimes-modal__badge showtimes-modal__badge--rating">
                           ★ {Number(currentMovie.vote_average).toFixed(1)} / 10
                         </span>
@@ -440,6 +441,7 @@ export default function ShowtimesModal({
                       <input
                         type="text"
                         className="city-search-input"
+                        aria-label={`Filter cinemas in ${cityDetails?.name || 'selected district'}`}
                         placeholder={`Filter cinemas in ${cityDetails?.name || 'selected district'}...`}
                         value={cinemaSearch}
                         onChange={(e) => setCinemaSearch(e.target.value)}

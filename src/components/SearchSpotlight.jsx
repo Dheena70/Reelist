@@ -14,18 +14,16 @@ export default function SearchSpotlight({ movie, onSelectMovie, onOpenShowtimes 
   const producers = movie.producers || null;
   const lang = movie.original_language ? movie.original_language.toUpperCase() : 'TA';
 
-  const ratings = movie.ratings || (movie.vote_average ? {
-    imdb: `${Number(movie.vote_average).toFixed(1)}/10`,
-    prime: `${Math.max(4, (movie.vote_average - 0.2)).toFixed(1)}/10`,
-    rottenTomatoes: `${Math.min(99, Math.max(25, Math.round(movie.vote_average * 10 - 16)))}%`,
-  } : null);
+  const tmdbScore = movie.vote_average ? `${Number(movie.vote_average).toFixed(1)}/10` : null;
+  const voteCount = Number(movie.vote_count || 0);
+  const popScore = movie.popularity ? Math.round(Number(movie.popularity)) : null;
 
   return (
     <div className="search-spotlight-card" role="region" aria-label={`Featured match: ${title}`}>
       <div className="search-spotlight-card__badge-row">
         <span className="search-spotlight-badge">
           <Globe2 size={13} />
-          <span>Google Search Spotlight</span>
+          <span>Reelist Film Spotlight</span>
         </span>
         <span className="search-spotlight-subtext">Instant Film Knowledge Panel</span>
       </div>
@@ -81,21 +79,27 @@ export default function SearchSpotlight({ movie, onSelectMovie, onOpenShowtimes 
             {title}
           </h3>
 
-          {/* Ratings Trio */}
-          {ratings && (
+          {/* Verified TMDB Score & Engagement */}
+          {(tmdbScore || popScore) && (
             <div className="google-ratings-trio google-ratings-trio--compact">
-              <div className="rating-trio-item rating-trio-item--imdb">
-                <span className="rating-trio-score">{ratings.imdb}</span>
-                <span className="rating-trio-source">IMDb</span>
-              </div>
-              <div className="rating-trio-item rating-trio-item--prime">
-                <span className="rating-trio-score">{ratings.prime}</span>
-                <span className="rating-trio-source">Prime Video</span>
-              </div>
-              <div className="rating-trio-item rating-trio-item--rt">
-                <span className="rating-trio-score">{ratings.rottenTomatoes}</span>
-                <span className="rating-trio-source">Rotten Tomatoes</span>
-              </div>
+              {tmdbScore && (
+                <div className="rating-trio-item rating-trio-item--imdb">
+                  <span className="rating-trio-score">★ {tmdbScore}</span>
+                  <span className="rating-trio-source">TMDB Score</span>
+                </div>
+              )}
+              {voteCount > 0 && (
+                <div className="rating-trio-item rating-trio-item--prime">
+                  <span className="rating-trio-score">{voteCount.toLocaleString()}</span>
+                  <span className="rating-trio-source">TMDB Votes</span>
+                </div>
+              )}
+              {popScore > 0 && (
+                <div className="rating-trio-item rating-trio-item--rt">
+                  <span className="rating-trio-score">{popScore.toLocaleString()}</span>
+                  <span className="rating-trio-source">TMDB Index</span>
+                </div>
+              )}
             </div>
           )}
 

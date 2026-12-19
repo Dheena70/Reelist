@@ -12,6 +12,7 @@ import {
   Star,
   Smartphone,
   MapPin,
+  ChevronDown,
 } from 'lucide-react';
 import { tmdb, getLanguageLabel } from './api/tmdb.js';
 import { analytics } from './api/analytics.js';
@@ -22,7 +23,6 @@ import { parseAppRoute } from './utils/cityRoutes.js';
 import {
   INDIAN_STATES,
   getStateForCity,
-  getCitiesForState,
   getSavedCity,
   saveCity,
   clearSavedCity,
@@ -56,6 +56,7 @@ const MyTicketsModal = lazyWithRetry(() => import('./components/MyTicketsModal.j
 const EventsSection = lazyWithRetry(() => import('./components/EventsSection.jsx'));
 const DistrictTheatersBoard = lazyWithRetry(() => import('./components/DistrictTheatersBoard.jsx'));
 const PublicProfileModal = lazyWithRetry(() => import('./components/PublicProfileModal.jsx'));
+const CityPickerModal = lazyWithRetry(() => import('./components/CityPickerModal.jsx'));
 
 function getUserInitials(user) {
   if (!user) return 'U';
@@ -104,10 +105,10 @@ export default function App() {
     () => INDIAN_STATES.find((s) => s.id === selectedStateId) || null,
     [selectedStateId]
   );
-  const stateDistricts = useMemo(
-    () => getCitiesForState(selectedStateId),
-    [selectedStateId]
-  );
+  const selectedCityDetails = useMemo(() => getCityDetails(selectedCityId), [selectedCityId]);
+  const selectedCityShort = selectedCityDetails
+    ? selectedCityDetails.name.replace(/\s*\([^)]*\)/, '')
+    : '';
   const [topRatedSource, setTopRatedSource] = useState('tmdb'); // 'tmdb' | 'reelist'
   const [mediaType, setMediaType] = useState('movie'); // 'movie' | 'tv'
   const [catalogLanguage, setCatalogLanguage] = useState('all');
@@ -125,11 +126,13 @@ export default function App() {
   const [activeLegalModal, setActiveLegalModal] = useState(null); // 'privacy' | 'terms' | 'contact' | 'thank-you'
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showMyTicketsModal, setShowMyTicketsModal] = useState(false);
+  const [showCityPickerModal, setShowCityPickerModal] = useState(false);
   const [publicProfileUsername, setPublicProfileUsername] = useState(null);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [lastInquiry, setLastInquiry] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authModalReason, setAuthModalReason] = useState('');
+  const [authModalError, setAuthModalError] = useState('');
   const [authInitialMode, setAuthInitialMode] = useState('login');
   const [pendingAction, setPendingAction] = useState(null);
 
@@ -325,6 +328,7 @@ export default function App() {
     setCurrentUser(null);
     setShowProfileModal(false);
     setShowMyTicketsModal(false);
+    setShowCityPickerModal(false);
     setSelectedId(null);
     setShowtimesMovie(null);
     setPublicProfileUsername(null);
@@ -352,6 +356,25 @@ export default function App() {
       typeof window !== 'undefined' &&
       ((window.location.hash || '').includes('access_token=') ||
         (window.location.search || '').includes('code='));
+
+    if (typeof window !== 'undefined') {
+      const searchParams = new URLSearchParams(window.location.search || '');
+      const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+      const oauthError = searchParams.get('error') || hashParams.get('error');
+      const oauthErrorDesc = searchParams.get('error_description') || hashParams.get('error_description');
+      if (oauthError || oauthErrorDesc) {
+        setAuthHydrating(false);
+        setAuthModalReason('Google sign-in verification did not complete');
+        setAuthModalError(
+          oauthError === 'access_denied'
+            ? 'Google sign-in was cancelled before verification completed. Please try again.'
+            : String(oauthErrorDesc || 'Could not complete Google sign-in. Please try again.')
+        );
+        setShowAuthModal(true);
+        window.history.replaceState(null, '', window.location.pathname || '/');
+      }
+    }
+
     if (hasOAuthCallback || hasPersistedSession()) {
       safetyTimer = setTimeout(() => setAuthHydrating(false), 2500);
       getSupabase().then((client) => {
@@ -465,6 +488,7 @@ export default function App() {
 
   const requireAuth = useCallback((reason, action = null) => {
     setAuthModalReason(reason || 'Sign in to your Reelist account');
+    setAuthModalError('');
     setPendingAction(action);
     setShowAuthModal(true);
   }, []);
@@ -714,58 +738,20 @@ export default function App() {
           </button>
 
           {currentUser && (
-            <div className="top-nav__location-group" role="group" aria-label="Select State and District">
-              <label className="top-nav__city-pill" title="1. Select State or Union Territory">
+            <div className="top-nav__location-group" role="group" aria-label="City and District Selector">
+              <button
+                type="button"
+                className={`top-nav__city-trigger ${selectedCityDetails ? 'is-selected' : ''}`}
+                onClick={() => setShowCityPickerModal(true)}
+                aria-label={selectedCityShort ? `Selected city: ${selectedCityShort}. Change city` : 'Select your city or district'}
+                title={selectedCityDetails ? `${selectedCityShort} (${activeState?.name || ''}) — Change city` : 'Select your city or district'}
+              >
                 <MapPin size={13} aria-hidden="true" />
-                <select
-                  aria-label="Select state"
-                  className="top-nav__city-select"
-                  value={selectedStateId}
-                  onChange={(e) => {
-                    const nextStateId = e.target.value;
-                    setSelectedStateId(nextStateId);
-                    setSelectedCityId('');
-                    clearSavedCity();
-                  }}
-                >
-                  <option value="">Select State</option>
-                  <optgroup label="28 Indian States">
-                    {INDIAN_STATES.filter((st) => st.type !== 'ut').map((st) => (
-                      <option key={st.id} value={st.id}>
-                        {st.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                  <optgroup label="8 Union Territories">
-                    {INDIAN_STATES.filter((st) => st.type === 'ut').map((st) => (
-                      <option key={st.id} value={st.id}>
-                        {st.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                </select>
-              </label>
-
-              <label className="top-nav__city-pill top-nav__city-pill--district" title="2. Select District or City">
-                <select
-                  aria-label="Select district"
-                  className="top-nav__city-select"
-                  value={selectedCityId}
-                  disabled={!selectedStateId}
-                  onChange={(e) => {
-                    if (e.target.value) {
-                      handleSelectCityRoute(e.target.value);
-                    }
-                  }}
-                >
-                  <option value="">Select District</option>
-                  {stateDistricts.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name.replace(/\s*\([^)]*\)/, '')}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                <span className="top-nav__city-trigger-text">
+                  {selectedCityShort || 'Select City'}
+                </span>
+                <ChevronDown size={14} aria-hidden="true" className="top-nav__city-trigger-chevron" />
+              </button>
             </div>
           )}
         </div>
@@ -1487,18 +1473,41 @@ export default function App() {
               isModal={true}
               initialMode={authInitialMode}
               reason={authModalReason}
+              initialError={authModalError}
               onClose={() => {
                 setShowAuthModal(false);
                 setPendingAction(null);
+                setAuthModalError('');
                 setAuthInitialMode('login');
               }}
               onLoginSuccess={(user) => {
+                setAuthModalError('');
                 handleAuthSuccess(user);
                 setAuthInitialMode('login');
               }}
             />
           </div>
         </div>
+      )}
+
+      {showCityPickerModal && currentUser && (
+        <Suspense fallback={null}>
+          <CityPickerModal
+            selectedCityId={selectedCityId}
+            selectedStateId={selectedStateId}
+            onSelectState={(nextStateId) => {
+              setSelectedStateId(nextStateId);
+            }}
+            onSelectCity={(cityId) => {
+              handleSelectCityRoute(cityId);
+            }}
+            onClearCity={() => {
+              setSelectedStateId('');
+              handleSelectCityRoute('');
+            }}
+            onClose={() => setShowCityPickerModal(false)}
+          />
+        </Suspense>
       )}
 
       {/* Cookie & Analytics Privacy Banner */}

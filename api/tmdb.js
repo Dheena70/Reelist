@@ -1,52 +1,13 @@
 import { validateTmdbPath, sanitizePath, filterTmdbQueryParams } from '../src/utils/tmdbValidation.js';
+import { getClientIp, createRateLimiter } from '../src/utils/rateLimit.js';
 
-const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX_REQUESTS = 60;
-const MAX_TRACKED_IPS = 2000;
-const ipHits = new Map();
+const { checkRateLimit, resetRateLimitState } = createRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 60,
+  maxTrackedIps: 2000,
+});
 
-export function resetRateLimitState() {
-  ipHits.clear();
-}
-
-export function getClientIp(req) {
-  const forwarded = req?.headers?.['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.trim()) {
-    return forwarded.split(',')[0].trim();
-  }
-  const realIp = req?.headers?.['x-real-ip'];
-  if (typeof realIp === 'string' && realIp.trim()) {
-    return realIp.trim();
-  }
-  return req?.socket?.remoteAddress || 'unknown';
-}
-
-export function checkRateLimit(ip, now = Date.now()) {
-  if (ipHits.size >= MAX_TRACKED_IPS) {
-    for (const [k, entry] of ipHits.entries()) {
-      if (now - entry.windowStart >= RATE_LIMIT_WINDOW_MS) {
-        ipHits.delete(k);
-      }
-    }
-    if (ipHits.size >= MAX_TRACKED_IPS) {
-      ipHits.clear();
-    }
-  }
-
-  const record = ipHits.get(ip);
-  if (!record || now - record.windowStart >= RATE_LIMIT_WINDOW_MS) {
-    ipHits.set(ip, { windowStart: now, count: 1 });
-    return { allowed: true, remaining: RATE_LIMIT_MAX_REQUESTS - 1 };
-  }
-
-  if (record.count >= RATE_LIMIT_MAX_REQUESTS) {
-    const retryAfterSec = Math.max(1, Math.ceil((RATE_LIMIT_WINDOW_MS - (now - record.windowStart)) / 1000));
-    return { allowed: false, remaining: 0, retryAfterSec };
-  }
-
-  record.count += 1;
-  return { allowed: true, remaining: RATE_LIMIT_MAX_REQUESTS - record.count };
-}
+export { checkRateLimit, getClientIp, resetRateLimitState };
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {

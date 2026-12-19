@@ -4,8 +4,8 @@
 
 import { SITE_URL } from '../config/site.js';
 
-const DEFAULT_TITLE = 'Reelist — Trending & Now Playing Movies in India';
-const DEFAULT_DESC = 'Discover trending and now playing theatrical blockbusters across Tamil, Telugu, Hindi, Malayalam, Kannada & Global cinema with official 4K trailers.';
+const DEFAULT_TITLE = 'Reelist — Movies, Series, OTT & Live Events in India';
+const DEFAULT_DESC = 'Discover trending movies, TV series, OTT streaming, live events, and book cinema tickets with 3D seat previews across India.';
 const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png`;
 
 function setMetaTag(selector, attribute, value) {

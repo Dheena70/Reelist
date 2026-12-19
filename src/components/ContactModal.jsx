@@ -57,7 +57,7 @@ export default function ContactModal({ onClose, onSuccess }) {
             </div>
             <div>
               <h2 id="contact-modal-title" className="legal-modal-title">Get in Touch with Reelist</h2>
-              <p className="legal-modal-subtitle">Cinema inquiries, suggestions, or technical support</p>
+              <p className="legal-modal-subtitle">Feedback, bug reports, title requests, or ticket support</p>
             </div>
           </div>
           <button type="button" className="btn-close" onClick={onClose} aria-label="Close contact modal">
@@ -66,13 +66,13 @@ export default function ContactModal({ onClose, onSuccess }) {
         </header>
 
         <div className="contact-modal-grid">
-          {/* Office Information Column */}
+          {/* Support Information Column */}
           <div className="contact-info-col">
-            <h3 className="contact-info-title">Cinema Concierge & Support</h3>
+            <h3 className="contact-info-title">Direct Support &amp; Contact</h3>
             <div className="contact-info-item">
               <MapPin size={18} className="contact-info-icon" />
               <div>
-                <strong>Reelist Cinema Concierge</strong>
+                <strong>Reelist Support</strong>
                 <p>Kallakurichi, Tamil Nadu, India</p>
               </div>
             </div>
@@ -88,8 +88,12 @@ export default function ContactModal({ onClose, onSuccess }) {
             <div className="contact-info-item">
               <Mail size={18} className="contact-info-icon" />
               <div>
-                <strong>Official Email</strong>
-                <p>{CONTACT_EMAIL}</p>
+                <strong>Contact Email</strong>
+                <p>
+                  <a href={`mailto:${CONTACT_EMAIL}`} className="contact-email-link">
+                    {CONTACT_EMAIL}
+                  </a>
+                </p>
               </div>
             </div>
           </div>
@@ -106,7 +110,7 @@ export default function ContactModal({ onClose, onSuccess }) {
                   setName(e.target.value);
                   if (errors.name) setErrors((prev) => ({ ...prev, name: null }));
                 }}
-                placeholder="e.g. Cinema Enthusiast"
+                placeholder="e.g. Your Name"
                 className={errors.name ? 'has-error' : ''}
                 aria-invalid={!!errors.name}
                 aria-describedby={errors.name ? 'contact-name-error' : undefined}
@@ -139,10 +143,10 @@ export default function ContactModal({ onClose, onSuccess }) {
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
               >
-                <option value="Feedback">App Feedback & Suggestions</option>
-                <option value="Movie Request">Suggest a Title</option>
-                <option value="Showtimes">Cinema Showtimes Question</option>
-                <option value="Partnership">Studio / Exhibitor Partnership</option>
+                <option value="Feedback">App Feedback, Bugs &amp; Suggestions</option>
+                <option value="Movie Request">Suggest a Title / Series</option>
+                <option value="Showtimes">Showtimes &amp; Ticket Support</option>
+                <option value="Partnership">Exhibitor / Organizer Partnership</option>
                 <option value="Other">Other Inquiry</option>
               </select>
             </div>
@@ -167,7 +171,13 @@ export default function ContactModal({ onClose, onSuccess }) {
 
             {submitError && (
               <div className="form-err-msg" role="alert" style={{ marginBottom: '0.75rem' }}>
-                <AlertCircle size={14} /> <span>{submitError}</span>
+                <AlertCircle size={14} />{' '}
+                <span>
+                  {submitError}{' '}
+                  <a href={`mailto:${CONTACT_EMAIL}`} className="contact-email-link">
+                    {CONTACT_EMAIL}
+                  </a>
+                </span>
               </div>
             )}
 

@@ -7416,6 +7416,17 @@ body {
   margin: 0;
 }
 
+.contact-email-link {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-word;
+}
+
+.contact-email-link:hover {
+  color: #fde68a;
+}
+
 .contact-form-col {
   display: flex;
   flex-direction: column;

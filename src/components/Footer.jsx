@@ -4,31 +4,33 @@ import { TOP_SEO_CITIES } from '../utils/cityRoutes.js';
 
 export default function Footer({ onOpenPrivacy, onOpenTerms, onOpenContact, onSelectCity, onSelectEvents }) {
   return (
-    <footer className="site-footer" role="contentinfo" aria-label="Reelist Cinema footer">
+    <footer className="site-footer" role="contentinfo" aria-label="Reelist Entertainment footer">
       <div className="site-footer__container">
         <div className="site-footer__grid">
           {/* Column 1: Brand & Office */}
           <div className="footer-col footer-col--brand">
             <div className="footer-brand-title">
               <span className="footer-brand-logo">REELIST</span>
-              <span className="footer-brand-badge">CINEMA</span>
+              <span className="footer-brand-badge">ENTERTAINMENT</span>
             </div>
             <p className="footer-brand-tagline">
-              Curated Theatrical, Live Events &amp; 3D Seat Preview across India&apos;s 28 States &amp; 8 Union Territories — Tamil, Telugu, Hindi, Malayalam, Kannada and Global cinema.
+              Curated Movies, Web Series, OTT Streaming, Live Events &amp; 3D Seat Preview across India&apos;s 28 States &amp; 8 Union Territories.
             </p>
 
             <div className="footer-address-block">
               <div className="footer-address-item">
                 <MapPin size={16} className="footer-icon" />
                 <address className="footer-address-text">
-                  <strong>Reelist Cinema Concierge</strong><br />
+                  <strong>Reelist Support</strong><br />
                   Kallakurichi, Tamil Nadu, India
                 </address>
               </div>
 
               <div className="footer-address-item">
                 <Mail size={15} className="footer-icon" />
-                <span>{CONTACT_EMAIL}</span>
+                <a href={`mailto:${CONTACT_EMAIL}`} className="contact-email-link">
+                  {CONTACT_EMAIL}
+                </a>
               </div>
             </div>
           </div>
@@ -78,7 +80,7 @@ export default function Footer({ onOpenPrivacy, onOpenTerms, onOpenContact, onSe
             <ul className="footer-links">
               <li>
                 <button type="button" className="footer-link-btn" onClick={onOpenContact}>
-                  Contact Concierge
+                  Contact Support
                 </button>
               </li>
               <li>
@@ -108,7 +110,7 @@ export default function Footer({ onOpenPrivacy, onOpenTerms, onOpenContact, onSe
 
         <div className="site-footer__bottom">
           <p className="footer-copy">
-            © {new Date().getFullYear()} Reelist Cinema. All rights reserved.
+            © {new Date().getFullYear()} Reelist. All rights reserved.
           </p>
           <div className="footer-bottom-links">
             <button type="button" className="footer-bottom-btn" onClick={onOpenPrivacy}>Privacy</button>

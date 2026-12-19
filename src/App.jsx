@@ -245,25 +245,25 @@ export default function App() {
     } else if (activeLegalModal === 'privacy') {
       updatePageMeta({
         title: 'Privacy Policy',
-        description: 'Learn how Reelist Cinema protects your privacy, watchlist storage, and personal credentials.',
+        description: 'Learn how Reelist Entertainment protects your privacy, watchlist storage, and personal credentials.',
         path: 'privacy',
       });
     } else if (activeLegalModal === 'terms') {
       updatePageMeta({
         title: 'Terms and Conditions',
-        description: 'Review Reelist service terms, intellectual property standards, cinema ticketing notices, and TMDB attributions.',
+        description: 'Review Reelist service terms, intellectual property standards, ticketing notices, and TMDB attributions.',
         path: 'terms',
       });
     } else if (activeLegalModal === 'contact') {
       updatePageMeta({
-        title: 'Contact Reelist Cinema Concierge',
-        description: 'Get in touch with Reelist Cinema Concierge in Kallakurichi, Tamil Nadu for inquiries, movie suggestions, or support.',
+        title: 'Contact Reelist Support',
+        description: 'Get in touch with Reelist Support in Kallakurichi, Tamil Nadu for feedback, bug reports, title requests, or ticket assistance.',
         path: 'contact',
       });
     } else if (activeLegalModal === 'thank-you') {
       updatePageMeta({
         title: 'Thank You — Message Received',
-        description: 'Thank you for reaching out to Reelist. Our concierge desk will review your inquiry shortly.',
+        description: 'Thank you for reaching out to Reelist. Your message has been received for review.',
         path: 'thank-you',
       });
     } else if (selectedId) {
@@ -303,8 +303,8 @@ export default function App() {
       });
     } else {
       updatePageMeta({
-        title: 'Reelist — Trending & Now Playing Movies in India',
-        description: 'Discover trending and now playing theatrical blockbusters across Tamil, Telugu, Hindi, Malayalam, Kannada & Global cinema with official 4K trailers.',
+        title: 'Reelist — Movies, Series, OTT & Live Events in India',
+        description: 'Discover trending movies, TV series, OTT streaming, live events, and book cinema tickets with 3D seat previews across India.',
         path: '/',
       });
     }
@@ -868,12 +868,12 @@ export default function App() {
       ) : (
         <>
           <header className="hero">
-            <p className="hero__eyebrow">{currentUser ? 'Now screening' : 'Cinema Marquee'}</p>
-            <h1 className="hero__title">Explore Cinema</h1>
+            <p className="hero__eyebrow">{currentUser ? 'Now screening & live' : 'Entertainment Marquee'}</p>
+            <h1 className="hero__title">Explore Entertainment</h1>
             <p className="hero__subtitle">
               {currentUser
-                ? "Find what's trending, book seats with live screen preview, or search the whole marquee."
-                : 'Sign in with Email or Google to unlock ticket booking, screen-view seat previews, trailers, and reviews.'}
+                ? 'Discover trending movies, TV series, OTT streams, live events, and book seats with live screen preview.'
+                : 'Sign in with Email or Google to explore movies, series, OTT streams, live events, ticket booking & reviews.'}
             </p>
             {currentUser ? (
               <SearchBar
@@ -927,7 +927,7 @@ export default function App() {
                     className="hero__action-btn"
                     onClick={() => setMatchedArtist(null)}
                   >
-                    ← Back to {activeQuery ? `"${activeQuery}" results` : 'Explore Cinema'}
+                    ← Back to {activeQuery ? `"${activeQuery}" results` : 'Explore Entertainment'}
                   </button>
                 </div>
                 <ArtistSpotlight
@@ -1004,7 +1004,7 @@ export default function App() {
                           : activeSection === 'stream'
                           ? `Reelist Stream • OTT & Digital${catalogLanguage !== 'all' ? ` (${getLanguageLabel(catalogLanguage)})` : ''}`
                           : !currentUser && !authHydrating
-                          ? 'Featured Cinema Posters'
+                          ? 'Featured Entertainment'
                           : activeSection === 'now_playing'
                           ? `In Theatres Now • ${getCityDetails(selectedCityId)?.name?.replace(/\s*\([^)]*\)/, '') || 'Select State & District'}${catalogLanguage !== 'all' ? ` (${getLanguageLabel(catalogLanguage)})` : ''}`
                           : activeSection === 'upcoming'
@@ -1023,7 +1023,7 @@ export default function App() {
                           : activeSection === 'stream'
                           ? 'Stream, Rent & Buy Digital Releases (tap any title to see Prime Video, Apple TV, Netflix & JioHotstar links + 4K trailers)'
                           : !currentUser && !authHydrating
-                          ? 'Sign in to watch official trailers, reserve seats with Screen View preview, rate & review'
+                          ? 'Sign in to watch official trailers, reserve cinema seats & event passes, rate & review'
                           : activeSection === 'now_playing'
                           ? selectedCityId
                             ? `Now Showing in ${getCityDetails(selectedCityId)?.name} across India's 28 States & 8 Union Territories`
@@ -1311,7 +1311,7 @@ export default function App() {
             const el = document.querySelector('.trending-catalog-section');
             if (el) el.scrollIntoView({ behavior: 'smooth' });
           }}
-          title="Trending Cinema"
+          title="Trending Entertainment"
         >
           <Film size={18} />
           <span>Trending</span>
@@ -1334,10 +1334,10 @@ export default function App() {
           type="button"
           className="sticky-mobile-cta__item"
           onClick={() => setActiveLegalModal('contact')}
-          title="Contact concierge"
+          title="Contact support"
         >
           <Mail size={18} />
-          <span>Concierge</span>
+          <span>Support</span>
         </button>
       </nav>
 

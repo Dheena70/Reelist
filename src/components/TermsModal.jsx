@@ -34,7 +34,7 @@ export default function TermsModal({ onClose }) {
           <section className="legal-section">
             <h3>1. Acceptance of Terms</h3>
             <p>
-              By accessing, browsing, or utilizing Reelist — Movie Explorer (&ldquo;the Application&rdquo;), you agree to be bound by these Terms and Conditions. If you do not agree to these terms, please discontinue use of the platform immediately.
+              By accessing, browsing, or utilizing Reelist — Entertainment Explorer (&ldquo;the Application&rdquo;), you agree to be bound by these Terms and Conditions. If you do not agree to these terms, please discontinue use of the platform immediately.
             </p>
           </section>
 

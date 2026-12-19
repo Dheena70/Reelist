@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Reelist — Cinema Explorer & Tickets",
+  "name": "Reelist — Entertainment Explorer & Tickets",
   "short_name": "Reelist",
-  "description": "Discover trending movies, stream official 4K trailers, preview 3D cinema seat views, and book tickets across Tamil Nadu & India.",
+  "description": "Discover trending movies, TV series, OTT streaming, live events, preview 3D cinema seat views, and book tickets across India.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -57,7 +57,7 @@
       "sizes": "1200x630",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "Reelist Cinema Explorer & Showtimes"
+      "label": "Reelist Entertainment Explorer & Showtimes"
     }
   ],
   "shortcuts": [

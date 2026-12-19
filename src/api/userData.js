@@ -416,7 +416,7 @@ export async function exportUserDataFromDB() {
     return {
       data: {
         version: '3.0',
-        platform: 'Reelist Cinema Explorer',
+        platform: 'Reelist Entertainment Explorer',
         exportedAt: new Date().toISOString(),
         watchlist: (wlRes.data || []).map((r) => ({ media_type: r.media_type, tmdb_id: r.tmdb_id })),
         ratings: (ratRes.data || []).map((r) => ({ media_type: r.media_type, tmdb_id: r.tmdb_id, score: r.score })),

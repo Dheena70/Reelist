@@ -49,7 +49,7 @@ export default function CookieBanner() {
       }}
     >
       <p style={{ margin: 0, fontSize: '13.5px', lineHeight: 1.5, color: '#cbd5e1' }}>
-        We value your privacy. Reelist stores your authentication session and viewing preferences locally on your device to ensure a seamless cinema browsing experience.
+        We value your privacy. Reelist stores your authentication session and viewing preferences locally on your device to ensure a seamless entertainment browsing experience.
       </p>
       <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
         <button

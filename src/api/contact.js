@@ -1,116 +1,127 @@
 import { getSupabase } from '../lib/supabase.js';
+import {
+  ALLOWED_CONTACT_TOPICS,
+  sanitizeContactName,
+  sanitizeContactEmail,
+  sanitizeContactTopic,
+  sanitizeContactMessage,
+  validateContactSubmission,
+  createContactReferenceCode,
+} from '../utils/contactValidation.js';
 
-export const ALLOWED_CONTACT_TOPICS = [
-  'Feedback',
-  'Movie Request',
-  'Showtimes',
-  'Partnership',
-  'Other',
-];
+export {
+  ALLOWED_CONTACT_TOPICS,
+  sanitizeContactName,
+  sanitizeContactEmail,
+  sanitizeContactTopic,
+  sanitizeContactMessage,
+};
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-export function sanitizeContactName(raw) {
-  if (typeof raw !== 'string') return '';
-  return raw.trim().slice(0, 100);
-}
-
-export function sanitizeContactEmail(raw) {
-  if (typeof raw !== 'string') return '';
-  return raw.trim().slice(0, 254);
-}
-
-export function sanitizeContactTopic(raw) {
-  if (typeof raw !== 'string') return 'Other';
-  return ALLOWED_CONTACT_TOPICS.includes(raw) ? raw : 'Other';
-}
-
-export function sanitizeContactMessage(raw) {
-  if (typeof raw !== 'string') return '';
-  return raw.trim().slice(0, 5000);
+async function dispatchContactEmailNotification({ name, email, topic, message, referenceCode }) {
+  if (typeof fetch !== 'function') {
+    return { delivered: false };
+  }
+  try {
+    const res = await fetch('/api/contact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, topic, message, referenceCode }),
+    });
+    if (!res || !res.ok) {
+      return { delivered: false };
+    }
+    const payload = await res.json().catch(() => null);
+    return { delivered: Boolean(payload?.delivered) };
+  } catch {
+    return { delivered: false };
+  }
 }
 
 /**
- * Submit a contact or support inquiry to Supabase (public.contact_messages).
- * Uses insert-only RLS so both guests (user_id: null) and signed-in users can submit
- * without exposing submitted inquiries back to client queries.
+ * Submit a contact or support inquiry to Supabase (public.contact_messages)
+ * and forward an email notification via /api/contact (Resend serverless endpoint).
  */
 export async function submitContactMessage({ name, email, topic, message }) {
-  const cleanName = sanitizeContactName(name);
-  const cleanEmail = sanitizeContactEmail(email);
-  const cleanTopic = sanitizeContactTopic(topic);
-  const cleanMessage = sanitizeContactMessage(message);
+  const validation = validateContactSubmission({ name, email, topic, message });
+  if (!validation.valid) {
+    return { success: false, data: null, error: validation.error };
+  }
 
-  if (!cleanName) {
-    return { success: false, data: null, error: 'Please enter your name.' };
-  }
-  if (!cleanEmail || !EMAIL_REGEX.test(cleanEmail)) {
-    return { success: false, data: null, error: 'Please provide a valid email address.' };
-  }
-  if (cleanMessage.length < 10) {
-    return { success: false, data: null, error: 'Message must be at least 10 characters long.' };
-  }
+  const { name: cleanName, email: cleanEmail, topic: cleanTopic, message: cleanMessage } = validation.data;
+  const referenceCode = createContactReferenceCode();
 
   const supabase = await getSupabase();
-  if (!supabase) {
-    return {
-      success: false,
-      data: null,
-      error: 'Support service is currently unavailable. Please email us directly.',
-    };
-  }
+  let storedInDb = false;
+  let dbErrorMessage = '';
 
-  try {
-    let userId = null;
+  if (supabase) {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      userId = session?.user?.id || null;
-    } catch {
-      userId = null;
-    }
-
-    const payload = {
-      user_id: userId,
-      name: cleanName,
-      email: cleanEmail,
-      topic: cleanTopic,
-      message: cleanMessage,
-    };
-
-    const { error } = await supabase
-      .from('contact_messages')
-      .insert(payload);
-
-    if (error) {
-      if (error.message?.includes('Contact inquiry rate limit reached')) {
-        return {
-          success: false,
-          data: null,
-          error: 'Too many messages sent from this email recently. Please try again later.',
-        };
+      let userId = null;
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        userId = session?.user?.id || null;
+      } catch {
+        userId = null;
       }
-      return {
-        success: false,
-        data: null,
-        error: 'Could not send your message right now. Please try again or email us directly.',
-      };
-    }
 
-    return {
-      success: true,
-      data: {
+      const payload = {
+        user_id: userId,
         name: cleanName,
         email: cleanEmail,
         topic: cleanTopic,
         message: cleanMessage,
-      },
-      error: null,
-    };
-  } catch {
+      };
+
+      const { error } = await supabase
+        .from('contact_messages')
+        .insert(payload);
+
+      if (error) {
+        if (error.message?.includes('Contact inquiry rate limit reached')) {
+          return {
+            success: false,
+            data: null,
+            error: 'Too many messages sent from this email recently. Please try again later.',
+          };
+        }
+        dbErrorMessage = 'Could not send your message right now. Please try again or email us directly.';
+      } else {
+        storedInDb = true;
+      }
+    } catch {
+      dbErrorMessage = 'Could not send your message right now. Please try again or email us directly.';
+    }
+  } else {
+    dbErrorMessage = 'Support service is currently unavailable. Please email us directly.';
+  }
+
+  const { delivered: emailDelivered } = await dispatchContactEmailNotification({
+    name: cleanName,
+    email: cleanEmail,
+    topic: cleanTopic,
+    message: cleanMessage,
+    referenceCode,
+  });
+
+  if (!storedInDb && !emailDelivered) {
     return {
       success: false,
       data: null,
-      error: 'Could not send your message right now. Please try again or email us directly.',
+      error: dbErrorMessage || 'Could not send your message right now. Please try again or email us directly.',
     };
   }
+
+  return {
+    success: true,
+    data: {
+      name: cleanName,
+      email: cleanEmail,
+      topic: cleanTopic,
+      message: cleanMessage,
+      referenceCode,
+      storedInDb,
+      emailDelivered,
+    },
+    error: null,
+  };
 }

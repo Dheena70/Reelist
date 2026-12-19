@@ -104,6 +104,8 @@ describe('Contact Inquiries Data Layer', () => {
       expect(res.success).toBe(true);
       expect(res.error).toBeNull();
       expect(res.data.name).toBe('Guest User');
+      expect(res.data.referenceCode).toMatch(/^RL-[A-Z0-9]{6}$/);
+      expect(res.data.storedInDb).toBe(true);
     });
 
     it('attaches user_id when signed-in user submits inquiry', async () => {
@@ -161,6 +163,76 @@ describe('Contact Inquiries Data Layer', () => {
       });
       expect(r3.success).toBe(false);
       expect(r3.error).toContain('Too many messages sent');
+    });
+
+    it('forwards submission notification to /api/contact and reports emailDelivered status', async () => {
+      const insertMock = vi.fn().mockResolvedValue({ error: null });
+      mockFrom.mockReturnValue({ insert: insertMock });
+      const origFetch = globalThis.fetch;
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ delivered: true, id: 'resend-msg-1' }),
+      });
+      globalThis.fetch = fetchMock;
+
+      try {
+        const res = await submitContactMessage({
+          name: 'Arun',
+          email: 'arun@example.com',
+          topic: 'Feedback',
+          message: 'Please improve mobile spacing in the events section.',
+        });
+
+        expect(res.success).toBe(true);
+        expect(res.data.storedInDb).toBe(true);
+        expect(res.data.emailDelivered).toBe(true);
+        expect(res.data.referenceCode).toMatch(/^RL-[A-Z0-9]{6}$/);
+        expect(fetchMock).toHaveBeenCalledWith(
+          '/api/contact',
+          expect.objectContaining({
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+          })
+        );
+      } finally {
+        globalThis.fetch = origFetch;
+      }
+    });
+
+    it('succeeds via /api/contact email forwarding when Supabase is unavailable, without bypassing DB rate limits', async () => {
+      mockGetSupabase.mockResolvedValueOnce(null);
+      const origFetch = globalThis.fetch;
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ delivered: true, id: 'resend-fallback-1' }),
+      });
+      globalThis.fetch = fetchMock;
+
+      try {
+        const okRes = await submitContactMessage({
+          name: 'Priya',
+          email: 'priya@example.com',
+          topic: 'Other',
+          message: 'Reporting an issue when database client is offline.',
+        });
+        expect(okRes.success).toBe(true);
+        expect(okRes.data.storedInDb).toBe(false);
+        expect(okRes.data.emailDelivered).toBe(true);
+
+        fetchMock.mockClear();
+        const insertRateErr = vi.fn().mockResolvedValue({ error: { message: 'Contact inquiry rate limit reached' } });
+        mockFrom.mockReturnValue({ insert: insertRateErr });
+        const rateRes = await submitContactMessage({
+          name: 'Priya',
+          email: 'priya@example.com',
+          topic: 'Other',
+          message: 'Testing rate limit stops /api/contact call.',
+        });
+        expect(rateRes.success).toBe(false);
+        expect(fetchMock).not.toHaveBeenCalled();
+      } finally {
+        globalThis.fetch = origFetch;
+      }
     });
   });
 });

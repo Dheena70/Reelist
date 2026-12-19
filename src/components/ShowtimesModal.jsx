@@ -52,6 +52,7 @@ export default function ShowtimesModal({
   onWatchTrailer,
   _onSelectMovie,
   initialCityId,
+  onCityChange,
   initialTheaterId,
   initialSlot,
   currentUser,
@@ -135,6 +136,19 @@ export default function ShowtimesModal({
     return () => clearInterval(intervalId);
   }, []);
 
+  const prevInitialCityRef = useRef(initialCityId);
+  // Synchronize selectedCityId when parent initialCityId prop actually changes
+  useEffect(() => {
+    if (initialCityId && initialCityId !== prevInitialCityRef.current) {
+      prevInitialCityRef.current = initialCityId;
+      setSelectedCityId(initialCityId);
+      setSelectedStateId(getStateForCity(initialCityId)?.id || '');
+      setActiveSeatSession(null);
+    } else {
+      prevInitialCityRef.current = initialCityId;
+    }
+  }, [initialCityId]);
+
   // Synchronize theater selection when city changes
   useEffect(() => {
     if (theaters.length > 0 && !theaters.some((t) => t.id === selectedTheaterId)) {
@@ -174,9 +188,12 @@ export default function ShowtimesModal({
 
   const handleCityChange = (cityId) => {
     setSelectedCityId(cityId);
+    setActiveSeatSession(null);
     if (cityId) {
+      prevInitialCityRef.current = cityId;
       setSelectedStateId(getStateForCity(cityId)?.id || '');
       saveCity(cityId);
+      if (onCityChange) onCityChange(cityId);
     }
     setDistrictSearch('');
     setCinemaSearch('');

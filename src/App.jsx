@@ -1437,6 +1437,7 @@ export default function App() {
           <ShowtimesModal
             movie={showtimesMovie}
             initialCityId={selectedCityId}
+            onCityChange={(nextCityId) => handleSelectCityRoute(nextCityId)}
             initialTheaterId={showtimesPreselection?.theaterId}
             initialSlot={showtimesPreselection?.slot}
             onClose={() => {

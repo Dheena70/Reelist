@@ -991,6 +991,7 @@ export default function SeatSelectorView({
         <div style={{ textAlign: 'right' }}>
           <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#f3f1ea' }}>
             {theater?.name}
+            {cityDetails?.name ? ` • ${cityDetails.name.replace(/\s*\([^)]*\)/, '')}` : ''}
           </div>
           <div style={{ fontSize: '11.5px', color: '#e8b54d', fontWeight: 600 }}>
             {showDate} • {showSlot?.time} ({showSlot?.format})

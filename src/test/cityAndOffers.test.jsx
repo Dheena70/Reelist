@@ -37,6 +37,7 @@ import { evaluatePromoCode } from '../utils/offers.js';
 import { getUpcomingEvents } from '../data/events.js';
 import EventsSection from '../components/EventsSection.jsx';
 import DistrictTheatersBoard from '../components/DistrictTheatersBoard.jsx';
+import CityPickerModal from '../components/CityPickerModal.jsx';
 
 describe('City SEO Routing, Promo Offers & Live Events', () => {
   beforeEach(() => {
@@ -207,5 +208,85 @@ describe('City SEO Routing, Promo Offers & Live Events', () => {
         theater: expect.objectContaining({ name: 'Mahalakshmi Cinemas' }),
       })
     );
+  });
+
+  it('includes Karaikal, Puducherry, Yanam under Puducherry UT and splits Silvassa, Daman, Diu with verified cinemas', () => {
+    expect(getCitiesForState('py').map((c) => c.id)).toEqual(['puducherry', 'karaikal', 'yanam']);
+    expect(getCitiesForState('dn').map((c) => c.id)).toEqual(['silvassa', 'daman', 'diu']);
+
+    expect(resolveCityIdFromSlug('pondicherry')).toBe('puducherry');
+    expect(resolveCityIdFromSlug('karaikal')).toBe('karaikal');
+    expect(resolveCityIdFromSlug('hosur')).toBe('krishnagiri');
+    expect(resolveCityIdFromSlug('kanniyakumari')).toBe('kanyakumari');
+    expect(parseAppRoute('/movies/karaikal', '')).toMatchObject({
+      type: 'city_movies',
+      cityId: 'karaikal',
+    });
+
+    const karaikalTheaters = getTheatersForCity('karaikal');
+    expect(karaikalTheaters.some((t) => /LA Cinema: Shamina/i.test(t.name))).toBe(true);
+
+    const puducherryTheaters = getTheatersForCity('puducherry');
+    expect(puducherryTheaters.length).toBeGreaterThanOrEqual(9);
+    expect(puducherryTheaters.some((t) => /Murugaa Theatre/i.test(t.name))).toBe(true);
+    expect(puducherryTheaters.find((t) => /Rathna Theatre/i.test(t.name))?.location).toContain('Anna Salai');
+
+    render(
+      <DistrictTheatersBoard
+        cityDetails={getCityDetails('karaikal')}
+        stateDetails={getStateForCity('karaikal')}
+        movies={[{ id: 1003596, title: 'Avengers: Doomsday', original_language: 'en', poster_path: '/doom.jpg', vote_average: 8.6, popularity: 200 }]}
+        currentUser={{ id: 'viewer-uuid-1' }}
+        onSelectMovie={vi.fn()}
+        onOpenShowtimes={vi.fn()}
+        onOpenTheaterSlot={vi.fn()}
+      />
+    );
+    expect(screen.getByText('1 Active Cinema')).toBeDefined();
+    expect(screen.getByRole('tab', { name: /Cinemas \(1\)/i })).toBeDefined();
+  });
+
+  it('CityPickerModal shows Popular Cities, live city search (including Karaikal/Pondicherry), and View All Cities explorer', () => {
+    const onSelectCity = vi.fn();
+    const onClose = vi.fn();
+    const onClearCity = vi.fn();
+
+    render(
+      <CityPickerModal
+        selectedCityId="chennai"
+        selectedStateId="tn"
+        onSelectCity={onSelectCity}
+        onSelectState={vi.fn()}
+        onClearCity={onClearCity}
+        onClose={onClose}
+      />
+    );
+
+    expect(screen.getByText('Popular Cities')).toBeDefined();
+    expect(screen.getByText('Mumbai')).toBeDefined();
+    expect(screen.getByText('Chennai')).toBeDefined();
+
+    // Expand View All Cities
+    fireEvent.click(screen.getByRole('button', { name: /View All Cities/i }));
+    expect(screen.getByLabelText(/Filter cities by State or Union Territory/i)).toBeDefined();
+
+    // Search for Karaikal
+    const searchInput = screen.getByLabelText(/Search for your city/i);
+    fireEvent.change(searchInput, { target: { value: 'karaikal' } });
+    const karaikalBtn = screen.getByRole('button', { name: /Karaikal/i });
+    expect(karaikalBtn).toBeDefined();
+    fireEvent.click(karaikalBtn);
+
+    expect(onSelectCity).toHaveBeenCalledWith('karaikal');
+    expect(onClose).toHaveBeenCalled();
+
+    // Search alias "pondicherry" finds Puducherry
+    onSelectCity.mockClear();
+    onClose.mockClear();
+    fireEvent.change(searchInput, { target: { value: 'pondicherry' } });
+    const pondyBtn = screen.getByRole('button', { name: /Puducherry/i });
+    expect(pondyBtn).toBeDefined();
+    fireEvent.click(pondyBtn);
+    expect(onSelectCity).toHaveBeenCalledWith('puducherry');
   });
 });

@@ -24,9 +24,12 @@ for (const city of ALL_CITIES) {
 SLUG_TO_CITY_ID.set('tiruchirappalli', 'trichy');
 SLUG_TO_CITY_ID.set('kovai', 'coimbatore');
 SLUG_TO_CITY_ID.set('ooty', 'nilgiris');
+SLUG_TO_CITY_ID.set('hosur', 'krishnagiri');
 SLUG_TO_CITY_ID.set('kanyakumari', 'kanyakumari');
+SLUG_TO_CITY_ID.set('kanniyakumari', 'kanyakumari');
 SLUG_TO_CITY_ID.set('bangalore', 'bengaluru');
 SLUG_TO_CITY_ID.set('delhi', 'delhi-ncr');
+SLUG_TO_CITY_ID.set('pondicherry', 'puducherry');
 
 export function resolveCityIdFromSlug(slug) {
   if (!slug || typeof slug !== 'string') return null;

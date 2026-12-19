@@ -210,7 +210,7 @@ export default function DistrictTheatersBoard({
               color: '#e8b54d',
             }}
           >
-            {theaters.length} Active Cinemas
+            {theaters.length} Active {theaters.length === 1 ? 'Cinema' : 'Cinemas'}
           </span>
         </div>
 

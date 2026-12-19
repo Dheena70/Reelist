@@ -253,7 +253,13 @@ export const INDIA_CITY_THEATERS = {
   ],
   silvassa: [
     { id: 'slv-th-1', name: 'KSS Miniplex Silvassa', shortName: 'KSS Silvassa', location: 'Kilvani Rd, Silvassa, DNH', format: '2K 3D • Dolby Digital' },
-    { id: 'slv-th-2', name: 'Rajhans Multiplex Daman', shortName: 'Rajhans Daman', location: 'Nani Daman, Daman', format: '2K Projection • Dolby 7.1' },
+  ],
+  daman: [
+    { id: 'dmn-th-1', name: 'Somnath Multiplex', shortName: 'Somnath Daman', location: 'Somnath Rd, Kachigam, Daman', format: 'Multiplex • 4K Digital Sound' },
+    { id: 'dmn-th-2', name: 'Rajhans Multiplex Daman', shortName: 'Rajhans Daman', location: 'Nani Daman, Daman', format: '2K Projection • Dolby 7.1' },
+  ],
+  diu: [
+    { id: 'diu-th-1', name: 'Aradhana Cinema', shortName: 'Aradhana Diu', location: 'Bhavsarwada, Diu', format: 'Single Screen • Digital Projection' },
   ],
   jammu: [
     { id: 'ixj-th-1', name: 'PVR KC Cineplex', shortName: 'PVR BC Road', location: 'BC Road, Rehari Colony, Jammu', format: '4K Laser • Dolby Atmos' },
@@ -269,9 +275,23 @@ export const INDIA_CITY_THEATERS = {
     { id: 'kvx-th-1', name: 'Kavaratti Community Cinema Hall', shortName: 'Kavaratti Screen', location: 'Kavaratti Island, Lakshadweep', format: 'Digital Community Auditorium' },
   ],
   puducherry: [
-    { id: 'py-th-1', name: 'PVR Providence Mall', shortName: 'PVR Pondicherry', location: 'Cuddalore Main Rd, Venkata Nagar, Puducherry', format: '5-Screen • 4K RGB Laser Atmos' },
-    { id: 'py-th-2', name: 'Rathna Theatre A/C 4K', shortName: 'Rathna Puducherry', location: '100 Feet Rd, Mudaliarpet, Puducherry', format: '4K Projection • Dolby Atmos' },
-    { id: 'py-th-3', name: 'Jeeva Rukmani Cinemas', shortName: 'Jeeva Rukmani', location: 'Kamaraj Salai, Thattanchavady, Puducherry', format: 'Twin Screen • 4K Atmos' },
+    { id: 'py-th-1', name: 'PVR Providence Mall', shortName: 'PVR Pondicherry', location: '4th & 5th Floor, Providence Mall, Venkatasubba Reddiyar Salai, Puducherry', format: '5-Screen • 4K RGB Laser Atmos' },
+    { id: 'py-th-2', name: 'Jeeva Rukmani Cinemas', shortName: 'Jeeva Rukmani', location: 'No. 65, Kamaraj Salai, Opp. Hotel Jayaram, Puducherry', format: 'Twin Screen • 4K RGB Atmos' },
+    { id: 'py-th-3', name: 'Shanmuga Cinemas', shortName: 'Shanmuga Puducherry', location: '277, Thiruvalluvar Salai, Iyyanar Nagar, Puducherry', format: 'RGB Laser • Dolby Atmos' },
+    { id: 'py-th-4', name: 'Murugaa Theatre', shortName: 'Murugaa Puducherry', location: 'Kamaraj Salai, Ellaipillaichavady, Puducherry', format: 'Christie 4K Laser • DTS' },
+    { id: 'py-th-5', name: 'Rathna Theatre', shortName: 'Rathna Puducherry', location: '466, Anna Salai, Opp. Guber Bazaar, MG Road Area, Puducherry', format: '4K Projection • Dolby Atmos' },
+    { id: 'py-th-6', name: 'Raja Talkies', shortName: 'Raja Puducherry', location: 'No. 246, Anna Salai, Nehru Street Cutting, Puducherry', format: 'A/C Sony 4K • DTS' },
+    { id: 'py-th-7', name: 'Ashok Theatre', shortName: 'Ashok Villianur', location: 'Plot No. 9, 6th Cross, Thillai Nagar, Villianur, Puducherry', format: 'A/C 4K • Dolby Atmos' },
+    { id: 'py-th-8', name: 'Ashwin Cinemas', shortName: 'Ashwin Sedarapet', location: 'RS No. 50/2, Pondy-Mailam Main Rd, Sedarapet, Puducherry', format: 'RGB Laser • Dolby Atmos' },
+    { id: 'py-th-9', name: 'Balaji Theatre', shortName: 'Balaji Puducherry', location: '118, Brindavanam, Kamaraj Salai, Puducherry', format: '70MM Projection' },
+    { id: 'py-th-10', name: 'Divya Theatre', shortName: 'Divya Karikalapakkam', location: 'Madukarai Rd, Karikalapakkam, Puducherry', format: 'A/C 4K RGB Laser' },
+  ],
+  karaikal: [
+    { id: 'kkl-th-1', name: 'LA Cinema: Shamina, Karaikal', shortName: 'LA Cinema Shamina', location: 'NH 45A, Viola Garden, Nehrunagar, Karaikal, Puducherry', format: 'Multiplex • Digital 4K • Dolby Atmos' },
+  ],
+  yanam: [
+    { id: 'ynm-th-1', name: 'Sri Satya Theatre 2K A/C DTS', shortName: 'Sri Satya Yanam', location: 'Neelapalli Rd, Yanam, Puducherry', format: '2K A/C • DTS' },
+    { id: 'ynm-th-2', name: 'Sri Padma Veereswara Complex', shortName: 'Sri Padma Yanam', location: 'Near Fire Station, Yanam, Puducherry', format: '2K Digital Projection' },
   ],
 };
 
@@ -327,11 +347,15 @@ export const INDIA_CITIES = [
   // 8 Union Territories
   { id: 'port-blair', stateId: 'an', name: 'Sri Vijaya Puram (Port Blair)', tamilName: 'போர்ட் பிளேர்', region: 'UT', theatersCount: INDIA_CITY_THEATERS['port-blair'].length },
   { id: 'chandigarh', stateId: 'ch', name: 'Chandigarh', tamilName: 'சண்டிகர்', region: 'UT', theatersCount: INDIA_CITY_THEATERS.chandigarh.length },
-  { id: 'silvassa', stateId: 'dn', name: 'Silvassa & Daman', tamilName: 'சில்வாசா', region: 'UT', theatersCount: INDIA_CITY_THEATERS.silvassa.length },
+  { id: 'silvassa', stateId: 'dn', name: 'Silvassa', tamilName: 'சில்வாசா', region: 'UT', theatersCount: INDIA_CITY_THEATERS.silvassa.length },
+  { id: 'daman', stateId: 'dn', name: 'Daman', tamilName: 'தமன்', region: 'UT', theatersCount: INDIA_CITY_THEATERS.daman.length },
+  { id: 'diu', stateId: 'dn', name: 'Diu', tamilName: 'தியு', region: 'UT', theatersCount: INDIA_CITY_THEATERS.diu.length },
   { id: 'delhi-ncr', stateId: 'dl', name: 'Delhi-NCR', tamilName: 'டெல்லி', region: 'Metro', theatersCount: 4 },
   { id: 'jammu', stateId: 'jk', name: 'Jammu', tamilName: 'ஜம்மு', region: 'UT', theatersCount: INDIA_CITY_THEATERS.jammu.length },
   { id: 'srinagar', stateId: 'jk', name: 'Srinagar', tamilName: 'ஸ்ரீநகர்', region: 'UT', theatersCount: INDIA_CITY_THEATERS.srinagar.length },
   { id: 'leh', stateId: 'la', name: 'Leh', tamilName: 'லே', region: 'UT', theatersCount: INDIA_CITY_THEATERS.leh.length },
   { id: 'kavaratti', stateId: 'ld', name: 'Kavaratti', tamilName: 'கவரத்தி', region: 'UT', theatersCount: INDIA_CITY_THEATERS.kavaratti.length },
-  { id: 'puducherry', stateId: 'py', name: 'Puducherry', tamilName: 'புதுச்சேரி', region: 'UT', theatersCount: INDIA_CITY_THEATERS.puducherry.length },
+  { id: 'puducherry', stateId: 'py', name: 'Puducherry (Pondicherry)', tamilName: 'புதுச்சேரி', region: 'UT', theatersCount: INDIA_CITY_THEATERS.puducherry.length },
+  { id: 'karaikal', stateId: 'py', name: 'Karaikal', tamilName: 'காரைக்கால்', region: 'UT', theatersCount: INDIA_CITY_THEATERS.karaikal.length },
+  { id: 'yanam', stateId: 'py', name: 'Yanam', tamilName: 'ஏனம்', region: 'UT', theatersCount: INDIA_CITY_THEATERS.yanam.length },
 ];

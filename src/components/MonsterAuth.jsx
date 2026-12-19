@@ -3,7 +3,7 @@ import { User, Mail, Eye, EyeOff, AlertCircle, CheckCircle2, Loader2, KeyRound }
 import { analytics, validatePasswordComplexity } from "../api/analytics.js";
 import { isSupabaseConfigured, getSupabase } from "../lib/supabase.js";
 
-export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false, reason = "", initialMode = "login" }) {
+export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false, reason = "", initialMode = "login", initialError = "" }) {
   // mode: 'login' | 'signup'
   const [mode, setMode] = useState("login");
   const [animClass, setAnimClass] = useState(""); // 'anim-sweep-left' | 'anim-sweep-right' | ''
@@ -28,7 +28,7 @@ export default function MonsterAuth({ onClose, onLoginSuccess, _isModal = false,
   const midPointTimerRef = useRef(null);
 
   // Feedback & Loading States
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => initialError || "");
   const [successMsg, setSuccessMsg] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);

@@ -26,10 +26,15 @@ import {
   computeSeatViewMetrics,
   isBestViewZoneSeat,
   findBestSeats,
+  DEFAULT_SHOW_SLOTS,
   MAX_SEATS_PER_BOOKING,
   toLocalDateIso,
   getUpcomingShowDates,
+  parseSlotMinutes,
+  isShowSlotAvailable,
+  getAvailableShowSlots,
 } from '../utils/seatLayout.js';
+import ShowtimesModal from '../components/ShowtimesModal.jsx';
 import {
   sanitizeSeatIds,
   getOccupiedSeats,
@@ -587,6 +592,86 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
         createSpy.mockRestore();
         URL.createObjectURL = origCreateObj;
         URL.revokeObjectURL = origRevokeObj;
+      }
+    });
+
+    it('hides reached/passed showtimes for today while showing all slots for tomorrow and day after tomorrow', () => {
+      expect(parseSlotMinutes('10:30 AM')).toBe(630);
+      expect(parseSlotMinutes('02:15 PM')).toBe(855);
+      expect(parseSlotMinutes('10:15 PM')).toBe(1335);
+
+      // Before 10:30 AM (10:29 AM) -> all 4 shows still open today
+      const morningBefore = new Date(2026, 11, 19, 10, 29, 0);
+      expect(getAvailableShowSlots(DEFAULT_SHOW_SLOTS, '2026-12-19', morningBefore).map((s) => s.id)).toEqual([
+        '1030',
+        '1415',
+        '1845',
+        '2215',
+      ]);
+
+      // Exactly at 10:30 AM -> 10:30 AM show has started and is removed for today
+      const exactMorning = new Date(2026, 11, 19, 10, 30, 0);
+      expect(isShowSlotAvailable(DEFAULT_SHOW_SLOTS[0], '2026-12-19', exactMorning)).toBe(false);
+      expect(getAvailableShowSlots(DEFAULT_SHOW_SLOTS, '2026-12-19', exactMorning).map((s) => s.id)).toEqual([
+        '1415',
+        '1845',
+        '2215',
+      ]);
+
+      // At 1:15 PM today -> Morning gone, 3 left; Tomorrow & Day After Tomorrow show all 4 including 10:30 AM
+      const afternoon = new Date(2026, 11, 19, 13, 15, 0);
+      expect(getAvailableShowSlots(DEFAULT_SHOW_SLOTS, '2026-12-19', afternoon).map((s) => s.id)).toEqual([
+        '1415',
+        '1845',
+        '2215',
+      ]);
+      expect(getAvailableShowSlots(DEFAULT_SHOW_SLOTS, '2026-12-20', afternoon).map((s) => s.id)).toEqual([
+        '1030',
+        '1415',
+        '1845',
+        '2215',
+      ]);
+      expect(getAvailableShowSlots(DEFAULT_SHOW_SLOTS, '2026-12-21', afternoon).map((s) => s.id)).toEqual([
+        '1030',
+        '1415',
+        '1845',
+        '2215',
+      ]);
+
+      // At 10:30 PM today -> 0 shows left today, Tomorrow still has all 4
+      const lateNight = new Date(2026, 11, 19, 22, 30, 0);
+      expect(getAvailableShowSlots(DEFAULT_SHOW_SLOTS, '2026-12-19', lateNight)).toEqual([]);
+      expect(getAvailableShowSlots(DEFAULT_SHOW_SLOTS, '2026-12-20', lateNight).length).toBe(4);
+    });
+
+    it('ShowtimesModal hides past today showtimes and restores 10:30 AM when switching to tomorrow', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 11, 19, 13, 15, 0));
+
+      try {
+        render(
+          <ShowtimesModal
+            movie={{ id: 1003596, title: 'Avengers: Doomsday', poster_path: '/doom.jpg', original_language: 'en' }}
+            initialCityId="chennai"
+            onClose={vi.fn()}
+            currentUser={{ id: 'viewer-uuid-1' }}
+            onRequireAuth={vi.fn()}
+          />
+        );
+
+        // Today at 1:15 PM: 10:30 AM should not be shown, 02:15 PM onwards should be shown
+        expect(screen.queryByText('10:30 AM')).toBeNull();
+        expect(screen.getAllByText('02:15 PM').length).toBeGreaterThan(0);
+
+        // Switch to Tomorrow (Dec 20): 10:30 AM must reappear
+        const tabs = screen.getAllByRole('tab');
+        const tomTab = tabs.find((t) => /TOM/i.test(t.textContent || ''));
+        expect(tomTab).toBeDefined();
+        fireEvent.click(tomTab);
+
+        expect(screen.getAllByText('10:30 AM').length).toBeGreaterThan(0);
+      } finally {
+        vi.useRealTimers();
       }
     });
   });

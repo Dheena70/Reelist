@@ -339,6 +339,10 @@ export const analytics = {
         provider: 'google',
         options: {
           redirectTo,
+          queryParams: {
+            access_type: 'offline',
+            prompt: 'consent select_account',
+          },
         },
       });
 

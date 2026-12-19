@@ -236,6 +236,54 @@ export function toLocalDateIso(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
+export function parseSlotMinutes(slot) {
+  const rawTime = typeof slot === 'string' ? slot : slot?.time;
+  if (typeof rawTime === 'string') {
+    const match = rawTime.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+    if (match) {
+      let hours = Number(match[1]);
+      const minutes = Number(match[2]);
+      const period = match[3].toUpperCase();
+      if (period === 'PM' && hours !== 12) hours += 12;
+      if (period === 'AM' && hours === 12) hours = 0;
+      if (hours >= 0 && hours < 24 && minutes >= 0 && minutes < 60) {
+        return hours * 60 + minutes;
+      }
+    }
+  }
+  const slotId = typeof slot === 'object' ? String(slot?.id || '') : '';
+  if (/^\d{4}$/.test(slotId)) {
+    const hours = Number(slotId.slice(0, 2));
+    const minutes = Number(slotId.slice(2, 4));
+    if (hours >= 0 && hours < 24 && minutes >= 0 && minutes < 60) {
+      return hours * 60 + minutes;
+    }
+  }
+  return null;
+}
+
+/**
+ * Returns true if the showtime slot has not started yet for the selected local date.
+ * For future dates (tomorrow onwards), all showtime slots are available.
+ */
+export function isShowSlotAvailable(slot, showDate, now = new Date()) {
+  const todayIso = toLocalDateIso(now);
+  const targetDate = String(showDate || todayIso).trim();
+  if (targetDate < todayIso) return false;
+  if (targetDate > todayIso) return true;
+
+  const slotMinutes = parseSlotMinutes(slot);
+  if (slotMinutes === null) return true;
+
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  return nowMinutes < slotMinutes;
+}
+
+export function getAvailableShowSlots(slots = DEFAULT_SHOW_SLOTS, showDate, now = new Date()) {
+  if (!Array.isArray(slots)) return [];
+  return slots.filter((slot) => isShowSlotAvailable(slot, showDate, now));
+}
+
 export function getUpcomingShowDates(baseDate = new Date(), count = 5) {
   const days = [];
   for (let i = 0; i < count; i++) {

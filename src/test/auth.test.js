@@ -126,14 +126,20 @@ describe('Supabase Auth Integration', () => {
     expect(mockUpdateUser).toHaveBeenCalledWith({ password: 'NewStrongPass1!' });
   });
 
-  it('starts Google OAuth flow with origin redirect', async () => {
+  it('starts Google OAuth flow with origin redirect and explicit account selection/consent prompt', async () => {
     mockSignInWithOAuth.mockResolvedValueOnce({ data: {}, error: null });
 
     const res = await analytics.loginWithGoogle();
     expect(res.success).toBe(true);
     expect(mockSignInWithOAuth).toHaveBeenCalledWith({
       provider: 'google',
-      options: { redirectTo: expect.any(String) },
+      options: {
+        redirectTo: expect.any(String),
+        queryParams: {
+          access_type: 'offline',
+          prompt: 'consent select_account',
+        },
+      },
     });
   });
 

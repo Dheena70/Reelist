@@ -28,7 +28,13 @@ import {
   getSavedCity,
   saveCity,
 } from '../data/theaters.js';
-import { DEFAULT_SHOW_SLOTS, getPriceRangeLabel, getUpcomingShowDates } from '../utils/seatLayout.js';
+import {
+  DEFAULT_SHOW_SLOTS,
+  getPriceRangeLabel,
+  getUpcomingShowDates,
+  getAvailableShowSlots,
+  isShowSlotAvailable,
+} from '../utils/seatLayout.js';
 import SeatSelectorView from './SeatSelectorView.jsx';
 
 const FORMAT_FILTERS = [
@@ -61,10 +67,12 @@ export default function ShowtimesModal({
   const [cinemaSearch, setCinemaSearch] = useState('');
   const [formatFilter, setFormatFilter] = useState('all');
   const [timeFilter, setTimeFilter] = useState('All Shows');
-  const upcomingDates = useMemo(() => getUpcomingShowDates(), []);
+  const [nowTick, setNowTick] = useState(() => new Date());
+  const upcomingDates = useMemo(() => getUpcomingShowDates(nowTick), [nowTick]);
   const [selectedDate, setSelectedDate] = useState(() => getUpcomingShowDates()[0].iso);
   const [activeSeatSession, setActiveSeatSession] = useState(() => {
-    if (initialSlot) {
+    const initDate = getUpcomingShowDates()[0].iso;
+    if (initialSlot && isShowSlotAvailable(initialSlot, initDate)) {
       const cityTheaters = getTheatersForCity(initialCityId || getSavedCity());
       const matchedTheater = cityTheaters.find((t) => t.id === initialTheaterId) || cityTheaters[0];
       if (matchedTheater) {
@@ -110,10 +118,22 @@ export default function ShowtimesModal({
     });
   }, [theaters, cinemaSearch, formatFilter]);
 
+  const availableSlotsForDate = useMemo(
+    () => getAvailableShowSlots(DEFAULT_SHOW_SLOTS, selectedDate, nowTick),
+    [selectedDate, nowTick]
+  );
+
   const visibleSlots = useMemo(() => {
-    if (timeFilter === 'All Shows') return DEFAULT_SHOW_SLOTS;
-    return DEFAULT_SHOW_SLOTS.filter((s) => s.label === timeFilter);
-  }, [timeFilter]);
+    if (timeFilter === 'All Shows') return availableSlotsForDate;
+    return availableSlotsForDate.filter((s) => s.label === timeFilter);
+  }, [availableSlotsForDate, timeFilter]);
+
+  useEffect(() => {
+    const intervalId = setInterval(() => {
+      setNowTick(new Date());
+    }, 30_000);
+    return () => clearInterval(intervalId);
+  }, []);
 
   // Synchronize theater selection when city changes
   useEffect(() => {
@@ -148,7 +168,9 @@ export default function ShowtimesModal({
     (currentMovie.release_date ? `In Theaters: ${currentMovie.release_date}` : 'Now in Theaters');
 
   const selectedTheater = theaters.find((t) => t.id === selectedTheaterId) || theaters[0];
-  const defaultSlot = visibleSlots.find((s) => s.id === '1845') || visibleSlots[0] || DEFAULT_SHOW_SLOTS[2];
+  const defaultSlot = visibleSlots.find((s) => s.id === '1845') || visibleSlots[0] || null;
+  const cinemaDefaultSlot = availableSlotsForDate.find((s) => s.id === '1845') || availableSlotsForDate[0] || null;
+  const tomorrowIso = upcomingDates[1]?.iso || selectedDate;
 
   const handleCityChange = (cityId) => {
     setSelectedCityId(cityId);
@@ -369,7 +391,7 @@ export default function ShowtimesModal({
                       )}
                     </div>
                     <div className="showtimes-modal__actions-row">
-                      {theaters[0] && (
+                      {theaters[0] && defaultSlot ? (
                         <button
                           type="button"
                           className="showtimes-primary-btn"
@@ -378,7 +400,19 @@ export default function ShowtimesModal({
                           <Ticket size={13} />
                           <span>Quick Book Seats ({theaters[0].shortName})</span>
                         </button>
-                      )}
+                      ) : theaters[0] && upcomingDates[1] ? (
+                        <button
+                          type="button"
+                          className="showtimes-primary-btn"
+                          onClick={() => {
+                            setSelectedDate(tomorrowIso);
+                            setTimeFilter('All Shows');
+                          }}
+                        >
+                          <Calendar size={13} />
+                          <span>View Tomorrow&apos;s Shows</span>
+                        </button>
+                      ) : null}
 
                       {onWatchTrailer && (
                         <button
@@ -534,32 +568,74 @@ export default function ShowtimesModal({
                         </div>
 
                         {/* Interactive Showtime Slots -> Opens Reelist Seat Selector + 3D Hall + Seat View */}
-                        <div className="showtime-slots-row" role="group" aria-label={`Showtimes at ${theater.name}`}>
-                          {visibleSlots.map((slot) => (
-                            <button
-                              key={slot.id}
-                              type="button"
-                              className="showtime-slot-pill"
-                              onClick={() => setActiveSeatSession({ theater, slot })}
-                              title={`Select seats & preview screen view for ${slot.time} at ${theater.name}`}
-                            >
-                              <span className="showtime-slot-pill__time">{slot.time}</span>
-                              <span className="showtime-slot-pill__fmt">{slot.format}</span>
-                            </button>
-                          ))}
-                        </div>
+                        {visibleSlots.length > 0 ? (
+                          <div className="showtime-slots-row" role="group" aria-label={`Showtimes at ${theater.name}`}>
+                            {visibleSlots.map((slot) => (
+                              <button
+                                key={slot.id}
+                                type="button"
+                                className="showtime-slot-pill"
+                                onClick={() => setActiveSeatSession({ theater, slot })}
+                                title={`Select seats & preview screen view for ${slot.time} at ${theater.name}`}
+                              >
+                                <span className="showtime-slot-pill__time">{slot.time}</span>
+                                <span className="showtime-slot-pill__fmt">{slot.format}</span>
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          <div style={{ fontSize: '12px', color: '#94a3b8', padding: '8px 0 2px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                            <span>
+                              {availableSlotsForDate.length === 0
+                                ? 'All shows for today have already started.'
+                                : `No remaining ${timeFilter.toLowerCase()} shows today.`}
+                            </span>
+                            {availableSlotsForDate.length === 0 && upcomingDates[1] && (
+                              <button
+                                type="button"
+                                className="btn-outline"
+                                style={{ padding: '4px 10px', fontSize: '11.5px', borderRadius: '6px' }}
+                                onClick={() => {
+                                  setSelectedDate(tomorrowIso);
+                                  setTimeFilter('All Shows');
+                                }}
+                              >
+                                View Tomorrow&apos;s Shows
+                              </button>
+                            )}
+                          </div>
+                        )}
 
                         {/* Actions: Native Reelist Seat Picker & Google Maps Directions */}
                         <div style={{ display: 'flex', gap: '8px', marginTop: '12px', flexWrap: 'wrap' }}>
-                          <button
-                            type="button"
-                            className="showtimes-primary-btn"
-                            style={{ flex: '1 1 180px', justifyContent: 'center' }}
-                            onClick={() => setActiveSeatSession({ theater, slot: defaultSlot })}
-                          >
-                            <Ticket size={13} />
-                            <span>Select Seats &amp; 3D View</span>
-                          </button>
+                          {defaultSlot ? (
+                            <button
+                              type="button"
+                              className="showtimes-primary-btn"
+                              style={{ flex: '1 1 180px', justifyContent: 'center' }}
+                              onClick={() => setActiveSeatSession({ theater, slot: defaultSlot })}
+                            >
+                              <Ticket size={13} />
+                              <span>Select Seats &amp; 3D View</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="showtimes-primary-btn"
+                              style={{ flex: '1 1 180px', justifyContent: 'center' }}
+                              onClick={() => {
+                                if (availableSlotsForDate.length === 0 && upcomingDates[1]) {
+                                  setSelectedDate(tomorrowIso);
+                                }
+                                setTimeFilter('All Shows');
+                              }}
+                            >
+                              <Calendar size={13} />
+                              <span>
+                                {availableSlotsForDate.length === 0 ? "Check Tomorrow's Shows" : 'Show All Remaining'}
+                              </span>
+                            </button>
+                          )}
                           <a
                             href={getMapsUrl(theater)}
                             target="_blank"
@@ -656,30 +732,52 @@ export default function ShowtimesModal({
                           </button>
                         ))}
                       </div>
-                      <div className="showtime-slots-row" style={{ marginTop: '10px' }}>
-                        {DEFAULT_SHOW_SLOTS.map((slot) => (
-                          <button
-                            key={slot.id}
-                            type="button"
-                            className="showtime-slot-pill"
-                            onClick={() => setActiveSeatSession({ theater: selectedTheater, slot })}
-                          >
-                            <span className="showtime-slot-pill__time">{slot.time}</span>
-                            <span className="showtime-slot-pill__fmt">{slot.format}</span>
-                          </button>
-                        ))}
-                      </div>
+                      {availableSlotsForDate.length > 0 ? (
+                        <div className="showtime-slots-row" style={{ marginTop: '10px' }}>
+                          {availableSlotsForDate.map((slot) => (
+                            <button
+                              key={slot.id}
+                              type="button"
+                              className="showtime-slot-pill"
+                              onClick={() => setActiveSeatSession({ theater: selectedTheater, slot })}
+                            >
+                              <span className="showtime-slot-pill__time">{slot.time}</span>
+                              <span className="showtime-slot-pill__fmt">{slot.format}</span>
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '10px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <span>All shows for today have already started.</span>
+                          {upcomingDates[1] && (
+                            <button
+                              type="button"
+                              className="btn-outline"
+                              style={{ padding: '4px 10px', fontSize: '11.5px', borderRadius: '6px' }}
+                              onClick={() => setSelectedDate(tomorrowIso)}
+                            >
+                              View Tomorrow&apos;s Shows
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     <div style={{ display: 'flex', gap: '10px', marginTop: '16px', flexWrap: 'wrap' }}>
                       <button
                         type="button"
                         className="btn-primary"
-                        onClick={() => setActiveSeatSession({ theater: selectedTheater, slot: defaultSlot })}
+                        onClick={() => {
+                          if (cinemaDefaultSlot) {
+                            setActiveSeatSession({ theater: selectedTheater, slot: cinemaDefaultSlot });
+                          } else if (upcomingDates[1]) {
+                            setSelectedDate(tomorrowIso);
+                          }
+                        }}
                         style={{ padding: '10px 16px', fontSize: '0.85rem', borderRadius: '8px' }}
                       >
                         <Ticket size={14} />
-                        <span>Select Seats &amp; Screen View</span>
+                        <span>{cinemaDefaultSlot ? 'Select Seats & Screen View' : "Check Tomorrow's Shows"}</span>
                       </button>
                       <a
                         href={getMapsUrl(selectedTheater)}

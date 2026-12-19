@@ -28,28 +28,8 @@ import {
   getSavedCity,
   saveCity,
 } from '../data/theaters.js';
-import { DEFAULT_SHOW_SLOTS, getPriceRangeLabel } from '../utils/seatLayout.js';
+import { DEFAULT_SHOW_SLOTS, getPriceRangeLabel, getUpcomingShowDates } from '../utils/seatLayout.js';
 import SeatSelectorView from './SeatSelectorView.jsx';
-
-function getUpcomingDates() {
-  const days = [];
-  const base = new Date();
-  for (let i = 0; i < 5; i++) {
-    const d = new Date(base.getTime() + i * 24 * 60 * 60 * 1000);
-    const iso = d.toISOString().slice(0, 10);
-    const weekday = i === 0 ? 'TODAY' : i === 1 ? 'TOM' : d.toLocaleDateString('en-IN', { weekday: 'short' }).toUpperCase();
-    const dayNum = d.toLocaleDateString('en-IN', { day: '2-digit' });
-    const month = d.toLocaleDateString('en-IN', { month: 'short' }).toUpperCase();
-    const label =
-      i === 0
-        ? 'Today'
-        : i === 1
-        ? 'Tomorrow'
-        : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
-    days.push({ iso, weekday, dayNum, month, label });
-  }
-  return days;
-}
 
 const FORMAT_FILTERS = [
   { id: 'all', label: 'All Formats' },
@@ -81,8 +61,8 @@ export default function ShowtimesModal({
   const [cinemaSearch, setCinemaSearch] = useState('');
   const [formatFilter, setFormatFilter] = useState('all');
   const [timeFilter, setTimeFilter] = useState('All Shows');
-  const upcomingDates = useMemo(() => getUpcomingDates(), []);
-  const [selectedDate, setSelectedDate] = useState(() => getUpcomingDates()[0].iso);
+  const upcomingDates = useMemo(() => getUpcomingShowDates(), []);
+  const [selectedDate, setSelectedDate] = useState(() => getUpcomingShowDates()[0].iso);
   const [activeSeatSession, setActiveSeatSession] = useState(() => {
     if (initialSlot) {
       const cityTheaters = getTheatersForCity(initialCityId || getSavedCity());

@@ -129,7 +129,7 @@ export default function EventsSection({ currentUser, onRequireAuth }) {
 
     const { data, error } = await createReservation({
       showtimeKey: eventKey,
-      tmdbId: 900000 + LIVE_EVENTS.findIndex((e) => e.id === activeEvent.id),
+      tmdbId: activeEvent.eventCodeId || (900001 + Math.max(0, LIVE_EVENTS.findIndex((e) => e.id === activeEvent.id))),
       mediaType: 'movie',
       movieTitle: activeEvent.title,
       theaterName: activeEvent.venue,
@@ -369,14 +369,17 @@ export default function EventsSection({ currentUser, onRequireAuth }) {
                   </div>
                   <div style={{ padding: '12px', borderRadius: '10px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', fontSize: '13px', color: '#e2e8f0', lineHeight: 1.6 }}>
                     <div><strong>Booking ID:</strong> <span style={{ color: '#e8b54d', fontFamily: 'monospace' }}>{confirmedPass.booking_code}</span></div>
-                    <div><strong>Tier &amp; Passes:</strong> {confirmedPass.seat_ids?.join(', ')}</div>
+                    <div>
+                      <strong>Tier &amp; Passes:</strong>{' '}
+                      {`${activeTier?.name || 'Standard Pass'} • ${confirmedPass.seat_ids?.length || passCount} ${(confirmedPass.seat_ids?.length || passCount) === 1 ? 'Pass' : 'Passes'}`}
+                    </div>
                     <div><strong>Total Value:</strong> ₹{confirmedPass.total_inr}</div>
                   </div>
                   <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                     <button
                       type="button"
                       className="btn-primary"
-                      onClick={() => downloadTicketImage(confirmedPass)}
+                      onClick={() => downloadTicketImage(confirmedPass, { languageLabel: activeEvent.language })}
                       style={{ padding: '8px 14px', fontSize: '12.5px', borderRadius: '8px' }}
                     >
                       <Download size={14} />

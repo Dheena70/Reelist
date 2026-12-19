@@ -12,7 +12,7 @@ import {
   Armchair,
 } from 'lucide-react';
 import { getMyReservations, cancelReservation } from '../api/bookings.js';
-import { downloadTicketImage } from '../utils/ticketCanvas.js';
+import { downloadTicketImage, getReservationDisplayInfo } from '../utils/ticketCanvas.js';
 
 export default function MyTicketsModal({ onClose }) {
   const [reservations, setReservations] = useState([]);
@@ -92,10 +92,13 @@ export default function MyTicketsModal({ onClose }) {
       setReservations((prev) =>
         prev.map((item) => (item.id === ticket.id ? { ...item, status: 'cancelled' } : item))
       );
+      const displayInfo = getReservationDisplayInfo(ticket);
       const seatText = Array.isArray(ticket.seat_ids) ? ticket.seat_ids.join(', ') : '';
       setFeedback({
         type: 'success',
-        text: `Ticket ${ticket.booking_code} cancelled — seat(s) ${seatText} released back to auditorium.`,
+        text: displayInfo.isEventPass
+          ? `Event pass ${ticket.booking_code} cancelled — ${displayInfo.valueText} released.`
+          : `Ticket ${ticket.booking_code} cancelled — seat(s) ${seatText} released back to auditorium.`,
       });
     } else {
       setFeedback({
@@ -239,7 +242,7 @@ export default function MyTicketsModal({ onClose }) {
                 const isReserved = resItem.status === 'reserved';
                 const isConfirming = confirmCancelId === resItem.id;
                 const isBusy = cancellingId === resItem.id;
-                const seatText = Array.isArray(resItem.seat_ids) ? resItem.seat_ids.join(', ') : '';
+                const ticketDisplay = getReservationDisplayInfo(resItem);
 
                 return (
                   <div
@@ -270,7 +273,7 @@ export default function MyTicketsModal({ onClose }) {
                               color: isReserved ? '#34d399' : '#94a3b8',
                             }}
                           >
-                            {isReserved ? 'ACTIVE M-TICKET' : 'CANCELLED'}
+                            {isReserved ? ticketDisplay.badgeLabel : 'CANCELLED'}
                           </span>
                         </div>
 
@@ -284,8 +287,8 @@ export default function MyTicketsModal({ onClose }) {
                         <div style={{ fontSize: '12px', color: '#e2e8f0', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
                           <Armchair size={12} color="#e8b54d" />
                           <span>
-                            Seats: <strong style={{ color: '#e8b54d' }}>{seatText}</strong> • Total: <strong>₹{resItem.total_inr}</strong>
-                            {!isReserved ? ' (Seats Released)' : ''}
+                            {ticketDisplay.fieldLabel}: <strong style={{ color: '#e8b54d' }}>{ticketDisplay.valueText}</strong> • Total: <strong>₹{resItem.total_inr}</strong>
+                            {!isReserved ? ` ${ticketDisplay.releasedSuffix}` : ''}
                           </span>
                         </div>
                       </div>

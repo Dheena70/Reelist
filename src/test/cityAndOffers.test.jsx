@@ -34,6 +34,7 @@ import {
   METRO_CITIES,
 } from '../data/theaters.js';
 import { evaluatePromoCode } from '../utils/offers.js';
+import { getUpcomingEvents } from '../data/events.js';
 import EventsSection from '../components/EventsSection.jsx';
 import DistrictTheatersBoard from '../components/DistrictTheatersBoard.jsx';
 
@@ -138,7 +139,22 @@ describe('City SEO Routing, Promo Offers & Live Events', () => {
     await waitFor(() => {
       expect(screen.getByText(/RL-EVT100/)).toBeDefined();
     });
-    expect(insert).toHaveBeenCalled();
+    expect(screen.getByText(/Fan Zone Standing • 1 Pass/i)).toBeDefined();
+    expect(insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tmdb_id: 900001,
+      })
+    );
+  });
+
+  it('generates rolling future dates for LIVE_EVENTS so schedules never expire (C-03)', () => {
+    const feb2027 = new Date(2027, 1, 10);
+    const futureEvents = getUpcomingEvents(feb2027);
+    expect(futureEvents.length).toBeGreaterThanOrEqual(10);
+    expect(futureEvents[0].isoDate).toBe('2027-02-11');
+    expect(futureEvents[0].dateLabel).toContain('11 Feb');
+    const codeIds = futureEvents.map((e) => e.eventCodeId);
+    expect(new Set(codeIds).size).toBe(futureEvents.length);
   });
 
   it('sitemap.xml includes city movie URLs and /events alongside vercel.json SPA rewrites', () => {

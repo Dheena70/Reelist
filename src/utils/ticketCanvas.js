@@ -1,4 +1,5 @@
 import { getSeatTierSummary } from './seatLayout.js';
+import { LIVE_EVENTS } from '../data/events.js';
 
 /**
  * Deterministically builds a 21x21 QR-style visual matrix (with 3 finder patterns)
@@ -49,14 +50,90 @@ export function buildQrMatrix(code = 'RL-PREVIEW', size = 21) {
   return matrix;
 }
 
+export function getReservationDisplayInfo(booking) {
+  const seats = Array.isArray(booking?.seat_ids) ? booking.seat_ids : [];
+  const isEventPass = String(booking?.showtime_key || '').startsWith('evt_');
+  const passCount = Math.max(1, seats.length || 1);
+  const labelRaw = String(booking?.show_label || '');
+  const tierMatch = labelRaw.match(/\(([^)]+)\)\s*$/);
+  const tierName = tierMatch ? tierMatch[1].trim() : '';
+
+  if (isEventPass) {
+    const passCountText = `${passCount} ${passCount === 1 ? 'Pass' : 'Passes'}`;
+    return {
+      isEventPass: true,
+      badgeLabel: 'ACTIVE EVENT PASS',
+      fieldLabel: 'Passes',
+      valueText: tierName ? `${passCountText} (${tierName})` : passCountText,
+      releasedSuffix: '(Passes Released)',
+      passCount,
+      tierName,
+    };
+  }
+
+  return {
+    isEventPass: false,
+    badgeLabel: 'ACTIVE M-TICKET',
+    fieldLabel: 'Seats',
+    valueText: seats.join(', '),
+    releasedSuffix: '(Seats Released)',
+    passCount,
+    tierName,
+  };
+}
+
 /**
- * Formats e.g. "2026-12-15 • 06:45 PM (Dolby Atmos)" -> { dateTimeLine: "Tue, 15 Dec | 06:45 PM", formatLine: "Dolby Atmos" }
+ * Resolves display metadata (language, date/time, tier summary) for downloadable PNG passes.
+ */
+export function resolveTicketCanvasMeta(booking, { languageLabel } = {}) {
+  const seats = Array.isArray(booking?.seat_ids) ? booking.seat_ids : [];
+  const displayInfo = getReservationDisplayInfo(booking);
+  const { isEventPass, tierName } = displayInfo;
+  const { dateTimeLine, formatLine } = formatTicketShowtime(booking?.show_label);
+
+  let resolvedLanguage = languageLabel;
+  if (!resolvedLanguage) {
+    if (isEventPass) {
+      const showKey = String(booking?.showtime_key || '');
+      const matchedEvent =
+        LIVE_EVENTS.find((evt) => showKey.startsWith(`${evt.id}_`)) ||
+        LIVE_EVENTS.find((evt) => evt.title === booking?.movie_title);
+      resolvedLanguage = matchedEvent?.language || 'Live Event';
+    } else {
+      resolvedLanguage = 'Tamil';
+    }
+  }
+
+  const tiers = getSeatTierSummary(seats);
+  const centerTitle = isEventPass ? 'LIVE EVENT PASS' : 'SCREEN 1';
+  const countLine = isEventPass
+    ? `${displayInfo.passCount} Pass${displayInfo.passCount === 1 ? '' : 'es'}`
+    : `${seats.length || 1} Ticket${seats.length === 1 ? '' : 's'}`;
+  const detailLine = isEventPass
+    ? (tierName ? tierName.toUpperCase() : 'GENERAL PASS')
+    : tiers.length > 0
+    ? tiers.map((t) => `${t.tier.toUpperCase()} - ${t.seats.join(', ')}`).join(' | ')
+    : seats.join(', ') || 'SEATS CONFIRMED';
+
+  return {
+    ...displayInfo,
+    resolvedLanguage,
+    dateTimeLine,
+    formatLine,
+    centerTitle,
+    countLine,
+    detailLine,
+  };
+}
+
+/**
+ * Formats e.g. "2026-12-15 • 06:45 PM (Dolby Atmos)" or "Sat, 19 Dec • 06:30 PM (Fan Zone Standing)"
  */
 export function formatTicketShowtime(showLabel = '') {
   const raw = String(showLabel || '').trim();
   const dateMatch = raw.match(/(\d{4})-(\d{2})-(\d{2})/);
   const timeMatch = raw.match(/(\d{1,2}:\d{2}\s*(?:AM|PM))/i);
-  const fmtMatch = raw.match(/\(([^)]+)\)/);
+  const fmtMatch = raw.match(/\(([^)]+)\)\s*$/);
 
   let datePart = '';
   if (dateMatch) {
@@ -66,6 +143,14 @@ export function formatTicketShowtime(showLabel = '') {
       const day = d.toLocaleDateString('en-US', { day: '2-digit' });
       const month = d.toLocaleDateString('en-US', { month: 'short' });
       datePart = `${weekday}, ${day} ${month}`;
+    }
+  } else {
+    const withoutFmt = fmtMatch ? raw.slice(0, fmtMatch.index).trim() : raw;
+    const segments = withoutFmt.split(/\s*[•|]\s*/).filter(Boolean);
+    if (segments.length >= 2) {
+      datePart = segments[0];
+    } else if (segments.length === 1 && !timeMatch) {
+      datePart = segments[0];
     }
   }
 
@@ -141,7 +226,7 @@ function wrapTextLines(ctx, text, maxWidth) {
 /**
  * Generates and downloads a crisp PNG M-Ticket pass (e.g. RL-ZPCQZVPY.png).
  */
-export async function downloadTicketImage(booking, { posterUrl = null, languageLabel = 'Tamil' } = {}) {
+export async function downloadTicketImage(booking, { posterUrl = null, languageLabel } = {}) {
   if (!booking) return false;
   if (typeof document === 'undefined') return false;
 
@@ -213,8 +298,9 @@ export async function downloadTicketImage(booking, { posterUrl = null, languageL
   }
   ctx.restore();
 
-  // Movie metadata beside poster
-  const { dateTimeLine, formatLine } = formatTicketShowtime(booking.show_label);
+  // Movie / Event metadata beside poster
+  const ticketMeta = resolveTicketCanvasMeta(booking, { languageLabel });
+  const { dateTimeLine, formatLine, resolvedLanguage, centerTitle, countLine, detailLine } = ticketMeta;
   const infoX = posterX + posterW + 24;
   const maxInfoW = cardX + cardW - infoX - 54;
 
@@ -229,7 +315,7 @@ export async function downloadTicketImage(booking, { posterUrl = null, languageL
 
   ctx.fillStyle = '#475569';
   ctx.font = '600 18px system-ui, -apple-system, Segoe UI, sans-serif';
-  ctx.fillText(`${languageLabel} • ${formatLine}`, infoX, textY + 4);
+  ctx.fillText(`${resolvedLanguage} • ${formatLine}`, infoX, textY + 4);
 
   ctx.fillStyle = '#0f172a';
   ctx.font = '700 18px system-ui, -apple-system, Segoe UI, sans-serif';
@@ -276,33 +362,20 @@ export async function downloadTicketImage(booking, { posterUrl = null, languageL
   ctx.fill();
 
   // Centered Ticket Count + Screen (or Event Pass) + Tier & Seats
-  const seats = Array.isArray(booking.seat_ids) ? booking.seat_ids : [];
-  const isEventPass = String(booking.showtime_key || '').startsWith('evt_');
-  const tiers = getSeatTierSummary(seats);
-  const tierLabel = isEventPass
-    ? `${booking.show_label ? `${booking.show_label} • ` : ''}Passes: ${seats.join(', ')}`
-    : tiers.length > 0
-    ? tiers.map((t) => `${t.tier.toUpperCase()} - ${t.seats.join(', ')}`).join(' | ')
-    : seats.join(', ');
-
   ctx.textAlign = 'center';
   const cx = W / 2;
 
   ctx.fillStyle = '#64748b';
   ctx.font = '600 18px system-ui, sans-serif';
-  ctx.fillText(
-    isEventPass ? `${seats.length || 1} Pass${seats.length === 1 ? '' : 'es'}` : `${seats.length || 1} Ticket${seats.length === 1 ? '' : 's'}`,
-    cx,
-    notchY + 52
-  );
+  ctx.fillText(countLine, cx, notchY + 52);
 
   ctx.fillStyle = '#0f172a';
   ctx.font = '900 32px system-ui, sans-serif';
-  ctx.fillText(isEventPass ? 'LIVE EVENT PASS' : 'SCREEN 1', cx, notchY + 96);
+  ctx.fillText(centerTitle, cx, notchY + 96);
 
   ctx.fillStyle = '#1e293b';
   ctx.font = '700 20px system-ui, sans-serif';
-  const seatSummaryLines = wrapTextLines(ctx, tierLabel || 'SEATS CONFIRMED', cardW - 80).slice(0, 2);
+  const seatSummaryLines = wrapTextLines(ctx, detailLine || 'SEATS CONFIRMED', cardW - 80).slice(0, 2);
   let seatY = notchY + 132;
   for (const line of seatSummaryLines) {
     ctx.fillText(line, cx, seatY);

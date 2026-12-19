@@ -27,6 +27,8 @@ import {
   isBestViewZoneSeat,
   findBestSeats,
   MAX_SEATS_PER_BOOKING,
+  toLocalDateIso,
+  getUpcomingShowDates,
 } from '../utils/seatLayout.js';
 import {
   sanitizeSeatIds,
@@ -37,7 +39,13 @@ import {
 import ScreenSeatPreview from '../components/ScreenSeatPreview.jsx';
 import SeatSelectorView from '../components/SeatSelectorView.jsx';
 import MyTicketsModal from '../components/MyTicketsModal.jsx';
-import { buildQrMatrix, formatTicketShowtime } from '../utils/ticketCanvas.js';
+import {
+  buildQrMatrix,
+  formatTicketShowtime,
+  getReservationDisplayInfo,
+  resolveTicketCanvasMeta,
+  downloadTicketImage,
+} from '../utils/ticketCanvas.js';
 import { getSeatCameraPose, getHallCameraPose } from '../utils/cinema3dRenderer.js';
 
 describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
@@ -379,6 +387,207 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
         expect(screen.getByText(/Ticket RL-TKT001 cancelled/i)).toBeDefined();
       });
       expect(update).toHaveBeenCalledWith({ status: 'cancelled' });
+    });
+
+    it('calculates showtime ISO dates from local calendar date rather than UTC (C-02)', () => {
+      const earlyMorningLocal = new Date(2026, 11, 18, 1, 30, 0);
+      expect(toLocalDateIso(earlyMorningLocal)).toBe('2026-12-18');
+      const dates = getUpcomingShowDates(earlyMorningLocal, 3);
+      expect(dates.map((d) => d.iso)).toEqual(['2026-12-18', '2026-12-19', '2026-12-20']);
+      expect(dates[0].weekday).toBe('TODAY');
+      expect(dates[0].dayNum).toBe('18');
+    });
+
+    it('displays live event passes accurately and cancels them with event-pass messaging (C-03, S1-BUG-03)', async () => {
+      const limit = vi.fn().mockResolvedValue({
+        data: [
+          {
+            id: 'evt-uuid-1',
+            booking_code: 'RL-EVT777',
+            showtime_key: 'evt_isai_chennai_2026-12-20',
+            tmdb_id: 900001,
+            movie_title: 'Isai Live in Concert — Anirudh & Friends Tour',
+            theater_name: 'YMCA Grounds, Nandanam',
+            city_name: 'Chennai',
+            show_label: 'Sun, 20 Dec • 06:30 PM (Fan Zone Standing)',
+            seat_ids: ['A1', 'A2'],
+            total_inr: 1948,
+            status: 'reserved',
+          },
+        ],
+        error: null,
+      });
+      const order = vi.fn().mockReturnValue({ limit });
+      const eqUser = vi.fn().mockReturnValue({ order });
+      const select = vi.fn().mockReturnValue({ eq: eqUser });
+
+      const updateEq2 = vi.fn().mockResolvedValue({ error: null });
+      const updateEq1 = vi.fn().mockReturnValue({ eq: updateEq2 });
+      const update = vi.fn().mockReturnValue({ eq: updateEq1 });
+      mockFrom.mockImplementation((table) => (table === 'seat_bookings' ? { select, update } : {}));
+
+      render(<MyTicketsModal onClose={vi.fn()} />);
+
+      await waitFor(() => {
+        expect(screen.getByText(/ACTIVE EVENT PASS/i)).toBeDefined();
+      });
+      expect(screen.getByText(/2 Passes \(Fan Zone Standing\)/i)).toBeDefined();
+      expect(screen.queryByText(/Seats:/i)).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: /Cancel Ticket/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Confirm Cancel/i }));
+
+      await waitFor(() => {
+        expect(screen.getByText(/Event pass RL-EVT777 cancelled — 2 Passes \(Fan Zone Standing\) released\./i)).toBeDefined();
+      });
+      expect(screen.queryByText(/released back to auditorium/i)).toBeNull();
+    });
+
+    it('classifies modern movies with tmdb_id >= 900000 as movie tickets, not event passes (S1-BUG-01)', async () => {
+      const modernMovieBooking = {
+        id: 'mov-uuid-900k',
+        booking_code: 'RL-DOOM99',
+        showtime_key: '1003596:kkr_1:2026-12-18:1845',
+        tmdb_id: 1003596,
+        movie_title: 'Avengers: Doomsday',
+        theater_name: 'Mahalakshmi Cinemas',
+        city_name: 'Kallakurichi',
+        show_label: '2026-12-18 • 06:45 PM (Dolby Atmos)',
+        seat_ids: ['E6', 'E7'],
+        total_inr: 380,
+        status: 'reserved',
+      };
+
+      const movieDisplay = getReservationDisplayInfo(modernMovieBooking);
+      expect(movieDisplay.isEventPass).toBe(false);
+      expect(movieDisplay.badgeLabel).toBe('ACTIVE M-TICKET');
+      expect(movieDisplay.fieldLabel).toBe('Seats');
+      expect(movieDisplay.valueText).toBe('E6, E7');
+
+      const legacyEventBooking = {
+        showtime_key: 'evt_isai_chennai_2026-12-19',
+        tmdb_id: 900000,
+        show_label: 'Sat, 19 Dec • 06:30 PM (Fan Zone Standing)',
+        seat_ids: ['A1'],
+      };
+      expect(getReservationDisplayInfo(legacyEventBooking).isEventPass).toBe(true);
+
+      const limit = vi.fn().mockResolvedValue({ data: [modernMovieBooking], error: null });
+      const order = vi.fn().mockReturnValue({ limit });
+      const eqUser = vi.fn().mockReturnValue({ order });
+      const select = vi.fn().mockReturnValue({ eq: eqUser });
+      mockFrom.mockImplementation((table) => (table === 'seat_bookings' ? { select } : {}));
+
+      render(<MyTicketsModal onClose={vi.fn()} />);
+      await waitFor(() => {
+        expect(screen.getByText('Avengers: Doomsday')).toBeDefined();
+      });
+      expect(screen.getByText('ACTIVE M-TICKET')).toBeDefined();
+      expect(screen.getByText('E6, E7')).toBeDefined();
+      expect(screen.queryByText('ACTIVE EVENT PASS')).toBeNull();
+    });
+
+    it('preserves event date, non-Tamil event language, and non-duplicated tier in PNG metadata (S1-BUG-02)', async () => {
+      const eventFmt = formatTicketShowtime('Sat, 19 Dec • 06:30 PM (Fan Zone Standing)');
+      expect(eventFmt.dateTimeLine).toBe('Sat, 19 Dec | 06:30 PM');
+      expect(eventFmt.formatLine).toBe('Fan Zone Standing');
+
+      const bengaluruEventBooking = {
+        booking_code: 'RL-BLR101',
+        showtime_key: 'evt_bengaluru_tech_comedy_2026-12-26',
+        tmdb_id: 900007,
+        movie_title: 'Koramangala Arena Live — Stand-Up All Stars',
+        theater_name: 'MLR Convention Centre, Whitefield',
+        city_name: 'Bengaluru',
+        show_label: 'Sat, 26 Dec • 08:00 PM (VIP Front Stage)',
+        seat_ids: ['D1', 'D2'],
+        total_inr: 2598,
+      };
+
+      const eventMeta = resolveTicketCanvasMeta(bengaluruEventBooking);
+      expect(eventMeta.resolvedLanguage).toBe('English / Hindi');
+      expect(eventMeta.dateTimeLine).toBe('Sat, 26 Dec | 08:00 PM');
+      expect(eventMeta.formatLine).toBe('VIP Front Stage');
+      expect(eventMeta.centerTitle).toBe('LIVE EVENT PASS');
+      expect(eventMeta.countLine).toBe('2 Passes');
+      expect(eventMeta.detailLine).toBe('VIP FRONT STAGE');
+
+      const unknownEventMeta = resolveTicketCanvasMeta({
+        showtime_key: 'evt_unknown_custom_2026-12-30',
+        movie_title: 'Custom Live Concert',
+        show_label: 'Wed, 30 Dec • 07:00 PM (Silver)',
+        seat_ids: ['A1'],
+      });
+      expect(unknownEventMeta.resolvedLanguage).toBe('Live Event');
+
+      const movieMeta = resolveTicketCanvasMeta({
+        showtime_key: '1003596:kkr_1:2026-12-18:1845',
+        tmdb_id: 1003596,
+        movie_title: 'Avengers: Doomsday',
+        show_label: '2026-12-18 • 06:45 PM (Dolby Atmos)',
+        seat_ids: ['E6', 'E7'],
+      });
+      expect(movieMeta.resolvedLanguage).toBe('Tamil');
+      expect(movieMeta.centerTitle).toBe('SCREEN 1');
+      expect(movieMeta.detailLine).toBe('EXECUTIVE - E6, E7');
+
+      const drawnTexts = [];
+      const mockCtx = {
+        fillStyle: '',
+        strokeStyle: '',
+        font: '',
+        lineWidth: 1,
+        textAlign: 'left',
+        fillRect: vi.fn(),
+        fillText: vi.fn((txt) => drawnTexts.push(String(txt))),
+        beginPath: vi.fn(),
+        moveTo: vi.fn(),
+        lineTo: vi.fn(),
+        quadraticCurveTo: vi.fn(),
+        closePath: vi.fn(),
+        fill: vi.fn(),
+        stroke: vi.fn(),
+        clip: vi.fn(),
+        arc: vi.fn(),
+        save: vi.fn(),
+        restore: vi.fn(),
+        translate: vi.fn(),
+        rotate: vi.fn(),
+        setLineDash: vi.fn(),
+        measureText: vi.fn((t) => ({ width: String(t).length * 9 })),
+        createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+      };
+      const origCreateElement = document.createElement.bind(document);
+      const createSpy = vi.spyOn(document, 'createElement').mockImplementation((tag) => {
+        if (tag === 'canvas') {
+          return {
+            width: 0,
+            height: 0,
+            getContext: () => mockCtx,
+            toBlob: (cb) => cb(new Blob(['png'], { type: 'image/png' })),
+          };
+        }
+        return origCreateElement(tag);
+      });
+      const origCreateObj = URL.createObjectURL;
+      const origRevokeObj = URL.revokeObjectURL;
+      URL.createObjectURL = vi.fn(() => 'blob:mock-url');
+      URL.revokeObjectURL = vi.fn();
+
+      try {
+        const ok = await downloadTicketImage(bengaluruEventBooking);
+        expect(ok).toBe(true);
+        expect(drawnTexts).toContain('English / Hindi • VIP Front Stage');
+        expect(drawnTexts).toContain('Sat, 26 Dec | 08:00 PM');
+        expect(drawnTexts).toContain('LIVE EVENT PASS');
+        expect(drawnTexts).toContain('VIP FRONT STAGE');
+        expect(drawnTexts.some((t) => t.includes('Tamil'))).toBe(false);
+        expect(drawnTexts.some((t) => /\(VIP Front Stage\).*\(VIP Front Stage\)/.test(t))).toBe(false);
+      } finally {
+        createSpy.mockRestore();
+        URL.createObjectURL = origCreateObj;
+        URL.revokeObjectURL = origRevokeObj;
+      }
     });
   });
 });

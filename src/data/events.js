@@ -1,3 +1,5 @@
+import { toLocalDateIso } from '../utils/seatLayout.js';
+
 export const EVENT_CATEGORIES = [
   { id: 'all', label: 'All Events' },
   { id: 'concert', label: 'Concerts & Music' },
@@ -6,17 +8,18 @@ export const EVENT_CATEGORIES = [
   { id: 'play', label: 'Theatre & Plays' },
 ];
 
-export const LIVE_EVENTS = [
+const EVENT_TEMPLATES = [
   {
     id: 'evt_isai_chennai',
+    eventCodeId: 900001,
     title: 'Isai Live in Concert — Anirudh & Friends Tour',
     category: 'concert',
     categoryLabel: 'Concert',
     cityId: 'chennai',
     cityName: 'Chennai',
     venue: 'YMCA Grounds, Nandanam',
-    dateLabel: 'Sat, 19 Dec • 06:30 PM',
-    isoDate: '2026-12-19',
+    offsetDays: 1,
+    timeLabel: '06:30 PM',
     language: 'Tamil / Music',
     priceInr: 999,
     tiers: [
@@ -29,14 +32,15 @@ export const LIVE_EVENTS = [
   },
   {
     id: 'evt_comedy_kovai',
+    eventCodeId: 900002,
     title: 'Madras Crowdwork Night (Tamil Stand-Up)',
     category: 'comedy',
     categoryLabel: 'Comedy',
     cityId: 'coimbatore',
     cityName: 'Coimbatore',
     venue: 'Hindusthan Auditorium, Avinashi Rd',
-    dateLabel: 'Sun, 20 Dec • 07:00 PM',
-    isoDate: '2026-12-20',
+    offsetDays: 2,
+    timeLabel: '07:00 PM',
     language: 'Tamil / English',
     priceInr: 499,
     tiers: [
@@ -48,14 +52,15 @@ export const LIVE_EVENTS = [
   },
   {
     id: 'evt_chepauk_t20',
+    eventCodeId: 900003,
     title: 'Chepauk T20 Clash — Super Kings Fan Park & Live Match',
     category: 'sports',
     categoryLabel: 'Sports',
     cityId: 'chennai',
     cityName: 'Chennai',
     venue: 'MA Chidambaram Stadium, Chepauk',
-    dateLabel: 'Tue, 22 Dec • 07:30 PM',
-    isoDate: '2026-12-22',
+    offsetDays: 4,
+    timeLabel: '07:30 PM',
     language: 'Live Cricket',
     priceInr: 750,
     tiers: [
@@ -67,14 +72,15 @@ export const LIVE_EVENTS = [
   },
   {
     id: 'evt_sabha_drama',
+    eventCodeId: 900004,
     title: 'Ponniyin Selvan: Stage Adaptation (Grand Musical)',
     category: 'play',
     categoryLabel: 'Theatre Play',
     cityId: 'madurai',
     cityName: 'Madurai',
     venue: 'Lakshmi Sundaram Hall, Tallakulam',
-    dateLabel: 'Fri, 25 Dec • 06:00 PM',
-    isoDate: '2026-12-25',
+    offsetDays: 7,
+    timeLabel: '06:00 PM',
     language: 'Tamil Drama',
     priceInr: 350,
     tiers: [
@@ -82,18 +88,19 @@ export const LIVE_EVENTS = [
       { id: 'donor', name: 'Royal Patron', priceInr: 800 },
     ],
     accentGradient: 'linear-gradient(135deg, #059669 0%, #0f766e 60%, #022c22 100%)',
-    highlight: 'Christmas Special',
+    highlight: 'Featured Show',
   },
   {
     id: 'evt_rock_trichy',
+    eventCodeId: 900005,
     title: 'Cauvery Indie Acoustic & Synth Fest',
     category: 'concert',
     categoryLabel: 'Concert',
     cityId: 'trichy',
     cityName: 'Trichy',
     venue: 'Kalaiarangam Open Arena, Cantonment',
-    dateLabel: 'Sat, 26 Dec • 05:30 PM',
-    isoDate: '2026-12-26',
+    offsetDays: 8,
+    timeLabel: '05:30 PM',
     language: 'Tamil / Indie',
     priceInr: 599,
     tiers: [
@@ -105,14 +112,15 @@ export const LIVE_EVENTS = [
   },
   {
     id: 'evt_comedy_salem',
+    eventCodeId: 900006,
     title: 'Weekend Unscripted Comedy Roast — Salem Edition',
     category: 'comedy',
     categoryLabel: 'Comedy',
     cityId: 'salem',
     cityName: 'Salem',
     venue: 'Sona Auditorium, Junction Main Rd',
-    dateLabel: 'Sun, 27 Dec • 07:30 PM',
-    isoDate: '2026-12-27',
+    offsetDays: 9,
+    timeLabel: '07:30 PM',
     language: 'Tamil',
     priceInr: 399,
     tiers: [
@@ -124,14 +132,15 @@ export const LIVE_EVENTS = [
   },
   {
     id: 'evt_bengaluru_tech_comedy',
+    eventCodeId: 900007,
     title: 'Koramangala Arena Live — Stand-Up All Stars',
     category: 'comedy',
     categoryLabel: 'Comedy',
     cityId: 'bengaluru',
     cityName: 'Bengaluru',
     venue: 'MLR Convention Centre, Whitefield',
-    dateLabel: 'Sat, 26 Dec • 08:00 PM',
-    isoDate: '2026-12-26',
+    offsetDays: 8,
+    timeLabel: '08:00 PM',
     language: 'English / Hindi',
     priceInr: 699,
     tiers: [
@@ -143,14 +152,15 @@ export const LIVE_EVENTS = [
   },
   {
     id: 'evt_mumbai_symphony',
+    eventCodeId: 900008,
     title: 'Jio World Live — A.R. Rahman & Symphony Collective',
     category: 'concert',
     categoryLabel: 'Concert',
     cityId: 'mumbai',
     cityName: 'Mumbai',
     venue: 'Nita Mukesh Ambani Cultural Centre, BKC',
-    dateLabel: 'Sun, 27 Dec • 07:00 PM',
-    isoDate: '2026-12-27',
+    offsetDays: 9,
+    timeLabel: '07:00 PM',
     language: 'Hindi / Tamil / Fusion',
     priceInr: 1499,
     tiers: [
@@ -162,14 +172,15 @@ export const LIVE_EVENTS = [
   },
   {
     id: 'evt_chennai_standup',
+    eventCodeId: 900009,
     title: 'Mylapore Laugh Lab — Chennai Tamil Stand-Up Gala',
     category: 'comedy',
     categoryLabel: 'Comedy',
     cityId: 'chennai',
     cityName: 'Chennai',
     venue: 'Music Academy Mini Hall, T.T.K. Road',
-    dateLabel: 'Fri, 25 Dec • 07:30 PM',
-    isoDate: '2026-12-25',
+    offsetDays: 7,
+    timeLabel: '07:30 PM',
     language: 'Tamil / English',
     priceInr: 499,
     tiers: [
@@ -181,14 +192,15 @@ export const LIVE_EVENTS = [
   },
   {
     id: 'evt_madurai_comedy',
+    eventCodeId: 900010,
     title: 'Thoonga Nagaram Comedy Express — Live Stand-Up',
     category: 'comedy',
     categoryLabel: 'Comedy',
     cityId: 'madurai',
     cityName: 'Madurai',
     venue: 'Tamil Isai Sangam Hall, Anna Nagar',
-    dateLabel: 'Sun, 27 Dec • 06:30 PM',
-    isoDate: '2026-12-27',
+    offsetDays: 9,
+    timeLabel: '06:30 PM',
     language: 'Tamil',
     priceInr: 349,
     tiers: [
@@ -199,3 +211,27 @@ export const LIVE_EVENTS = [
     highlight: 'Weekend Special',
   },
 ];
+
+function formatEventDateLabel(dateObj, timeLabel) {
+  const weekday = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+  const day = dateObj.toLocaleDateString('en-US', { day: '2-digit' });
+  const month = dateObj.toLocaleDateString('en-US', { month: 'short' });
+  return `${weekday}, ${day} ${month} • ${timeLabel}`;
+}
+
+export function getUpcomingEvents(referenceDate = new Date()) {
+  return EVENT_TEMPLATES.map(({ offsetDays, timeLabel, ...rest }) => {
+    const eventDate = new Date(
+      referenceDate.getFullYear(),
+      referenceDate.getMonth(),
+      referenceDate.getDate() + offsetDays
+    );
+    return {
+      ...rest,
+      isoDate: toLocalDateIso(eventDate),
+      dateLabel: formatEventDateLabel(eventDate, timeLabel),
+    };
+  });
+}
+
+export const LIVE_EVENTS = getUpcomingEvents();

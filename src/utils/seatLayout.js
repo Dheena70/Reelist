@@ -229,6 +229,32 @@ export function computeSeatViewMetrics(seatId) {
   };
 }
 
+export function toLocalDateIso(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function getUpcomingShowDates(baseDate = new Date(), count = 5) {
+  const days = [];
+  for (let i = 0; i < count; i++) {
+    const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + i);
+    const iso = toLocalDateIso(d);
+    const weekday = i === 0 ? 'TODAY' : i === 1 ? 'TOM' : d.toLocaleDateString('en-IN', { weekday: 'short' }).toUpperCase();
+    const dayNum = d.toLocaleDateString('en-IN', { day: '2-digit' });
+    const month = d.toLocaleDateString('en-IN', { month: 'short' }).toUpperCase();
+    const label =
+      i === 0
+        ? 'Today'
+        : i === 1
+        ? 'Tomorrow'
+        : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+    days.push({ iso, weekday, dayNum, month, label });
+  }
+  return days;
+}
+
 export function buildShowtimeKey({ tmdbId, theaterId, showDate, slotId }) {
   return `${Number(tmdbId)}:${String(theaterId)}:${String(showDate)}:${String(slotId)}`;
 }

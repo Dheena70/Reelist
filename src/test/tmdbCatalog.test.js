@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { tmdb, formatReleaseBadge } from '../api/tmdb.js';
+import { tmdb, formatReleaseBadge, FRANCHISE_COLLECTIONS } from '../api/tmdb.js';
 import { resolveReleaseInfo } from '../utils/releaseDates.js';
 import { tmdbCache } from '../utils/tmdbCache.js';
 
@@ -324,5 +324,17 @@ describe('Multi-language Catalog & Theatrical Date Filtering', () => {
     expect(res.artist?.name).toBe('Sivakarthikeyan');
     expect(res.artist?.filmography.map((f) => f.id)).toEqual([888, 889]);
     expect(res.results.map((m) => m.id)).toContain(888);
+  });
+
+  it('maintains unique, verified TMDB IDs across FRANCHISE_COLLECTIONS (C-01)', () => {
+    expect(FRANCHISE_COLLECTIONS.pushpa.parts[0].id).toBe(690957);
+    expect(FRANCHISE_COLLECTIONS.stree.parts[0].id).toBe(533991);
+    expect(FRANCHISE_COLLECTIONS.devara.parts[1].id).toBe(1187293);
+    expect(FRANCHISE_COLLECTIONS.kalki.parts[1].id).toBe(1310969);
+    expect(FRANCHISE_COLLECTIONS.deadpool.parts.map((p) => p.id)).toEqual([293660, 383498, 533535]);
+    expect(FRANCHISE_COLLECTIONS.dune.parts.map((p) => p.id)).toEqual([438631, 693134, 1170608]);
+
+    const allIds = Object.values(FRANCHISE_COLLECTIONS).flatMap((c) => c.parts.map((p) => p.id));
+    expect(new Set(allIds).size).toBe(allIds.length);
   });
 });

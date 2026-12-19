@@ -113,13 +113,13 @@ export const FRANCHISE_COLLECTIONS = {
     collectionName: 'Devara Saga',
     parts: [
       { id: 811941, title: 'Devara: Part 1', release_date: '2024-09-27' },
-      { id: 811942, title: 'Devara: Part 2' },
+      { id: 1187293, title: 'Devara 2' },
     ],
   },
   pushpa: {
     collectionName: 'Pushpa Trilogy',
     parts: [
-      { id: 693134, title: 'Pushpa: The Rise', release_date: '2021-12-17' },
+      { id: 690957, title: 'Pushpa: The Rise', release_date: '2021-12-17' },
       { id: 857598, title: 'Pushpa 2: The Rule', release_date: '2024-12-05' },
     ],
   },
@@ -127,13 +127,13 @@ export const FRANCHISE_COLLECTIONS = {
     collectionName: 'Kalki Cinematic Universe',
     parts: [
       { id: 801688, title: 'Kalki 2898 AD', release_date: '2024-06-27' },
-      { id: 1184918, title: 'Kalki 2898 AD - Part 2' },
+      { id: 1310969, title: 'Kalki 2898-AD: Part 2' },
     ],
   },
   stree: {
     collectionName: 'Maddock Supernatural Universe',
     parts: [
-      { id: 533535, title: 'Stree', release_date: '2018-08-31' },
+      { id: 533991, title: 'Stree', release_date: '2018-08-31' },
       { id: 1112426, title: 'Stree 2', release_date: '2024-08-15' },
     ],
   },
@@ -150,6 +150,7 @@ export const FRANCHISE_COLLECTIONS = {
     parts: [
       { id: 438631, title: 'Dune: Part One', release_date: '2021-10-22' },
       { id: 693134, title: 'Dune: Part Two', release_date: '2024-03-01' },
+      { id: 1170608, title: 'Dune: Part Three', release_date: '2026-12-15' },
     ],
   },
   gladiator: {

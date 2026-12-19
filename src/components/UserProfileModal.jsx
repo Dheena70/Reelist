@@ -41,7 +41,7 @@ import {
   Ticket,
 } from 'lucide-react';
 import { getMyReservations, cancelReservation } from '../api/bookings.js';
-import { downloadTicketImage } from '../utils/ticketCanvas.js';
+import { downloadTicketImage, getReservationDisplayInfo } from '../utils/ticketCanvas.js';
 import ListDetailModal from './ListDetailModal.jsx';
 
 export default function UserProfileModal({ currentUser, onClose, onLogout, onSelectMovie }) {
@@ -659,6 +659,7 @@ export default function UserProfileModal({ currentUser, onClose, onLogout, onSel
                   const isReserved = resItem.status === 'reserved';
                   const isConfirming = confirmCancelId === resItem.id;
                   const isBusy = cancellingId === resItem.id;
+                  const ticketDisplay = getReservationDisplayInfo(resItem);
                   return (
                   <div
                     key={resItem.id}
@@ -681,14 +682,14 @@ export default function UserProfileModal({ currentUser, onClose, onLogout, onSel
                           {resItem.booking_code}
                         </span>
                         <span style={{ fontSize: '10px', padding: '1px 6px', borderRadius: '4px', fontWeight: 700, background: isReserved ? 'rgba(16,185,129,0.16)' : 'rgba(148,163,184,0.16)', color: isReserved ? '#34d399' : '#94a3b8' }}>
-                          {isReserved ? 'ACTIVE' : 'CANCELLED'}
+                          {isReserved ? (ticketDisplay.isEventPass ? 'EVENT PASS' : 'ACTIVE') : 'CANCELLED'}
                         </span>
                       </div>
                       <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '3px' }}>
                         {resItem.theater_name} ({resItem.city_name}) • {resItem.show_label}
                       </div>
                       <div style={{ fontSize: '11.5px', color: '#cbd5e1', marginTop: '2px' }}>
-                        Seats: <strong style={{ color: '#e8b54d' }}>{Array.isArray(resItem.seat_ids) ? resItem.seat_ids.join(', ') : ''}</strong> • Total: ₹{resItem.total_inr} {!isReserved ? '(Seats Released)' : ''}
+                        {ticketDisplay.fieldLabel}: <strong style={{ color: '#e8b54d' }}>{ticketDisplay.valueText}</strong> • Total: ₹{resItem.total_inr} {!isReserved ? ticketDisplay.releasedSuffix : ''}
                       </div>
                     </div>
 
@@ -732,7 +733,9 @@ export default function UserProfileModal({ currentUser, onClose, onLogout, onSel
                                   );
                                   setTicketFeedback({
                                     type: 'success',
-                                    text: `Ticket ${resItem.booking_code} cancelled & seat(s) ${(resItem.seat_ids || []).join(', ')} released.`,
+                                    text: ticketDisplay.isEventPass
+                                      ? `Event pass ${resItem.booking_code} cancelled — ${ticketDisplay.valueText} released.`
+                                      : `Ticket ${resItem.booking_code} cancelled & seat(s) ${(resItem.seat_ids || []).join(', ')} released.`,
                                   });
                                 } else {
                                   setTicketFeedback({

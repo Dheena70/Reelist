@@ -14,7 +14,7 @@ export default function Footer({ onOpenPrivacy, onOpenTerms, onOpenContact, onSe
               <span className="footer-brand-badge">ENTERTAINMENT</span>
             </div>
             <p className="footer-brand-tagline">
-              Curated Movies, Web Series, OTT Streaming, Live Events &amp; 3D Seat Preview across India&apos;s 28 States &amp; 8 Union Territories.
+              Curated Movies, Web Series, OTT Streaming, Live Events &amp; 3D Seat Preview across India.
             </p>
 
             <div className="footer-address-block">

@@ -268,7 +268,10 @@ describe('City SEO Routing, Promo Offers & Live Events', () => {
 
     // Expand View All Cities
     fireEvent.click(screen.getByRole('button', { name: /View All Cities/i }));
-    expect(screen.getByLabelText(/Filter cities by State or Union Territory/i)).toBeDefined();
+    expect(screen.getByLabelText(/Filter cities by State or Region/i)).toBeDefined();
+    expect(screen.queryByText(/28 Indian States/i)).toBeNull();
+    expect(screen.queryByText(/8 Union Territories/i)).toBeNull();
+    expect(screen.queryByText(/36 States & UTs/i)).toBeNull();
 
     // Search for Karaikal
     const searchInput = screen.getByLabelText(/Search for your city/i);
@@ -288,5 +291,25 @@ describe('City SEO Routing, Promo Offers & Live Events', () => {
     expect(pondyBtn).toBeDefined();
     fireEvent.click(pondyBtn);
     expect(onSelectCity).toHaveBeenCalledWith('puducherry');
+  });
+
+  it('DistrictTheatersBoard omits the redundant inline State/District picker card when no city is selected', () => {
+    render(
+      <DistrictTheatersBoard
+        cityDetails={null}
+        stateDetails={null}
+        movies={[
+          { id: 701, title: 'Tamil Blockbuster', original_language: 'ta', poster_path: '/ta.jpg', vote_average: 8.2, popularity: 100 },
+        ]}
+        currentUser={{ id: 'viewer-uuid-1' }}
+        onSelectMovie={vi.fn()}
+        onOpenShowtimes={vi.fn()}
+      />
+    );
+
+    expect(screen.getAllByText('Tamil Blockbuster').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Select Your State & District/i)).toBeNull();
+    expect(screen.queryByText(/28 Indian States/i)).toBeNull();
+    expect(screen.queryByText(/8 Union Territories/i)).toBeNull();
   });
 });

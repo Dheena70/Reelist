@@ -992,7 +992,7 @@ export default function App() {
                           : !currentUser && !authHydrating
                           ? 'Featured Entertainment'
                           : activeSection === 'now_playing'
-                          ? `In Theatres Now • ${getCityDetails(selectedCityId)?.name?.replace(/\s*\([^)]*\)/, '') || 'Select State & District'}${catalogLanguage !== 'all' ? ` (${getLanguageLabel(catalogLanguage)})` : ''}`
+                          ? `In Theatres Now${selectedCityId ? ` • ${getCityDetails(selectedCityId)?.name?.replace(/\s*\([^)]*\)/, '')}` : ''}${catalogLanguage !== 'all' ? ` (${getLanguageLabel(catalogLanguage)})` : ''}`
                           : activeSection === 'upcoming'
                           ? `Coming Soon to Theatres${catalogLanguage !== 'all' ? ` • ${getLanguageLabel(catalogLanguage)}` : ''}`
                           : activeSection === 'top_rated'
@@ -1012,8 +1012,8 @@ export default function App() {
                           ? 'Sign in to watch official trailers, reserve cinema seats & event passes, rate & review'
                           : activeSection === 'now_playing'
                           ? selectedCityId
-                            ? `Now Showing in ${getCityDetails(selectedCityId)?.name} across India's 28 States & 8 Union Territories`
-                            : 'Select your State & District to inspect active local cinemas and running movies'
+                            ? `Now Showing in ${getCityDetails(selectedCityId)?.name}`
+                            : 'Use Select City above to inspect active local cinemas and running movies'
                           : activeSection === 'upcoming'
                           ? 'Upcoming Theatrical Releases & Advance Premieres'
                           : activeSection === 'top_rated'
@@ -1194,13 +1194,6 @@ export default function App() {
                       <DistrictTheatersBoard
                         cityDetails={getCityDetails(selectedCityId)}
                         stateDetails={activeState}
-                        selectedStateId={selectedStateId}
-                        onSelectState={(nextStateId) => {
-                          setSelectedStateId(nextStateId);
-                          setSelectedCityId('');
-                          clearSavedCity();
-                        }}
-                        onSelectCity={handleSelectCityRoute}
                         movies={displayedCatalogMovies}
                         loading={loading}
                         error={error}

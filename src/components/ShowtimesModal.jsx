@@ -18,8 +18,6 @@ import {
 import { posterUrl } from '../api/tmdb.js';
 import {
   INDIAN_STATES,
-  TAMIL_NADU_CITIES,
-  METRO_CITIES,
   ALL_CITIES,
   getTheatersForCity,
   getCityDetails,
@@ -245,7 +243,7 @@ export default function ShowtimesModal({
               <div className="city-selector-header">
                 <span className="city-selector-title">
                   <MapPin size={13} className="city-pin-icon" />
-                  <span>Select State &amp; District ({INDIAN_STATES.length} States/UTs • {TAMIL_NADU_CITIES.length} TN + {METRO_CITIES.length} India Cities):</span>
+                  <span>Select City or District ({ALL_CITIES.length} Cities):</span>
                 </span>
                 <span className="city-current-badge">
                   {cityDetails ? (
@@ -275,17 +273,10 @@ export default function ShowtimesModal({
                     fontSize: '12px',
                   }}
                 >
-                  <option value="">Select State (All India)</option>
-                  <optgroup label="28 Indian States">
-                    {INDIAN_STATES.filter((st) => st.type !== 'ut').map((st) => (
-                      <option key={st.id} value={st.id}>{st.name}</option>
-                    ))}
-                  </optgroup>
-                  <optgroup label="8 Union Territories">
-                    {INDIAN_STATES.filter((st) => st.type === 'ut').map((st) => (
-                      <option key={st.id} value={st.id}>{st.name}</option>
-                    ))}
-                  </optgroup>
+                  <option value="">All Cities (India)</option>
+                  {INDIAN_STATES.map((st) => (
+                    <option key={st.id} value={st.id}>{st.name}</option>
+                  ))}
                 </select>
                 <div className="city-search-input-wrap" style={{ flex: '2 1 180px' }}>
                   <Search size={13} className="city-search-icon" />
@@ -530,7 +521,7 @@ export default function ShowtimesModal({
 
                   {!cityDetails ? (
                     <div className="theaters-empty-filter">
-                      <p>Please select your State &amp; District from the bar above to view active local cinemas and showtimes.</p>
+                      <p>Please select your city or district from the bar above to view active local cinemas and showtimes.</p>
                     </div>
                   ) : filteredTheaters.length === 0 ? (
                     <div className="theaters-empty-filter">

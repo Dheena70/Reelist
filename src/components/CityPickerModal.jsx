@@ -251,7 +251,7 @@ export default function CityPickerModal({
                   onClick={() => setShowAllCities((prev) => !prev)}
                 >
                   <Building2 size={14} aria-hidden="true" />
-                  <span>{showAllCities ? 'Hide All Cities' : `View All Cities (${ALL_CITIES.length} across 36 States & UTs)`}</span>
+                  <span>{showAllCities ? 'Hide All Cities' : `View All Cities (${ALL_CITIES.length} Cities)`}</span>
                   <ChevronRight
                     size={14}
                     aria-hidden="true"
@@ -264,11 +264,11 @@ export default function CityPickerModal({
                 <div className="city-picker-all-section">
                   <div className="city-picker-state-bar">
                     <label htmlFor="city-picker-state-select" className="city-picker-state-label">
-                      Filter by State / Union Territory
+                      Filter by State / Region
                     </label>
                     <select
                       id="city-picker-state-select"
-                      aria-label="Filter cities by State or Union Territory"
+                      aria-label="Filter cities by State or Region"
                       className="city-picker-state-select"
                       value={browseStateId}
                       onChange={(e) => {
@@ -277,21 +277,12 @@ export default function CityPickerModal({
                         if (onSelectState) onSelectState(nextState);
                       }}
                     >
-                      <option value="">All 28 States &amp; 8 UTs ({ALL_CITIES.length} Cities)</option>
-                      <optgroup label="28 Indian States">
-                        {INDIAN_STATES.filter((st) => st.type !== 'ut').map((st) => (
-                          <option key={st.id} value={st.id}>
-                            {st.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                      <optgroup label="8 Union Territories">
-                        {INDIAN_STATES.filter((st) => st.type === 'ut').map((st) => (
-                          <option key={st.id} value={st.id}>
-                            {st.name}
-                          </option>
-                        ))}
-                      </optgroup>
+                      <option value="">All Cities ({ALL_CITIES.length})</option>
+                      {INDIAN_STATES.map((st) => (
+                        <option key={st.id} value={st.id}>
+                          {st.name}
+                        </option>
+                      ))}
                     </select>
                   </div>
 

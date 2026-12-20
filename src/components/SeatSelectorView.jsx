@@ -127,7 +127,7 @@ export default function SeatSelectorView({
         return prev.filter((id) => id !== seatId);
       }
       if (prev.length >= MAX_SEATS_PER_BOOKING) {
-        setErrorMsg(`Maximum ${MAX_SEATS_PER_BOOKING} seats can be held in one reservation.`);
+        setErrorMsg(`You can book up to ${MAX_SEATS_PER_BOOKING} seats at one time.`);
         return prev;
       }
       return [...prev, seatId];
@@ -138,7 +138,7 @@ export default function SeatSelectorView({
     setErrorMsg('');
     const best = findBestSeats(ticketCount, occupiedSeats);
     if (best.length === 0) {
-      setErrorMsg(`No ${ticketCount} contiguous seats are currently available together.`);
+      setErrorMsg(`No ${ticketCount} seats together are free right now. Please pick seats one by one.`);
       return;
     }
     setSelectedSeats(best);
@@ -1403,7 +1403,7 @@ export default function SeatSelectorView({
       >
         <Info size={14} color="#38bdf8" style={{ flexShrink: 0 }} />
         <span>
-          <strong>Reelist Instant M-Ticket (₹0 Charged Online):</strong> Lock your seats, optionally add cinema snacks on the next step, and get your digital pass directly inside your Reelist account.
+          <strong>Reelist Digital Ticket (Pay at Theatre):</strong> Pick your seats, add snacks on the next step if you want, and save your ticket inside your Reelist account.
         </span>
       </div>
 

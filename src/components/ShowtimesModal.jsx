@@ -369,7 +369,7 @@ export default function ShowtimesModal({
             <div className="showtimes-disclosure-notice reelist-ticketing-banner">
               <Ticket size={15} color="#e8b54d" style={{ flexShrink: 0 }} />
               <span>
-                <strong>Reelist Direct Ticketing &amp; 3D Seat Preview:</strong> Choose a date and showtime below to explore our <strong>3D Hall &amp; Seat View</strong>, add snacks, and generate your barcode <strong>Reelist M-Ticket Pass</strong> (₹0 charged online).
+                <strong>Reelist Ticket Booking:</strong> Pick a date and showtime below to check <strong>2D &amp; 3D Seat View</strong>, add snacks, and get your digital ticket (₹0 online, pay at theatre).
               </span>
             </div>
 

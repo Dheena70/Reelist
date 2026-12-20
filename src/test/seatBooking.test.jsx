@@ -190,7 +190,7 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
       render(<ScreenSeatPreview seatId="E6" movie={{ id: 550, title: 'Fight Club' }} />);
       expect(screen.getByText(/Screen View From Seat/i)).toBeDefined();
       expect(screen.getByText(/Seat E6 • Executive/i)).toBeDefined();
-      expect(screen.getByText(/Prime Center Sweet Spot/i)).toBeDefined();
+      expect(screen.getByText(/Best Center Seat/i)).toBeDefined();
     });
 
     it('updates live Screen View preview when user clicks a seat on SeatSelectorView', async () => {
@@ -262,7 +262,7 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
 
       // Switch to 3D Hall tab (single clean switcher, no duplicate inner toggle)
       fireEvent.click(screen.getByRole('tab', { name: /3D Hall/i }));
-      expect(screen.getByText(/3D Auditorium • Drag to orbit/i)).toBeDefined();
+      expect(screen.getByText(/3D Theatre • Drag to turn view/i)).toBeDefined();
       expect(screen.queryByRole('group', { name: /3D Camera View/i })).toBeNull();
 
       // Switch to Seat View tab
@@ -717,7 +717,7 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
 
       // Clicking a 13th seat triggers the max 12 seats warning
       fireEvent.click(screen.getByRole('button', { name: /Seat D1 /i }));
-      expect(screen.getByText(/Maximum 12 seats can be held in one reservation\./i)).toBeDefined();
+      expect(screen.getByText(/You can book up to 12 seats at one time\./i)).toBeDefined();
     });
 
     it('supports 2D and 3D movie formats, 3D glass pricing, and language options', () => {
@@ -761,14 +761,14 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
         />
       );
 
-      expect(screen.getByText(/3D Perspective/i)).toBeDefined();
+      expect(screen.getByText(/3D Hall View/i)).toBeDefined();
       fireEvent.click(screen.getByRole('button', { name: /2D View/i }));
       expect(screen.getByText(/2D Screen View From Seat/i)).toBeDefined();
-      expect(screen.getByText(/2D Flat Sightline/i)).toBeDefined();
+      expect(screen.getByText(/2D Simple View/i)).toBeDefined();
       expect(screen.getByRole('img', { name: /2D top-down sightline map for seat E6/i })).toBeDefined();
 
       fireEvent.click(screen.getByRole('button', { name: /3D View/i }));
-      expect(screen.getByText(/3D Perspective/i)).toBeDefined();
+      expect(screen.getByText(/3D Hall View/i)).toBeDefined();
     });
 
     it('allows switching movie 2D/3D and Language in ShowtimesModal and SeatSelectorView', async () => {
@@ -826,7 +826,7 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
       // Switch Seat View tab -> test 2D View vs 3D View
       fireEvent.click(screen.getByRole('tab', { name: /Seat View/i }));
       fireEvent.click(screen.getByRole('button', { name: /2D View/i }));
-      expect(screen.getByText(/2D Flat Sightline/i)).toBeDefined();
+      expect(screen.getByText(/2D Simple View/i)).toBeDefined();
     });
   });
 });

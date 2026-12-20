@@ -260,20 +260,20 @@ export function computeSeatViewMetrics(seatId) {
   const isHorizontalSweet = Math.abs(dx) <= 2.5;
   const isVerticalSweet = rowIndex >= 3 && rowIndex <= 5;
   const inBestZone = isHorizontalSweet && isVerticalSweet;
-  let comfortLabel = 'Balanced Standard View';
+  let comfortLabel = 'Good Clear View';
   let comfortLevel = 'good';
 
   if (inBestZone) {
-    comfortLabel = 'Prime Center Sweet Spot';
+    comfortLabel = 'Best Center Seat';
     comfortLevel = 'sweet';
   } else if (rowIndex <= 1) {
-    comfortLabel = 'Ultra-Close Front Perspective (Upward Tilt)';
+    comfortLabel = 'Very Close Front Row (Look Up)';
     comfortLevel = 'close';
   } else if (rowIndex >= 6) {
-    comfortLabel = 'Elevated Panoramic Balcony View';
+    comfortLabel = 'Balcony Full Screen View';
     comfortLevel = 'balcony';
   } else if (Math.abs(dx) >= 4.5) {
-    comfortLabel = 'Side-Angle View';
+    comfortLabel = 'Side Corner View';
     comfortLevel = 'angled';
   }
 

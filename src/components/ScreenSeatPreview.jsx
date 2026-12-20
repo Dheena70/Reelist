@@ -358,17 +358,17 @@ export default function ScreenSeatPreview({
 
   const angleLabel =
     metrics.horizontalAngleDeg === 0
-      ? '0° Dead Center'
+      ? 'Straight Center'
       : metrics.horizontalAngleDeg < 0
-      ? `${Math.abs(metrics.horizontalAngleDeg)}° Left Offset`
-      : `${metrics.horizontalAngleDeg}° Right Offset`;
+      ? `Left Side (${Math.abs(metrics.horizontalAngleDeg)}°)`
+      : `Right Side (${metrics.horizontalAngleDeg}°)`;
 
   const tiltLabel =
     Math.abs(metrics.verticalTiltDeg) <= 2
-      ? 'Eye-Level (0°)'
+      ? 'Eye Level'
       : metrics.verticalTiltDeg > 0
-      ? `+${metrics.verticalTiltDeg}° Looking Up`
-      : `${metrics.verticalTiltDeg}° Elevated Down`;
+      ? 'Look Up Slightly'
+      : 'Good Eye Level';
 
   const activeSeatParsed = parseSeatId(metrics.seatId) || { rowIndex: 4, colNumber: 6 };
 
@@ -392,7 +392,7 @@ export default function ScreenSeatPreview({
           {cameraMode === 'hall' ? <Building2 size={15} color="#e8b54d" /> : <Eye size={15} color="#e8b54d" />}
           <span style={{ fontSize: '12px', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#f3f1ea' }}>
             {cameraMode === 'hall'
-              ? '3D Auditorium Hall'
+              ? '3D Theatre Hall'
               : is2DSeatView
               ? '2D Screen View From Seat'
               : 'Screen View From Seat'}
@@ -943,10 +943,10 @@ export default function ScreenSeatPreview({
           }}
         >
           {cameraMode === 'hall'
-            ? '3D Auditorium • Drag to orbit, tap any chair to select'
+            ? '3D Theatre • Drag to turn view, tap any seat to pick'
             : is2DSeatView
-            ? `Your view from ${metrics.seatId} (2D Flat Sightline) — tap any seat dot`
-            : `Your view from ${metrics.seatId} (3D Perspective) — drag or scroll to look around`}
+            ? `Your view from ${metrics.seatId} (2D Simple View) — tap any seat dot`
+            : `Your view from ${metrics.seatId} (3D Hall View) — drag or scroll to look around`}
         </div>
       </div>
 
@@ -983,28 +983,30 @@ export default function ScreenSeatPreview({
         </span>
       </div>
 
-      {/* Geometry Telemetry Grid */}
+      {/* Simple Seat Comfort Info */}
       <div className="seat-telemetry-grid">
         <div style={{ background: '#16161c', padding: '8px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.06)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '10px', color: '#94a3b8' }}>
             <Compass size={11} />
-            <span>Horizontal</span>
+            <span>Left / Right</span>
           </div>
           <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#f3f1ea', marginTop: '3px' }}>{angleLabel}</div>
         </div>
         <div style={{ background: '#16161c', padding: '8px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.06)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '10px', color: '#94a3b8' }}>
             <Eye size={11} />
-            <span>Vertical Tilt</span>
+            <span>Eye Level</span>
           </div>
           <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#f3f1ea', marginTop: '3px' }}>{tiltLabel}</div>
         </div>
         <div style={{ background: '#16161c', padding: '8px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.06)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '10px', color: '#94a3b8' }}>
             <Maximize2 size={11} />
-            <span>Screen Scale</span>
+            <span>Screen Size</span>
           </div>
-          <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#f3f1ea', marginTop: '3px' }}>{metrics.screenScale}× FOV</div>
+          <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#f3f1ea', marginTop: '3px' }}>
+            {Math.round(metrics.screenScale * 100)}% Screen Fit
+          </div>
         </div>
       </div>
     </div>

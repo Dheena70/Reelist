@@ -206,9 +206,6 @@ export default function CityPickerModal({
                       >
                         <div className="city-picker-city-main">
                           <span className="city-picker-city-name">{shortName}</span>
-                          {city.tamilName && (
-                            <span className="city-picker-city-local">{city.tamilName}</span>
-                          )}
                         </div>
                         <div className="city-picker-city-meta">
                           <span>{stateName}</span>
@@ -300,9 +297,6 @@ export default function CityPickerModal({
                         >
                           <div className="city-picker-city-main">
                             <span className="city-picker-city-name">{shortName}</span>
-                            {city.tamilName && (
-                              <span className="city-picker-city-local">{city.tamilName}</span>
-                            )}
                           </div>
                           <div className="city-picker-city-meta">
                             <span>{stateName}</span>

@@ -279,7 +279,7 @@ export default function ShowtimesModal({
                 </span>
                 <span className="city-current-badge">
                   {cityDetails ? (
-                    <>📍 <strong>{cityDetails.tamilName}</strong> ({cityDetails.name}) • {theaters.length} Theaters</>
+                    <>📍 <strong>{cityDetails.name}</strong> • {theaters.length} Theaters</>
                   ) : (
                     <>📍 <strong>Select District</strong></>
                   )}
@@ -340,9 +340,8 @@ export default function ShowtimesModal({
                     type="button"
                     className={`city-select-chip ${selectedCityId === c.id ? 'is-selected' : ''}`}
                     onClick={() => handleCityChange(c.id)}
-                    title={`View theaters in ${c.name} (${c.tamilName})`}
+                    title={`View theaters in ${c.name}`}
                   >
-                    <span className="city-chip-tamil">{c.tamilName}</span>
                     <span className="city-chip-en">{c.name}</span>
                   </button>
                 ))}
@@ -402,7 +401,7 @@ export default function ShowtimesModal({
                     <span className="showtimes-modal__tag">
                       <Sparkles size={12} />
                       <span>
-                        REELIST BOX OFFICE • {(cityDetails?.name || 'Select District').toUpperCase()}{cityDetails?.tamilName ? ` (${cityDetails.tamilName})` : ''}
+                        REELIST BOX OFFICE • {(cityDetails?.name || 'Select District').toUpperCase()}
                       </span>
                     </span>
                     <h2 id="showtimes-modal-title" className="showtimes-modal__title">

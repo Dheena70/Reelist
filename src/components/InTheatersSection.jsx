@@ -19,11 +19,11 @@ import {
 
 const LANGUAGE_FILTERS = [
   { id: 'all', label: 'All' },
-  { id: 'ta', label: 'Tamil (தமிழ்)' },
-  { id: 'te', label: 'Telugu (తెలుగు)' },
-  { id: 'hi', label: 'Hindi (हिंदी)' },
-  { id: 'ml', label: 'Malayalam (മലയാളം)' },
-  { id: 'kn', label: 'Kannada (ಕನ್ನಡ)' },
+  { id: 'ta', label: 'Tamil' },
+  { id: 'te', label: 'Telugu' },
+  { id: 'hi', label: 'Hindi' },
+  { id: 'ml', label: 'Malayalam' },
+  { id: 'kn', label: 'Kannada' },
   { id: 'en', label: 'English / Global' },
 ];
 
@@ -178,10 +178,10 @@ export default function InTheatersSection({ onSelectMovie, onOpenShowtimes }) {
                 type="button"
                 className="theaters-location-chip theaters-location-chip--interactive"
                 onClick={() => onOpenShowtimes && onOpenShowtimes(currentList[0] || null)}
-                title={`View showtimes for ${cityTheaters.length} cinemas in ${currentCity.name} (${currentCity.tamilName})`}
+                title={`View showtimes for ${cityTheaters.length} cinemas in ${currentCity.name}`}
               >
                 <MapPin size={11} />
-                <span>{currentCity.tamilName} ({currentCity.name}) • {cityTheaters.length} Cinemas Active</span>
+                <span>{currentCity.name} • {cityTheaters.length} Cinemas Active</span>
                 <span className="location-chip__action">View Showtimes →</span>
               </button>
             )}
@@ -243,7 +243,7 @@ export default function InTheatersSection({ onSelectMovie, onOpenShowtimes }) {
         <div className="theaters-district-bar">
           <div className="theaters-district-bar__title">
             <MapPin size={13} />
-            <span>Select District / ஊர்:</span>
+            <span>Select District / City:</span>
           </div>
           <div className="theaters-district-chips-container" role="region" aria-label="District selection">
             <div className="theaters-district-chips">
@@ -256,9 +256,8 @@ export default function InTheatersSection({ onSelectMovie, onOpenShowtimes }) {
                     setSelectedCityId(c.id);
                     saveCity(c.id);
                   }}
-                  title={`Show theaters & movies for ${c.name} (${c.tamilName})`}
+                  title={`Show theaters & movies for ${c.name}`}
                 >
-                  <span className="district-chip-tamil">{c.tamilName}</span>
                   <span className="district-chip-en">{c.name}</span>
                 </button>
               ))}

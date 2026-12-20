@@ -17,7 +17,7 @@ import { EVENT_CATEGORIES, LIVE_EVENTS } from '../data/events.js';
 import { getOccupiedSeats, createReservation } from '../api/bookings.js';
 import { downloadTicketImage } from '../utils/ticketCanvas.js';
 import { PROMO_OFFERS, evaluatePromoCode } from '../utils/offers.js';
-import { COLS_PER_ROW } from '../utils/seatLayout.js';
+import { COLS_PER_ROW, MAX_SEATS_PER_BOOKING } from '../utils/seatLayout.js';
 
 function pickAvailablePassSeats(tierIndex, count, occupiedList = []) {
   const occupied = new Set(occupiedList);
@@ -437,7 +437,7 @@ export default function EventsSection({ currentUser, onRequireAuth }) {
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
                       <button type="button" className="btn-secondary" onClick={() => setPassCount((c) => Math.max(1, c - 1))} style={{ padding: '4px 10px' }}>-</button>
                       <strong style={{ color: '#f8fafc' }}>{passCount}</strong>
-                      <button type="button" className="btn-secondary" onClick={() => setPassCount((c) => Math.min(6, c + 1))} style={{ padding: '4px 10px' }}>+</button>
+                      <button type="button" className="btn-secondary" onClick={() => setPassCount((c) => Math.min(MAX_SEATS_PER_BOOKING, c + 1))} style={{ padding: '4px 10px' }}>+</button>
                     </div>
                   </div>
 

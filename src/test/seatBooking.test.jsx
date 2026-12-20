@@ -103,10 +103,15 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
   });
 
   describe('Bookings Data Layer', () => {
-    it('sanitizes, deduplicates, and caps seats at MAX_SEATS_PER_BOOKING', () => {
-      const cleaned = sanitizeSeatIds(['a1', 'A1', 'E6', 'INVALID', 'C1', 'C2', 'C3', 'C4', 'C5']);
-      expect(cleaned.length).toBe(MAX_SEATS_PER_BOOKING);
+    it('sanitizes, deduplicates, and caps seats at MAX_SEATS_PER_BOOKING (12)', () => {
+      expect(MAX_SEATS_PER_BOOKING).toBe(12);
+      const cleaned = sanitizeSeatIds([
+        'a1', 'A1', 'INVALID',
+        'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C10', 'C11', 'C12',
+      ]);
+      expect(cleaned.length).toBe(12);
       expect(cleaned).not.toContain('INVALID');
+      expect(findBestSeats(12, [])).toHaveLength(12);
     });
 
     it('rejects unauthenticated reservation attempts', async () => {
@@ -673,6 +678,40 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+
+    it('allows selecting up to 12 seats in SeatSelectorView and blocks 13th seat', async () => {
+      const eq = vi.fn().mockResolvedValue({ data: [], error: null });
+      const select = vi.fn().mockReturnValue({ eq });
+      mockFrom.mockReturnValue({ select });
+
+      render(
+        <SeatSelectorView
+          movie={{ id: 1003596, title: 'Avengers: Doomsday', poster_path: '/doom.jpg', original_language: 'en' }}
+          theater={{ id: 'kkr_1', name: 'Mahalakshmi Cinemas' }}
+          cityDetails={{ id: 'kallakurichi', name: 'Kallakurichi' }}
+          showSlot={{ id: '1845', time: '06:45 PM', format: 'Dolby Atmos' }}
+          showDate="2026-12-20"
+          currentUser={{ id: 'viewer-uuid-1' }}
+          onBack={vi.fn()}
+          onClose={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /Seat E1 /i })).toBeDefined();
+      });
+
+      const plusBtn = screen.getByRole('button', { name: /Increase ticket count/i });
+      for (let i = 0; i < 12; i++) {
+        fireEvent.click(plusBtn);
+      }
+      fireEvent.click(screen.getByRole('button', { name: /Best Seats/i }));
+      expect(screen.getByText(/12 seats\)/i)).toBeDefined();
+
+      // Clicking a 13th seat triggers the max 12 seats warning
+      fireEvent.click(screen.getByRole('button', { name: /Seat D1 /i }));
+      expect(screen.getByText(/Maximum 12 seats can be held in one reservation\./i)).toBeDefined();
     });
   });
 });

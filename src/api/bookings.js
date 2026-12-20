@@ -125,6 +125,9 @@ export async function createReservation({
       if (error.message?.includes('Active reservation limit reached')) {
         return { data: null, error: 'You have reached the maximum of 10 active seat holds. Cancel an existing hold in your Profile first.' };
       }
+      if (error.message?.includes('seat_bookings_seat_ids_check') || error.code === '23514') {
+        return { data: null, error: 'Database seat limit needs to be updated to 12 seats. Please re-run supabase/showtimes_schema.sql in Supabase SQL Editor.' };
+      }
       if (error.message?.includes('seat_bookings') || error.code === '42P01') {
         return { data: null, error: 'Seat reservations database table is not initialized yet. Ask the admin to run showtimes_schema.sql.' };
       }

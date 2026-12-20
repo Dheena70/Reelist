@@ -53,13 +53,17 @@ create table if not exists public.seat_bookings (
   theater_name text not null check (char_length(theater_name) between 1 and 150),
   city_name text not null check (char_length(city_name) between 1 and 80),
   show_label text not null check (char_length(show_label) between 1 and 80),
-  seat_ids text[] not null check (coalesce(array_length(seat_ids, 1), 0) between 1 and 6),
+  seat_ids text[] not null check (coalesce(array_length(seat_ids, 1), 0) between 1 and 12),
   total_inr integer not null check (total_inr >= 0 and total_inr <= 50000),
   booking_code text not null unique check (booking_code ~ '^RL-[A-Z0-9]{6,12}$'),
   status text not null default 'reserved' check (status in ('reserved', 'cancelled')),
   is_demo_hold boolean not null default true,
   created_at timestamptz not null default now()
 );
+
+alter table public.seat_bookings drop constraint if exists seat_bookings_seat_ids_check;
+alter table public.seat_bookings add constraint seat_bookings_seat_ids_check
+  check (coalesce(array_length(seat_ids, 1), 0) between 1 and 12);
 
 create index if not exists idx_seat_bookings_showtime_key
   on public.seat_bookings (showtime_key)

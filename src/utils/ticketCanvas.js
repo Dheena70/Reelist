@@ -448,7 +448,11 @@ export async function downloadTicketImage(booking, { posterUrl = null, languageL
       a.href = url;
       a.download = `${booking.booking_code || 'reelist-ticket'}.png`;
       a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setTimeout(() => {
+        if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+          URL.revokeObjectURL(url);
+        }
+      }, 1000);
       resolve(true);
     }, 'image/png');
   });

@@ -12,7 +12,7 @@ export const SEAT_ROWS = [
 ];
 
 export const COLS_PER_ROW = 12; // Seats 1..6 (Left), aisle, Seats 7..12 (Right)
-export const MAX_SEATS_PER_BOOKING = 6;
+export const MAX_SEATS_PER_BOOKING = 12;
 export const DEFAULT_SHOW_SLOTS = [
   { id: '1030', time: '10:30 AM', label: 'Morning', format: '2D' },
   { id: '1415', time: '02:15 PM', label: 'Matinee', format: 'Dolby Atmos' },

@@ -28,6 +28,12 @@ import {
   findBestSeats,
   DEFAULT_SHOW_SLOTS,
   MAX_SEATS_PER_BOOKING,
+  GLASS_3D_SURCHARGE_INR,
+  getSeatTierPrice,
+  getSlotFormatLabel,
+  getPriceRangeLabel,
+  getMovieLanguageFormatOptions,
+  buildShowtimeKey,
   toLocalDateIso,
   getUpcomingShowDates,
   parseSlotMinutes,
@@ -712,6 +718,115 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
       // Clicking a 13th seat triggers the max 12 seats warning
       fireEvent.click(screen.getByRole('button', { name: /Seat D1 /i }));
       expect(screen.getByText(/Maximum 12 seats can be held in one reservation\./i)).toBeDefined();
+    });
+
+    it('supports 2D and 3D movie formats, 3D glass pricing, and language options', () => {
+      expect(GLASS_3D_SURCHARGE_INR).toBe(30);
+      expect(getSeatTierPrice(190, '2D')).toBe(190);
+      expect(getSeatTierPrice(190, '3D')).toBe(220);
+      expect(calculateSeatsTotal(['A1', 'E6', 'H12'], '3D')).toBe(670);
+      expect(getPriceRangeLabel('2D')).toBe('₹130 – ₹260');
+      expect(getPriceRangeLabel('3D')).toBe('₹160 – ₹290');
+      expect(getSlotFormatLabel({ format: 'Dolby Atmos' }, '3D')).toBe('3D • Dolby Atmos');
+      expect(getSlotFormatLabel({ format: '2D' }, '3D')).toBe('3D');
+
+      const opts = getMovieLanguageFormatOptions({
+        original_language: 'en',
+        spoken_languages: [{ iso_639_1: 'ta', english_name: 'Tamil' }],
+      });
+      expect(opts.map((o) => o.label)).toContain('English');
+      expect(opts.map((o) => o.label)).toContain('Tamil');
+      expect(opts[0].formats).toEqual(['2D', '3D']);
+
+      expect(
+        buildShowtimeKey({
+          tmdbId: 1003596,
+          theaterId: 'kkr_1',
+          showDate: '2026-12-21',
+          slotId: '1845',
+          dimension: '3D',
+          language: 'Tamil',
+        })
+      ).toBe('1003596:kkr_1:2026-12-21:1845:3d:tamil');
+    });
+
+    it('supports toggling Seat View between 2D View and 3D View and changing seat in 2D map', () => {
+      const onSelectSeat = vi.fn();
+      render(
+        <ScreenSeatPreview
+          seatId="E6"
+          movie={{ id: 1003596, title: 'Avengers: Doomsday' }}
+          movieDimension="3D"
+          onSelectSeat={onSelectSeat}
+        />
+      );
+
+      expect(screen.getByText(/3D Perspective/i)).toBeDefined();
+      fireEvent.click(screen.getByRole('button', { name: /2D View/i }));
+      expect(screen.getByText(/2D Screen View From Seat/i)).toBeDefined();
+      expect(screen.getByText(/2D Flat Sightline/i)).toBeDefined();
+      expect(screen.getByRole('img', { name: /2D top-down sightline map for seat E6/i })).toBeDefined();
+
+      fireEvent.click(screen.getByRole('button', { name: /3D View/i }));
+      expect(screen.getByText(/3D Perspective/i)).toBeDefined();
+    });
+
+    it('allows switching movie 2D/3D and Language in ShowtimesModal and SeatSelectorView', async () => {
+      const eq = vi.fn().mockResolvedValue({ data: [], error: null });
+      mockFrom.mockReturnValue({ select: vi.fn().mockReturnValue({ eq }) });
+
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 11, 21, 9, 0, 0));
+      let unmountShowtimes;
+      try {
+        const rendered = render(
+          <ShowtimesModal
+            movie={{ id: 1003596, title: 'Avengers: Doomsday', poster_path: '/doom.jpg', original_language: 'en' }}
+            initialCityId="chennai"
+            onClose={vi.fn()}
+            currentUser={{ id: 'viewer-uuid-1' }}
+            onRequireAuth={vi.fn()}
+          />
+        );
+        unmountShowtimes = rendered.unmount;
+
+        expect(screen.getByText(/Tickets ₹130 – ₹260/i)).toBeDefined();
+        fireEvent.click(screen.getByRole('button', { name: /3D \(\+₹30 Glass\)/i }));
+        expect(screen.getByText(/Tickets ₹160 – ₹290 \(incl\. 3D Glass\)/i)).toBeDefined();
+
+        fireEvent.click(screen.getByRole('button', { name: /Language: English/i }));
+        const dialog = screen.getByRole('dialog', { name: /Select language and format/i });
+        expect(dialog).toBeDefined();
+      } finally {
+        if (unmountShowtimes) unmountShowtimes();
+        vi.useRealTimers();
+      }
+
+      render(
+        <SeatSelectorView
+          movie={{ id: 1003596, title: 'Avengers: Doomsday', original_language: 'ta' }}
+          theater={{ id: 'kkr_1', name: 'Mahalakshmi Cinemas' }}
+          cityDetails={{ id: 'kallakurichi', name: 'Kallakurichi' }}
+          showSlot={{ id: '1845', time: '06:45 PM', format: 'Dolby Atmos', dimension: '3D', language: 'Tamil' }}
+          showDate="2026-12-21"
+          currentUser={{ id: 'viewer-uuid-1' }}
+          onBack={vi.fn()}
+          onClose={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByLabelText(/Seat F8 Executive ₹220 Available/i)).toBeDefined();
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /Seat F8 Executive ₹220 Available/i }));
+      expect(screen.getByText(/Est\. ₹220/i)).toBeDefined();
+      expect(screen.getByText(/incl\. 3D Glasses/i)).toBeDefined();
+
+      // Switch Seat View tab -> test 2D View vs 3D View
+      fireEvent.click(screen.getByRole('tab', { name: /Seat View/i }));
+      fireEvent.click(screen.getByRole('button', { name: /2D View/i }));
+      expect(screen.getByText(/2D Flat Sightline/i)).toBeDefined();
     });
   });
 });

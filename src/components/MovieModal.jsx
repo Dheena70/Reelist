@@ -1054,10 +1054,10 @@ export default function MovieModal({
                           borderRadius: '6px',
                           minHeight: '34px',
                         }}
-                        title="Check showtimes, pick seats & preview screen view from your seat"
+                        title="Check 2D/3D showtimes, pick seats & preview 2D/3D screen view"
                       >
                         <Ticket size={13} />
-                        <span>Showtimes &amp; Seats</span>
+                        <span>Showtimes &amp; Seats (2D / 3D)</span>
                       </button>
                     )}
                   </div>

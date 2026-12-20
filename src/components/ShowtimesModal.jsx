@@ -28,6 +28,10 @@ import {
 } from '../data/theaters.js';
 import {
   DEFAULT_SHOW_SLOTS,
+  GLASS_3D_SURCHARGE_INR,
+  MOVIE_EXPERIENCE_FORMATS,
+  getMovieLanguageFormatOptions,
+  getSlotFormatLabel,
   getPriceRangeLabel,
   getUpcomingShowDates,
   getAvailableShowSlots,
@@ -36,10 +40,9 @@ import {
 import SeatSelectorView from './SeatSelectorView.jsx';
 
 const FORMAT_FILTERS = [
-  { id: 'all', label: 'All Formats' },
+  { id: 'all', label: 'All Screens' },
   { id: 'laser', label: '4K / Laser' },
   { id: 'atmos', label: 'Dolby Atmos' },
-  { id: '3d', label: '3D' },
 ];
 
 const TIME_WINDOWS = ['All Shows', 'Morning', 'Matinee', 'Evening', 'Night'];
@@ -83,11 +86,20 @@ export default function ShowtimesModal({
 
   const cityDetails = useMemo(() => getCityDetails(selectedCityId), [selectedCityId]);
   const theaters = useMemo(() => getTheatersForCity(selectedCityId), [selectedCityId]);
-  const priceRangeLabel = useMemo(() => getPriceRangeLabel(), []);
 
   const [selectedTheaterId, setSelectedTheaterId] = useState(() => initialTheaterId || theaters[0]?.id || '');
   const [currentMovie, setCurrentMovie] = useState(movie || null);
+  const languageFormatOptions = useMemo(() => getMovieLanguageFormatOptions(currentMovie), [currentMovie]);
+  const [selectedLanguage, setSelectedLanguage] = useState(
+    () => getMovieLanguageFormatOptions(movie)[0]?.label || 'Tamil'
+  );
+  const [selectedDimension, setSelectedDimension] = useState(() =>
+    /3d/i.test(initialSlot?.format || '') ? '3D' : '2D'
+  );
+  const [showFormatPickerModal, setShowFormatPickerModal] = useState(false);
   const modalRef = useRef(null);
+
+  const dynamicPriceRangeLabel = useMemo(() => getPriceRangeLabel(selectedDimension), [selectedDimension]);
 
   const filteredDistricts = useMemo(() => {
     if (districtSearch.trim()) {
@@ -112,7 +124,6 @@ export default function ShowtimesModal({
       const fmt = (t.format || '').toLowerCase();
       if (formatFilter === 'laser' && !fmt.includes('laser') && !fmt.includes('4k')) return false;
       if (formatFilter === 'atmos' && !fmt.includes('atmos')) return false;
-      if (formatFilter === '3d' && !fmt.includes('3d')) return false;
       return true;
     });
   }, [theaters, cinemaSearch, formatFilter]);
@@ -155,7 +166,10 @@ export default function ShowtimesModal({
   }, [theaters, selectedTheaterId]);
 
   useEffect(() => {
-    if (movie) setCurrentMovie(movie);
+    if (movie) {
+      setCurrentMovie(movie);
+      setSelectedLanguage(getMovieLanguageFormatOptions(movie)[0]?.label || 'Tamil');
+    }
   }, [movie]);
 
   useEffect(() => {
@@ -201,6 +215,18 @@ export default function ShowtimesModal({
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
       `${theater.name} ${theater.location} ${cityDetails?.name || ''}`
     )}`;
+  };
+
+  const openSeatSession = (theater, slot) => {
+    setActiveSeatSession({
+      theater,
+      slot: {
+        ...slot,
+        dimension: selectedDimension,
+        language: selectedLanguage,
+        displayFormat: getSlotFormatLabel(slot, selectedDimension),
+      },
+    });
   };
 
   return (
@@ -374,7 +400,7 @@ export default function ShowtimesModal({
                       </span>
                     </span>
                     <h2 id="showtimes-modal-title" className="showtimes-modal__title">
-                      {currentMovie.title}
+                      {currentMovie.title} <span style={{ fontSize: '0.78em', color: selectedDimension === '3D' ? '#38bdf8' : '#e8b54d', fontWeight: 800 }}>({selectedDimension})</span>
                     </h2>
                     <div className="showtimes-modal__meta">
                       <span className="showtimes-modal__badge showtimes-modal__badge--date">
@@ -387,11 +413,15 @@ export default function ShowtimesModal({
                           <span>{currentMovie.duration}</span>
                         </span>
                       )}
-                      {currentMovie.original_language && (
-                        <span className="showtimes-modal__badge showtimes-modal__badge--rating">
-                          <span>Lang: {currentMovie.original_language.toUpperCase()}</span>
-                        </span>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => setShowFormatPickerModal(true)}
+                        className="showtimes-modal__badge showtimes-modal__badge--rating"
+                        style={{ cursor: 'pointer', border: '1px solid rgba(232,181,77,0.45)', background: 'rgba(232,181,77,0.14)', color: '#e8b54d', fontWeight: 800 }}
+                        title="Select language and 2D / 3D format"
+                      >
+                        <span>{selectedLanguage} • {selectedDimension} ▾</span>
+                      </button>
                       {Number(currentMovie.vote_average) > 0 && (
                         <span className="showtimes-modal__badge showtimes-modal__badge--rating">
                           ★ {Number(currentMovie.vote_average).toFixed(1)} / 10
@@ -403,10 +433,10 @@ export default function ShowtimesModal({
                         <button
                           type="button"
                           className="showtimes-primary-btn"
-                          onClick={() => setActiveSeatSession({ theater: theaters[0], slot: defaultSlot })}
+                          onClick={() => openSeatSession(theaters[0], defaultSlot)}
                         >
                           <Ticket size={13} />
-                          <span>Quick Book Seats ({theaters[0].shortName})</span>
+                          <span>Quick Book Seats ({theaters[0].shortName} • {selectedDimension})</span>
                         </button>
                       ) : theaters[0] && upcomingDates[1] ? (
                         <button
@@ -458,6 +488,27 @@ export default function ShowtimesModal({
                   </div>
 
                   <div className="showtime-filter-bar">
+                    <div className="filter-pills-group" role="group" aria-label="Select movie experience format">
+                      {MOVIE_EXPERIENCE_FORMATS.map((dim) => (
+                        <button
+                          key={dim}
+                          type="button"
+                          aria-pressed={selectedDimension === dim}
+                          className={`filter-chip-btn ${selectedDimension === dim ? 'is-active' : ''}`}
+                          onClick={() => setSelectedDimension(dim)}
+                        >
+                          {dim === '3D' ? `3D (+₹${GLASS_3D_SURCHARGE_INR} Glass)` : '2D'}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        className="filter-chip-btn"
+                        onClick={() => setShowFormatPickerModal(true)}
+                      >
+                        Language: {selectedLanguage} ▾
+                      </button>
+                    </div>
+
                     <div className="cinema-filter-search">
                       <Search size={13} className="city-search-icon" />
                       <input
@@ -516,7 +567,9 @@ export default function ShowtimesModal({
                         ? `Cinemas in ${cityDetails.name} (${filteredTheaters.length}${filteredTheaters.length !== theaters.length ? ` of ${theaters.length}` : ''})`
                         : 'Choose Your District Above'}
                     </h3>
-                    <span className="theaters-price-note">Tickets {priceRangeLabel}</span>
+                    <span className="theaters-price-note">
+                      Tickets {dynamicPriceRangeLabel}{selectedDimension === '3D' ? ' (incl. 3D Glass)' : ''}
+                    </span>
                   </div>
 
                   {!cityDetails ? (
@@ -571,25 +624,28 @@ export default function ShowtimesModal({
                               <Eye size={11} />
                               <span>3D Seat Preview</span>
                             </span>
-                            <span className="theater-amenity-tag">{priceRangeLabel}</span>
+                            <span className="theater-amenity-tag">{dynamicPriceRangeLabel}</span>
                           </div>
                         </div>
 
                         {/* Interactive Showtime Slots -> Opens Reelist Seat Selector + 3D Hall + Seat View */}
                         {visibleSlots.length > 0 ? (
                           <div className="showtime-slots-row" role="group" aria-label={`Showtimes at ${theater.name}`}>
-                            {visibleSlots.map((slot) => (
-                              <button
-                                key={slot.id}
-                                type="button"
-                                className="showtime-slot-pill"
-                                onClick={() => setActiveSeatSession({ theater, slot })}
-                                title={`Select seats & preview screen view for ${slot.time} at ${theater.name}`}
-                              >
-                                <span className="showtime-slot-pill__time">{slot.time}</span>
-                                <span className="showtime-slot-pill__fmt">{slot.format}</span>
-                              </button>
-                            ))}
+                            {visibleSlots.map((slot) => {
+                              const slotFormatDisplay = getSlotFormatLabel(slot, selectedDimension);
+                              return (
+                                <button
+                                  key={slot.id}
+                                  type="button"
+                                  className="showtime-slot-pill"
+                                  onClick={() => openSeatSession(theater, slot)}
+                                  title={`Select seats & preview screen view for ${slot.time} (${slotFormatDisplay}) at ${theater.name}`}
+                                >
+                                  <span className="showtime-slot-pill__time">{slot.time}</span>
+                                  <span className="showtime-slot-pill__fmt">{slotFormatDisplay}</span>
+                                </button>
+                              );
+                            })}
                           </div>
                         ) : (
                           <div style={{ fontSize: '12px', color: '#94a3b8', padding: '8px 0 2px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -621,10 +677,10 @@ export default function ShowtimesModal({
                               type="button"
                               className="showtimes-primary-btn"
                               style={{ flex: '1 1 180px', justifyContent: 'center' }}
-                              onClick={() => setActiveSeatSession({ theater, slot: defaultSlot })}
+                              onClick={() => openSeatSession(theater, defaultSlot)}
                             >
                               <Ticket size={13} />
-                              <span>Select Seats &amp; 3D View</span>
+                              <span>Select Seats ({selectedDimension})</span>
                             </button>
                           ) : (
                             <button
@@ -719,12 +775,26 @@ export default function ShowtimesModal({
                         <Eye size={11} />
                         <span>3D Seat Preview</span>
                       </span>
-                      <span className="theater-amenity-tag">{priceRangeLabel}</span>
+                      <span className="theater-amenity-tag">{dynamicPriceRangeLabel}</span>
                     </div>
 
                     <div style={{ marginTop: '14px' }}>
-                      <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#cbd5e1', marginBottom: '8px' }}>
-                        Select Show Date &amp; Timing ({currentMovie.title})
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
+                        <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#cbd5e1' }}>
+                          Select Show Date &amp; Timing ({currentMovie.title} • {selectedLanguage} • {selectedDimension})
+                        </div>
+                        <div style={{ display: 'inline-flex', gap: '6px' }}>
+                          {MOVIE_EXPERIENCE_FORMATS.map((dim) => (
+                            <button
+                              key={dim}
+                              type="button"
+                              className={`filter-chip-btn ${selectedDimension === dim ? 'is-active' : ''}`}
+                              onClick={() => setSelectedDimension(dim)}
+                            >
+                              {dim}
+                            </button>
+                          ))}
+                        </div>
                       </div>
                       <div className="date-strip-row" role="tablist" aria-label="Select date for cinema">
                         {upcomingDates.map((d) => (
@@ -742,17 +812,20 @@ export default function ShowtimesModal({
                       </div>
                       {availableSlotsForDate.length > 0 ? (
                         <div className="showtime-slots-row" style={{ marginTop: '10px' }}>
-                          {availableSlotsForDate.map((slot) => (
-                            <button
-                              key={slot.id}
-                              type="button"
-                              className="showtime-slot-pill"
-                              onClick={() => setActiveSeatSession({ theater: selectedTheater, slot })}
-                            >
-                              <span className="showtime-slot-pill__time">{slot.time}</span>
-                              <span className="showtime-slot-pill__fmt">{slot.format}</span>
-                            </button>
-                          ))}
+                          {availableSlotsForDate.map((slot) => {
+                            const slotFormatDisplay = getSlotFormatLabel(slot, selectedDimension);
+                            return (
+                              <button
+                                key={slot.id}
+                                type="button"
+                                className="showtime-slot-pill"
+                                onClick={() => openSeatSession(selectedTheater, slot)}
+                              >
+                                <span className="showtime-slot-pill__time">{slot.time}</span>
+                                <span className="showtime-slot-pill__fmt">{slotFormatDisplay}</span>
+                              </button>
+                            );
+                          })}
                         </div>
                       ) : (
                         <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '10px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -777,7 +850,7 @@ export default function ShowtimesModal({
                         className="btn-primary"
                         onClick={() => {
                           if (cinemaDefaultSlot) {
-                            setActiveSeatSession({ theater: selectedTheater, slot: cinemaDefaultSlot });
+                            openSeatSession(selectedTheater, cinemaDefaultSlot);
                           } else if (upcomingDates[1]) {
                             setSelectedDate(tomorrowIso);
                           }
@@ -813,6 +886,113 @@ export default function ShowtimesModal({
               </div>
             )}
           </>
+        )}
+        {showFormatPickerModal && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Select language and format"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowFormatPickerModal(false);
+            }}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(4, 5, 10, 0.78)',
+              zIndex: 40,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '16px',
+            }}
+          >
+            <div
+              style={{
+                width: '100%',
+                maxWidth: '380px',
+                background: '#13141c',
+                border: '1px solid rgba(255,255,255,0.14)',
+                borderRadius: '14px',
+                padding: '16px',
+                boxShadow: '0 24px 60px rgba(0,0,0,0.65)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+                <div>
+                  <div style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 600 }}>{currentMovie.title}</div>
+                  <h3 style={{ margin: '2px 0 0', fontSize: '15px', fontWeight: 800, color: '#f3f1ea' }}>
+                    Select language and format
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowFormatPickerModal(false)}
+                  aria-label="Close language and format selector"
+                  style={{
+                    background: 'rgba(255,255,255,0.06)',
+                    border: '1px solid rgba(255,255,255,0.12)',
+                    color: '#f3f1ea',
+                    borderRadius: '999px',
+                    width: '28px',
+                    height: '28px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <X size={14} />
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '60vh', overflowY: 'auto' }}>
+                {languageFormatOptions.map((langOpt) => (
+                  <div
+                    key={langOpt.label}
+                    style={{
+                      background: 'rgba(255,255,255,0.03)',
+                      border: '1px solid rgba(255,255,255,0.08)',
+                      borderRadius: '10px',
+                      padding: '10px 12px',
+                    }}
+                  >
+                    <div style={{ fontSize: '11px', fontWeight: 800, letterSpacing: '0.07em', color: '#cbd5e1', textTransform: 'uppercase', marginBottom: '8px' }}>
+                      {langOpt.label}
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      {langOpt.formats.map((dim) => {
+                        const isPicked = selectedLanguage === langOpt.label && selectedDimension === dim;
+                        return (
+                          <button
+                            key={dim}
+                            type="button"
+                            onClick={() => {
+                              setSelectedLanguage(langOpt.label);
+                              setSelectedDimension(dim);
+                              setShowFormatPickerModal(false);
+                            }}
+                            style={{
+                              padding: '6px 14px',
+                              borderRadius: '999px',
+                              fontSize: '12px',
+                              fontWeight: 800,
+                              cursor: 'pointer',
+                              border: isPicked ? '1px solid #e8b54d' : '1px solid rgba(255,255,255,0.16)',
+                              background: isPicked ? '#e8b54d' : 'rgba(255,255,255,0.04)',
+                              color: isPicked ? '#0b0b0f' : '#e2e8f0',
+                            }}
+                          >
+                            {dim}
+                            {dim === '3D' ? ` (+₹${GLASS_3D_SURCHARGE_INR} Glass)` : ''}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </div>

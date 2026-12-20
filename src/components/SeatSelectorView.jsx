@@ -25,7 +25,11 @@ import {
   SEAT_ROWS,
   COLS_PER_ROW,
   MAX_SEATS_PER_BOOKING,
+  GLASS_3D_SURCHARGE_INR,
+  MOVIE_EXPERIENCE_FORMATS,
   SNACK_COMBOS,
+  getSeatTierPrice,
+  getSlotFormatLabel,
   calculateSeatsTotal,
   buildShowtimeKey,
   isBestViewZoneSeat,
@@ -59,6 +63,11 @@ export default function SeatSelectorView({
   const [selectedSeats, setSelectedSeats] = useState([]);
   const [previewSeat, setPreviewSeat] = useState('E6');
   const [viewMode, setViewMode] = useState('2d'); // '2d' | 'hall' | 'seat'
+  const [seatViewDim, setSeatViewDim] = useState('3d'); // '2d' | '3d' inside Seat View
+  const [movieDimension, setMovieDimension] = useState(() =>
+    showSlot?.dimension || (/3d/i.test(showSlot?.format || '') ? '3D' : '2D')
+  );
+  const [showSeatCountModal, setShowSeatCountModal] = useState(false);
   const [checkoutStep, setCheckoutStep] = useState('seats'); // 'seats' | 'summary'
   const [ticketCount, setTicketCount] = useState(2);
   const [snackQty, setSnackQty] = useState({}); // { [comboId]: number }
@@ -76,12 +85,24 @@ export default function SeatSelectorView({
   const [paymentMethod, setPaymentMethod] = useState('counter'); // 'counter' | 'upi_preview'
   const [upiHandle, setUpiHandle] = useState('');
 
+  const selectedLanguage = showSlot?.language || getLanguageLabel(movie?.original_language || 'ta');
+  const activeFormatLabel = getSlotFormatLabel(showSlot, movieDimension);
+
   const showtimeKey = buildShowtimeKey({
     tmdbId: movie?.id || 0,
     theaterId: theater?.id || 'cinema',
     showDate,
     slotId: showSlot?.id || '1845',
+    dimension: movieDimension,
+    language: showSlot?.language || '',
   });
+
+  const handleSwitchMovieDimension = (nextDim) => {
+    if (nextDim === movieDimension) return;
+    setMovieDimension(nextDim);
+    setSelectedSeats([]);
+    setErrorMsg('');
+  };
 
   useEffect(() => {
     let active = true;
@@ -147,7 +168,7 @@ export default function SeatSelectorView({
     [snackQty]
   );
 
-  const seatsTotal = calculateSeatsTotal(selectedSeats);
+  const seatsTotal = calculateSeatsTotal(selectedSeats, movieDimension);
   const snacksTotal = selectedSnacks.reduce((sum, s) => sum + s.subtotal, 0);
   const grossTotal = seatsTotal + snacksTotal;
   const promoResult = useMemo(() => {
@@ -156,7 +177,7 @@ export default function SeatSelectorView({
   }, [appliedOffer, seatsTotal, snacksTotal]);
   const discountInr = promoResult?.valid ? promoResult.discountInr : 0;
   const grandTotal = Math.max(0, grossTotal - discountInr);
-  const tierGroups = useMemo(() => getSeatTierSummary(selectedSeats), [selectedSeats]);
+  const tierGroups = useMemo(() => getSeatTierSummary(selectedSeats, movieDimension), [selectedSeats, movieDimension]);
   const moviePoster = posterUrl(movie?.poster_path, 'w185');
 
   const handleApplyPromo = (codeOverride) => {
@@ -198,7 +219,7 @@ export default function SeatSelectorView({
     }
 
     setSubmitting(true);
-    const showLabel = `${showDate} • ${showSlot?.time || ''} (${showSlot?.format || '2D'})`.slice(0, 80);
+    const showLabel = `${showDate} • ${showSlot?.time || ''} (${activeFormatLabel})`.slice(0, 80);
     const res = await createReservation({
       showtimeKey,
       tmdbId: movie?.id,
@@ -242,10 +263,9 @@ export default function SeatSelectorView({
   const handleDownloadPass = async () => {
     if (!confirmedBooking) return;
     setDownloadingPass(true);
-    const langLabel = getLanguageLabel(movie?.original_language || 'ta');
     const saved = await downloadTicketImage(confirmedBooking, {
       posterUrl: moviePoster,
-      languageLabel: langLabel,
+      languageLabel: selectedLanguage,
     });
     setDownloadingPass(false);
     if (saved) return;
@@ -298,13 +318,13 @@ export default function SeatSelectorView({
   // ============================================================================
   if (confirmedBooking) {
     const seatsList = confirmedBooking.seat_ids || selectedSeats;
-    const bookedTiers = getSeatTierSummary(seatsList);
+    const bookedTiers = getSeatTierSummary(seatsList, movieDimension);
     const bookedTierLine =
       bookedTiers.length > 0
         ? bookedTiers.map((t) => `${t.tier.toUpperCase()} - ${t.seats.join(', ')}`).join(' • ')
         : seatsList.join(', ');
     const { dateTimeLine, formatLine } = formatTicketShowtime(confirmedBooking.show_label);
-    const langLabel = getLanguageLabel(movie?.original_language || 'ta');
+    const langLabel = selectedLanguage;
     const qrMatrix = buildQrMatrix(confirmedBooking.booking_code, 21);
 
     return (
@@ -606,7 +626,7 @@ export default function SeatSelectorView({
               Booking Summary
             </div>
             <div style={{ fontSize: '11.5px', color: '#e8b54d', fontWeight: 600 }}>
-              {theater?.name} • {showSlot?.time}
+              {theater?.name} • {showSlot?.time} ({activeFormatLabel} • {selectedLanguage})
             </div>
           </div>
         </div>
@@ -690,10 +710,12 @@ export default function SeatSelectorView({
             </h4>
 
             <div style={{ fontSize: '12.5px', color: '#cbd5e1', marginBottom: '0.75rem', paddingBottom: '0.75rem', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-              <div style={{ fontWeight: 800, color: '#ffffff', fontSize: '14px' }}>{movie?.title || movie?.name}</div>
+              <div style={{ fontWeight: 800, color: '#ffffff', fontSize: '14px' }}>
+                {movie?.title || movie?.name} ({movieDimension}) • {selectedLanguage}
+              </div>
               <div style={{ marginTop: '3px' }}>{theater?.name} • {cityDetails?.name}</div>
               <div style={{ color: '#e8b54d', fontSize: '12px', marginTop: '2px' }}>
-                {showDate} • {showSlot?.time} ({showSlot?.format})
+                {showDate} • {showSlot?.time} ({activeFormatLabel})
               </div>
             </div>
 
@@ -702,6 +724,7 @@ export default function SeatSelectorView({
                 <div key={g.tierId} className="receipt-line">
                   <span>
                     {g.seats.length}× {g.tier} ({g.seats.join(', ')})
+                    {g.glassFee > 0 ? ` incl. ₹${g.glassFee} 3D Glass/seat` : ''}
                   </span>
                   <strong>₹{g.subtotal}</strong>
                 </div>
@@ -988,13 +1011,48 @@ export default function SeatSelectorView({
           <span>Back to Showtimes</span>
         </button>
 
-        <div style={{ textAlign: 'right' }}>
-          <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#f3f1ea' }}>
-            {theater?.name}
-            {cityDetails?.name ? ` • ${cityDetails.name.replace(/\s*\([^)]*\)/, '')}` : ''}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginLeft: 'auto' }}>
+          <div
+            role="group"
+            aria-label="Movie viewing format"
+            style={{
+              display: 'inline-flex',
+              background: '#16161f',
+              borderRadius: '999px',
+              padding: '2px',
+              border: '1px solid rgba(255,255,255,0.12)',
+            }}
+          >
+            {MOVIE_EXPERIENCE_FORMATS.map((dim) => (
+              <button
+                key={dim}
+                type="button"
+                aria-pressed={movieDimension === dim}
+                onClick={() => handleSwitchMovieDimension(dim)}
+                style={{
+                  border: 'none',
+                  borderRadius: '999px',
+                  padding: '3px 10px',
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  background: movieDimension === dim ? (dim === '3D' ? '#38bdf8' : '#e8b54d') : 'transparent',
+                  color: movieDimension === dim ? '#0b0b0f' : '#cbd5e1',
+                }}
+              >
+                {dim}
+              </button>
+            ))}
           </div>
-          <div style={{ fontSize: '11.5px', color: '#e8b54d', fontWeight: 600 }}>
-            {showDate} • {showSlot?.time} ({showSlot?.format})
+
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#f3f1ea' }}>
+              {movie?.title || movie?.name} ({movieDimension} • {selectedLanguage})
+            </div>
+            <div style={{ fontSize: '11.5px', color: '#e8b54d', fontWeight: 600 }}>
+              {theater?.name}
+              {cityDetails?.name ? ` • ${cityDetails.name.replace(/\s*\([^)]*\)/, '')}` : ''} • {showDate} • {showSlot?.time} ({activeFormatLabel})
+            </div>
           </div>
         </div>
       </div>
@@ -1109,9 +1167,23 @@ export default function SeatSelectorView({
             >
               <Minus size={12} />
             </button>
-            <span style={{ fontSize: '12px', fontWeight: 800, color: '#f3f1ea', minWidth: '16px', textAlign: 'center' }}>
-              {ticketCount}
-            </span>
+            <button
+              type="button"
+              onClick={() => setShowSeatCountModal(true)}
+              style={{
+                background: 'rgba(232,181,77,0.12)',
+                border: '1px solid rgba(232,181,77,0.35)',
+                color: '#e8b54d',
+                borderRadius: '6px',
+                padding: '2px 7px',
+                fontSize: '11.5px',
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+              title="Choose 1 to 12 tickets quickly"
+            >
+              {ticketCount} {ticketCount === 1 ? 'Ticket' : 'Tickets'} ▾
+            </button>
             <button
               type="button"
               aria-label="Increase ticket count"
@@ -1156,6 +1228,9 @@ export default function SeatSelectorView({
           onToggleSeat={handleToggleSeat}
           fullStage
           cameraMode={viewMode}
+          movieDimension={movieDimension}
+          seatViewDimension={seatViewDim}
+          onSeatViewDimensionChange={setSeatViewDim}
           onRequestSeatView={() => setViewMode('seat')}
         />
       ) : (
@@ -1168,12 +1243,16 @@ export default function SeatSelectorView({
                   width: '78%',
                   margin: '0 auto 6px',
                   borderRadius: '999px',
-                  background: 'linear-gradient(90deg, transparent, #e8b54d, transparent)',
-                  boxShadow: '0 4px 18px rgba(232, 181, 77, 0.45)',
+                  background: movieDimension === '3D'
+                    ? 'linear-gradient(90deg, transparent, #38bdf8, transparent)'
+                    : 'linear-gradient(90deg, transparent, #e8b54d, transparent)',
+                  boxShadow: movieDimension === '3D'
+                    ? '0 4px 18px rgba(56, 189, 248, 0.45)'
+                    : '0 4px 18px rgba(232, 181, 77, 0.45)',
                 }}
               />
               <span style={{ fontSize: '10px', letterSpacing: '0.16em', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase' }}>
-                All Eyes This Way — Screen
+                All Eyes This Way — {movieDimension} Screen
               </span>
             </div>
 
@@ -1186,6 +1265,7 @@ export default function SeatSelectorView({
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', overflowX: 'auto', paddingBottom: '6px' }}>
                 {SEAT_ROWS.map((rowMeta, rIdx) => {
                   const showTierHeader = rIdx === 0 || SEAT_ROWS[rIdx - 1].tierId !== rowMeta.tierId;
+                  const effectiveTierPrice = getSeatTierPrice(rowMeta.priceInr, movieDimension);
                   return (
                     <React.Fragment key={rowMeta.row}>
                       {showTierHeader && (
@@ -1202,8 +1282,11 @@ export default function SeatSelectorView({
                             paddingBottom: '2px',
                           }}
                         >
-                          <span>{rowMeta.tier}</span>
-                          <span style={{ color: '#e8b54d' }}>₹{rowMeta.priceInr}</span>
+                          <span>
+                            {rowMeta.tier}
+                            {movieDimension === '3D' ? ` (+₹${GLASS_3D_SURCHARGE_INR} 3D Glass)` : ''}
+                          </span>
+                          <span style={{ color: '#e8b54d' }}>₹{effectiveTierPrice}</span>
                         </div>
                       )}
                       <div className="seat-map-row">
@@ -1228,8 +1311,8 @@ export default function SeatSelectorView({
                                   disabled={isOccupied}
                                   onClick={() => handleToggleSeat(seatId)}
                                   onMouseEnter={() => setPreviewSeat(seatId)}
-                                  aria-label={`Seat ${seatId} ${rowMeta.tier} ₹${rowMeta.priceInr} ${isOccupied ? 'Reserved' : isSelected ? 'Selected' : 'Available'}`}
-                                  title={`${seatId} • ${rowMeta.tier} (₹${rowMeta.priceInr})${inBestZone ? ' • Best View Zone' : ''}`}
+                                  aria-label={`Seat ${seatId} ${rowMeta.tier} ₹${effectiveTierPrice} ${isOccupied ? 'Reserved' : isSelected ? 'Selected' : 'Available'}`}
+                                  title={`${seatId} • ${rowMeta.tier} (₹${effectiveTierPrice}${movieDimension === '3D' ? ' incl. 3D Glass' : ''})${inBestZone ? ' • Best View Zone' : ''}`}
                                   style={{
                                     cursor: isOccupied ? 'not-allowed' : 'pointer',
                                     border: isPreviewing
@@ -1296,6 +1379,9 @@ export default function SeatSelectorView({
             onSelectSeat={(sid) => setPreviewSeat(sid)}
             onToggleSeat={handleToggleSeat}
             cameraMode="seat"
+            movieDimension={movieDimension}
+            seatViewDimension={seatViewDim}
+            onSeatViewDimensionChange={setSeatViewDim}
           />
         </div>
       )}
@@ -1362,7 +1448,10 @@ export default function SeatSelectorView({
               : 'Tap seats above to select'}
           </div>
           <div style={{ fontSize: '16px', fontWeight: 800, color: '#f3f1ea' }}>
-            Est. ₹{seatsTotal} <span style={{ fontSize: '11px', fontWeight: 600, color: '#34d399' }}>(₹0 charged online)</span>
+            Est. ₹{seatsTotal}{' '}
+            <span style={{ fontSize: '11px', fontWeight: 600, color: '#34d399' }}>
+              (₹0 charged online{movieDimension === '3D' ? ' • incl. 3D Glasses' : ''})
+            </span>
           </div>
         </div>
 
@@ -1379,6 +1468,96 @@ export default function SeatSelectorView({
           </button>
         </div>
       </div>
+
+      {showSeatCountModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="How many seats"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowSeatCountModal(false);
+          }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(4, 5, 10, 0.78)',
+            zIndex: 45,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+          }}
+        >
+          <div
+            style={{
+              width: '100%',
+              maxWidth: '400px',
+              background: '#13141c',
+              border: '1px solid rgba(255,255,255,0.14)',
+              borderRadius: '14px',
+              padding: '18px',
+              textAlign: 'center',
+            }}
+          >
+            <h3 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 800, color: '#f3f1ea' }}>
+              How many seats?
+            </h3>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '6px', marginBottom: '14px' }}>
+              {Array.from({ length: MAX_SEATS_PER_BOOKING }, (_, i) => i + 1).map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setTicketCount(n)}
+                  style={{
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '999px',
+                    border: ticketCount === n ? '1px solid #e8b54d' : '1px solid rgba(255,255,255,0.14)',
+                    background: ticketCount === n ? '#e8b54d' : 'transparent',
+                    color: ticketCount === n ? '#0b0b0f' : '#e2e8f0',
+                    fontSize: '12.5px',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginBottom: '14px', fontSize: '11px' }}>
+              {[
+                { label: 'Front Row', base: 130 },
+                { label: 'Executive', base: 190 },
+                { label: 'Royal Balcony', base: 260 },
+              ].map((t) => (
+                <div key={t.label} style={{ background: 'rgba(255,255,255,0.03)', padding: '7px 6px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.08)' }}>
+                  <div style={{ color: '#94a3b8', fontWeight: 700, fontSize: '10px', textTransform: 'uppercase' }}>
+                    {t.label}{movieDimension === '3D' ? ' +3D' : ''}
+                  </div>
+                  <div style={{ color: '#f3f1ea', fontWeight: 800, fontSize: '13px', marginTop: '2px' }}>
+                    ₹{getSeatTierPrice(t.base, movieDimension)}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => {
+                setShowSeatCountModal(false);
+                const best = findBestSeats(ticketCount, occupiedSeats);
+                if (best.length > 0) {
+                  setSelectedSeats(best);
+                  setPreviewSeat(best[0]);
+                }
+              }}
+              style={{ width: '100%', justifyContent: 'center', padding: '10px', borderRadius: '9px', fontWeight: 800 }}
+            >
+              Select {ticketCount} {ticketCount === 1 ? 'Seat' : 'Seats'}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

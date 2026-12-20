@@ -9,7 +9,13 @@ import {
   RotateCcw,
   Building2,
 } from 'lucide-react';
-import { computeSeatViewMetrics } from '../utils/seatLayout.js';
+import {
+  SEAT_ROWS,
+  COLS_PER_ROW,
+  parseSeatId,
+  isBestViewZoneSeat,
+  computeSeatViewMetrics,
+} from '../utils/seatLayout.js';
 import {
   getHallCameraPose,
   getSeatCameraPose,
@@ -99,10 +105,22 @@ export default function ScreenSeatPreview({
   onToggleSeat,
   fullStage = false,
   cameraMode = 'seat',
+  movieDimension = '2D',
+  seatViewDimension,
+  onSeatViewDimensionChange,
   onRequestSeatView,
 }) {
   const metrics = computeSeatViewMetrics(seatId);
   const badgeStyle = COMFORT_COLORS[metrics.comfortLevel] || COMFORT_COLORS.good;
+
+  const [internalSeatDim, setInternalSeatDim] = useState('3d');
+  const activeSeatDim = seatViewDimension ?? internalSeatDim;
+  const is2DSeatView = cameraMode === 'seat' && activeSeatDim === '2d';
+
+  const handleSeatDimChange = (nextDim) => {
+    setInternalSeatDim(nextDim);
+    onSeatViewDimensionChange?.(nextDim);
+  };
 
   const [lookOffset, setLookOffset] = useState({ yaw: 0, pitch: 0, zoom: 1 });
   const [hallOrbit, setHallOrbit] = useState({ yaw: -0.44, pitch: 0.44, zoom: 1 });
@@ -179,6 +197,7 @@ export default function ScreenSeatPreview({
         cam: camPose,
         mode: cameraMode,
         movieTitle: movie?.title || movie?.name || '4K LASER PROJECTION',
+        movieDimension,
         screenImageEl: imageRef.current,
         occupiedSeats,
         selectedSeats,
@@ -190,11 +209,12 @@ export default function ScreenSeatPreview({
       hitboxesRef.current = result.seatHitboxes || [];
       setScreenRect(result.screenRect || null);
     },
-    [cameraMode, fullStage, metrics.seatId, movie?.name, movie?.title, occupiedSeats, selectedSeats]
+    [cameraMode, fullStage, metrics.seatId, movie?.name, movie?.title, movieDimension, occupiedSeats, selectedSeats]
   );
 
   // Smooth fly-in animation when switching mode, seat, or orbit angles
   useEffect(() => {
+    if (is2DSeatView) return undefined;
     const targetPose =
       cameraMode === 'hall'
         ? getHallCameraPose(hallOrbit.yaw, hallOrbit.pitch, hallOrbit.zoom)
@@ -229,17 +249,17 @@ export default function ScreenSeatPreview({
     return () => {
       if (frameId !== null) window.cancelAnimationFrame(frameId);
     };
-  }, [cameraMode, hallOrbit, lookOffset, metrics.seatId, imageVersion, paintFrame]);
+  }, [cameraMode, hallOrbit, lookOffset, metrics.seatId, imageVersion, is2DSeatView, paintFrame]);
 
   // Repaint on container resize
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
     const handleResize = () => {
-      paintFrame(currentCamRef.current);
+      if (!is2DSeatView) paintFrame(currentCamRef.current);
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, [paintFrame]);
+  }, [is2DSeatView, paintFrame]);
 
   const handlePointerDown = (e) => {
     if (playingTrailer) return;
@@ -350,6 +370,8 @@ export default function ScreenSeatPreview({
       ? `+${metrics.verticalTiltDeg}° Looking Up`
       : `${metrics.verticalTiltDeg}° Elevated Down`;
 
+  const activeSeatParsed = parseSeatId(metrics.seatId) || { rowIndex: 4, colNumber: 6 };
+
   return (
     <div
       className="seat-screen-preview"
@@ -369,23 +391,78 @@ export default function ScreenSeatPreview({
         <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
           {cameraMode === 'hall' ? <Building2 size={15} color="#e8b54d" /> : <Eye size={15} color="#e8b54d" />}
           <span style={{ fontSize: '12px', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#f3f1ea' }}>
-            {cameraMode === 'hall' ? '3D Auditorium Hall' : 'Screen View From Seat'}
+            {cameraMode === 'hall'
+              ? '3D Auditorium Hall'
+              : is2DSeatView
+              ? '2D Screen View From Seat'
+              : 'Screen View From Seat'}
           </span>
         </div>
 
-        <span
-          style={{
-            fontSize: '12px',
-            fontWeight: 800,
-            padding: '3px 10px',
-            borderRadius: '999px',
-            background: 'rgba(232, 181, 77, 0.16)',
-            border: '1px solid rgba(232, 181, 77, 0.45)',
-            color: '#e8b54d',
-          }}
-        >
-          Seat {metrics.seatId} • {metrics.tierName}
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+          {cameraMode === 'seat' && (
+            <div
+              role="group"
+              aria-label="Seat view dimension"
+              style={{
+                display: 'inline-flex',
+                background: '#16161f',
+                borderRadius: '999px',
+                padding: '2px',
+                border: '1px solid rgba(255,255,255,0.12)',
+              }}
+            >
+              <button
+                type="button"
+                aria-pressed={activeSeatDim === '2d'}
+                onClick={() => handleSeatDimChange('2d')}
+                style={{
+                  border: 'none',
+                  borderRadius: '999px',
+                  padding: '2px 9px',
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  background: activeSeatDim === '2d' ? '#e8b54d' : 'transparent',
+                  color: activeSeatDim === '2d' ? '#0b0b0f' : '#cbd5e1',
+                }}
+              >
+                2D View
+              </button>
+              <button
+                type="button"
+                aria-pressed={activeSeatDim === '3d'}
+                onClick={() => handleSeatDimChange('3d')}
+                style={{
+                  border: 'none',
+                  borderRadius: '999px',
+                  padding: '2px 9px',
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  background: activeSeatDim === '3d' ? '#e8b54d' : 'transparent',
+                  color: activeSeatDim === '3d' ? '#0b0b0f' : '#cbd5e1',
+                }}
+              >
+                3D View
+              </button>
+            </div>
+          )}
+
+          <span
+            style={{
+              fontSize: '12px',
+              fontWeight: 800,
+              padding: '3px 10px',
+              borderRadius: '999px',
+              background: 'rgba(232, 181, 77, 0.16)',
+              border: '1px solid rgba(232, 181, 77, 0.45)',
+              color: '#e8b54d',
+            }}
+          >
+            Seat {metrics.seatId} • {metrics.tierName}
+          </span>
+        </div>
       </div>
 
       {/* Selected seats switcher chips (if multiple seats chosen) */}
@@ -421,7 +498,7 @@ export default function ScreenSeatPreview({
         </div>
       )}
 
-      {/* Interactive 3D Canvas Stage */}
+      {/* Interactive 2D / 3D Seat View Stage */}
       <div
         className={`seat-canvas-stage ${fullStage ? 'seat-canvas-stage--full' : ''}`}
         style={{
@@ -429,26 +506,253 @@ export default function ScreenSeatPreview({
           borderRadius: '10px',
           overflow: 'hidden',
           background: '#050508',
-          border: '1px solid rgba(255, 255, 255, 0.09)',
-          touchAction: 'none',
-          cursor: playingTrailer ? 'default' : cameraMode === 'hall' ? 'grab' : 'move',
+          border: movieDimension === '3D' ? '1px solid rgba(56, 189, 248, 0.35)' : '1px solid rgba(255, 255, 255, 0.09)',
+          touchAction: is2DSeatView ? 'auto' : 'none',
+          cursor: is2DSeatView || playingTrailer ? 'default' : cameraMode === 'hall' ? 'grab' : 'move',
         }}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onWheel={handleWheel}
+        onPointerDown={is2DSeatView ? undefined : handlePointerDown}
+        onPointerMove={is2DSeatView ? undefined : handlePointerMove}
+        onPointerUp={is2DSeatView ? undefined : handlePointerUp}
+        onWheel={is2DSeatView ? undefined : handleWheel}
       >
-        <canvas
-          ref={canvasRef}
-          style={{
-            width: '100%',
-            height: '100%',
-            display: 'block',
-          }}
-        />
+        {is2DSeatView ? (
+          <div
+            style={{
+              width: '100%',
+              height: '100%',
+              display: 'grid',
+              gridTemplateColumns: fullStage ? 'minmax(0, 1.35fr) minmax(180px, 0.9fr)' : 'minmax(0, 1.25fr) minmax(125px, 0.85fr)',
+              gap: '8px',
+              padding: fullStage ? '12px' : '8px',
+              boxSizing: 'border-box',
+              background: 'radial-gradient(circle at 32% 35%, rgba(232,181,77,0.12), #050508 72%)',
+              alignItems: 'center',
+            }}
+          >
+            {/* Left: Flat 2D Orthographic Cinema Screen Preview */}
+            <div
+              style={{
+                height: '100%',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                overflow: 'hidden',
+              }}
+            >
+              <div
+                style={{
+                  width: `${Math.max(66, Math.min(96, Math.round(metrics.screenScale * 82)))}%`,
+                  aspectRatio: '16 / 9',
+                  maxHeight: '78%',
+                  borderRadius: '6px',
+                  overflow: 'hidden',
+                  border: movieDimension === '3D' ? '2px solid rgba(56, 189, 248, 0.8)' : '2px solid rgba(232, 181, 77, 0.65)',
+                  boxShadow: movieDimension === '3D' ? '0 0 24px rgba(56, 189, 248, 0.25)' : '0 0 22px rgba(232, 181, 77, 0.22)',
+                  position: 'relative',
+                  background: '#0e1017',
+                  transform: `translateX(${metrics.translateXPercent * 0.5}%)`,
+                  transition: 'width 0.25s ease, transform 0.25s ease',
+                }}
+              >
+                {playingTrailer && trailerInfo ? (
+                  trailerInfo.hasDirectKey && trailerInfo.embedUrl ? (
+                    <iframe
+                      src={trailerInfo.embedUrl}
+                      title={`${movie?.title || 'Movie'} 2D trailer from seat ${metrics.seatId}`}
+                      allow="autoplay; encrypted-media; picture-in-picture"
+                      allowFullScreen
+                      style={{ width: '100%', height: '100%', border: 'none' }}
+                    />
+                  ) : (
+                    <div
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '6px',
+                        padding: '8px',
+                        textAlign: 'center',
+                      }}
+                    >
+                      <span style={{ fontSize: '10px', color: '#f3f1ea', fontWeight: 700 }}>
+                        {movie?.title || 'Trailer'} — Inline embed not listed
+                      </span>
+                      <a
+                        href={trailerInfo.watchUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          padding: '4px 9px',
+                          borderRadius: '999px',
+                          background: '#e8b54d',
+                          color: '#0b0b0f',
+                          fontSize: '10px',
+                          fontWeight: 800,
+                          textDecoration: 'none',
+                        }}
+                      >
+                        Watch on YouTube ↗
+                      </a>
+                    </div>
+                  )
+                ) : (
+                  <>
+                    {screenImage ? (
+                      <img
+                        src={screenImage}
+                        alt={`${movie?.title || 'Screen'} 2D preview`}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                      />
+                    ) : (
+                      <div
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          padding: '8px',
+                          textAlign: 'center',
+                        }}
+                      >
+                        <span style={{ fontSize: '11px', fontWeight: 800, color: '#e8b54d' }}>
+                          {movie?.title || 'NOW SHOWING'}
+                        </span>
+                        <span style={{ fontSize: '9px', color: '#94a3b8', marginTop: '2px' }}>
+                          2D FLAT FRAME • {movieDimension}
+                        </span>
+                      </div>
+                    )}
+                    <span
+                      style={{
+                        position: 'absolute',
+                        left: '6px',
+                        bottom: '6px',
+                        padding: '2px 7px',
+                        borderRadius: '999px',
+                        background: 'rgba(11,11,15,0.82)',
+                        border: '1px solid rgba(255,255,255,0.16)',
+                        color: movieDimension === '3D' ? '#38bdf8' : '#e8b54d',
+                        fontSize: '9.5px',
+                        fontWeight: 800,
+                      }}
+                    >
+                      {movieDimension} FLAT SCREEN • {metrics.screenScale}×
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
 
-        {/* In-screen Trailer Player overlay in Seat POV */}
-        {playingTrailer && trailerInfo && (
+            {/* Right: Interactive 2D Top-Down Sightline Radar SVG */}
+            <div
+              style={{
+                height: '100%',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: 'rgba(255,255,255,0.02)',
+                border: '1px solid rgba(255,255,255,0.07)',
+                borderRadius: '8px',
+                padding: '6px',
+                boxSizing: 'border-box',
+              }}
+            >
+              <svg
+                viewBox="0 0 180 150"
+                role="img"
+                aria-label={`2D top-down sightline map for seat ${metrics.seatId}`}
+                style={{ width: '100%', height: '100%', maxHeight: fullStage ? '270px' : '155px' }}
+              >
+                {/* Flat 2D Screen Bar */}
+                <rect x="26" y="10" width="128" height="6" rx="3" fill={movieDimension === '3D' ? '#38bdf8' : '#e8b54d'} />
+                <text x="90" y="25" textAnchor="middle" fill="#94a3b8" fontSize="7" fontWeight="700">
+                  2D SCREEN ({movieDimension})
+                </text>
+
+                {/* Sightline Cone from active seat to screen edges */}
+                {(() => {
+                  const ax = (activeSeatParsed.colNumber >= 7 ? 24 + (activeSeatParsed.colNumber - 1) * 11.2 + 8 : 24 + (activeSeatParsed.colNumber - 1) * 11.2);
+                  const ay = 36 + activeSeatParsed.rowIndex * 13;
+                  return (
+                    <>
+                      <polygon
+                        points={`${ax},${ay} 26,16 154,16`}
+                        fill="rgba(232,181,77,0.12)"
+                      />
+                      <line x1={ax} y1={ay} x2="26" y2="16" stroke="#e8b54d" strokeWidth="1" strokeDasharray="3 2" />
+                      <line x1={ax} y1={ay} x2="154" y2="16" stroke="#e8b54d" strokeWidth="1" strokeDasharray="3 2" />
+                    </>
+                  );
+                })()}
+
+                {/* 2D Rows A..H Interactive Dots */}
+                {SEAT_ROWS.map((rMeta, rIdx) => {
+                  const cy = 36 + rIdx * 13;
+                  return (
+                    <g key={rMeta.row}>
+                      <text x="11" y={cy + 2.5} fill="#64748b" fontSize="7" fontWeight="700">
+                        {rMeta.row}
+                      </text>
+                      {Array.from({ length: COLS_PER_ROW }).map((_, cIdx) => {
+                        const col = cIdx + 1;
+                        const sid = `${rMeta.row}${col}`;
+                        const cx = col >= 7 ? 24 + cIdx * 11.2 + 8 : 24 + cIdx * 11.2;
+                        const isAct = sid === metrics.seatId;
+                        const isSel = selectedSeats.includes(sid);
+                        const isOcc = occupiedSeats.includes(sid);
+                        const inZone = isBestViewZoneSeat(sid);
+                        const fill = isAct
+                          ? '#22c55e'
+                          : isSel
+                          ? '#4ade80'
+                          : isOcc
+                          ? '#334155'
+                          : inZone
+                          ? '#fbbf24'
+                          : '#475569';
+                        return (
+                          <circle
+                            key={sid}
+                            cx={cx}
+                            cy={cy}
+                            r={isAct ? 4.1 : 2.8}
+                            fill={fill}
+                            stroke={isAct ? '#ffffff' : 'none'}
+                            strokeWidth={isAct ? 1.2 : 0}
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => onSelectSeat?.(sid)}
+                          >
+                            <title>{sid}</title>
+                          </circle>
+                        );
+                      })}
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+          </div>
+        ) : (
+          <canvas
+            ref={canvasRef}
+            style={{
+              width: '100%',
+              height: '100%',
+              display: 'block',
+            }}
+          />
+        )}
+
+        {/* In-screen Trailer Player overlay in 3D Seat POV */}
+        {!is2DSeatView && playingTrailer && trailerInfo && (
           <div
             style={{
               position: 'absolute',
@@ -619,7 +923,7 @@ export default function ScreenSeatPreview({
           </button>
         </div>
 
-        {/* Bottom Caption inside 3D stage */}
+        {/* Bottom Caption inside 2D / 3D stage */}
         <div
           style={{
             position: 'absolute',
@@ -640,7 +944,9 @@ export default function ScreenSeatPreview({
         >
           {cameraMode === 'hall'
             ? '3D Auditorium • Drag to orbit, tap any chair to select'
-            : `Your view from ${metrics.seatId} — drag or scroll to look around`}
+            : is2DSeatView
+            ? `Your view from ${metrics.seatId} (2D Flat Sightline) — tap any seat dot`
+            : `Your view from ${metrics.seatId} (3D Perspective) — drag or scroll to look around`}
         </div>
       </div>
 

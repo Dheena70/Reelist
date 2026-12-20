@@ -13,12 +13,79 @@ export const SEAT_ROWS = [
 
 export const COLS_PER_ROW = 12; // Seats 1..6 (Left), aisle, Seats 7..12 (Right)
 export const MAX_SEATS_PER_BOOKING = 12;
+export const GLASS_3D_SURCHARGE_INR = 30;
+export const MOVIE_EXPERIENCE_FORMATS = ['2D', '3D'];
 export const DEFAULT_SHOW_SLOTS = [
   { id: '1030', time: '10:30 AM', label: 'Morning', format: '2D' },
   { id: '1415', time: '02:15 PM', label: 'Matinee', format: 'Dolby Atmos' },
   { id: '1845', time: '06:45 PM', label: 'Evening', format: 'Dolby Atmos' },
   { id: '2215', time: '10:15 PM', label: 'Night', format: '4K Laser' },
 ];
+
+const LANG_CODE_TO_LABEL = {
+  ta: 'Tamil',
+  en: 'English',
+  hi: 'Hindi',
+  te: 'Telugu',
+  ml: 'Malayalam',
+  kn: 'Kannada',
+  ja: 'Japanese',
+  ko: 'Korean',
+  fr: 'French',
+  es: 'Spanish',
+};
+
+/**
+ * Resolves available theatrical languages and 2D/3D experience options for a movie.
+ */
+export function getMovieLanguageFormatOptions(movie) {
+  const seen = new Set();
+  const options = [];
+  const addLang = (code, label) => {
+    const cleanLabel = String(label || '').trim();
+    if (!cleanLabel) return;
+    const key = cleanLabel.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    options.push({
+      code: String(code || key.slice(0, 2)).toLowerCase(),
+      label: cleanLabel,
+      formats: ['2D', '3D'],
+    });
+  };
+
+  const origCode = String(movie?.original_language || 'en').toLowerCase();
+  addLang(origCode, LANG_CODE_TO_LABEL[origCode] || origCode.toUpperCase());
+
+  if (Array.isArray(movie?.spoken_languages)) {
+    movie.spoken_languages.forEach((l) => {
+      const code = String(l?.iso_639_1 || '').toLowerCase();
+      addLang(code, LANG_CODE_TO_LABEL[code] || l?.english_name || l?.name);
+    });
+  }
+
+  // Ensure key Indian theatrical dubs (Tamil, English, Hindi) are always offered for cinema booking
+  addLang('ta', 'Tamil');
+  addLang('en', 'English');
+  addLang('hi', 'Hindi');
+
+  return options;
+}
+
+export function getSeatTierPrice(basePriceInr, dimension = '2D') {
+  const base = Number(basePriceInr) || 0;
+  return dimension === '3D' ? base + GLASS_3D_SURCHARGE_INR : base;
+}
+
+export function getSlotFormatLabel(slot, dimension = '2D') {
+  const raw = String(slot?.format || '2D').trim();
+  const cleanDim = dimension === '3D' ? '3D' : '2D';
+  if (!raw || /^2d$/i.test(raw) || /^3d$/i.test(raw)) {
+    return cleanDim;
+  }
+  const withoutDim = raw.replace(/\b(2D|3D)\b/gi, '').replace(/\s{2,}/g, ' ').trim();
+  return withoutDim ? `${cleanDim} • ${withoutDim}` : cleanDim;
+}
 
 export const SNACK_COMBOS = [
   {
@@ -51,31 +118,34 @@ export const SNACK_COMBOS = [
   },
 ];
 
-export function getPriceRangeLabel() {
-  const prices = SEAT_ROWS.map((r) => r.priceInr);
+export function getPriceRangeLabel(dimension = '2D') {
+  const prices = SEAT_ROWS.map((r) => getSeatTierPrice(r.priceInr, dimension));
   const min = Math.min(...prices);
   const max = Math.max(...prices);
   return `₹${min} – ₹${max}`;
 }
 
-export function getSeatTierSummary(seatIds = []) {
+export function getSeatTierSummary(seatIds = [], dimension = '2D') {
   const groups = new Map();
   for (const id of seatIds) {
     const parsed = parseSeatId(id);
     if (!parsed) continue;
     const key = parsed.tier.tierId;
+    const unitPrice = getSeatTierPrice(parsed.tier.priceInr, dimension);
     if (!groups.has(key)) {
       groups.set(key, {
         tierId: key,
         tier: parsed.tier.tier,
-        unitPrice: parsed.tier.priceInr,
+        basePrice: parsed.tier.priceInr,
+        glassFee: dimension === '3D' ? GLASS_3D_SURCHARGE_INR : 0,
+        unitPrice,
         seats: [],
         subtotal: 0,
       });
     }
     const g = groups.get(key);
     g.seats.push(parsed.seatId);
-    g.subtotal += parsed.tier.priceInr;
+    g.subtotal += unitPrice;
   }
   return Array.from(groups.values());
 }
@@ -98,13 +168,13 @@ export function parseSeatId(seatId) {
   };
 }
 
-export function getSeatPrice(seatId) {
+export function getSeatPrice(seatId, dimension = '2D') {
   const parsed = parseSeatId(seatId);
-  return parsed ? parsed.tier.priceInr : 0;
+  return parsed ? getSeatTierPrice(parsed.tier.priceInr, dimension) : 0;
 }
 
-export function calculateSeatsTotal(seatIds = []) {
-  return seatIds.reduce((sum, id) => sum + getSeatPrice(id), 0);
+export function calculateSeatsTotal(seatIds = [], dimension = '2D') {
+  return seatIds.reduce((sum, id) => sum + getSeatPrice(id, dimension), 0);
 }
 
 /**
@@ -303,6 +373,10 @@ export function getUpcomingShowDates(baseDate = new Date(), count = 5) {
   return days;
 }
 
-export function buildShowtimeKey({ tmdbId, theaterId, showDate, slotId }) {
-  return `${Number(tmdbId)}:${String(theaterId)}:${String(showDate)}:${String(slotId)}`;
+export function buildShowtimeKey({ tmdbId, theaterId, showDate, slotId, dimension = '2D', language = '' }) {
+  const base = `${Number(tmdbId)}:${String(theaterId)}:${String(showDate)}:${String(slotId)}`;
+  const cleanDim = dimension === '3D' ? '3d' : '';
+  const cleanLang = String(language || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12);
+  if (!cleanDim && !cleanLang) return base;
+  return [base, cleanDim || '2d', cleanLang].filter(Boolean).join(':');
 }

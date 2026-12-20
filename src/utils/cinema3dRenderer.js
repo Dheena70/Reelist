@@ -280,7 +280,7 @@ function drawAuditoriumShell(ctx, cam, width, height, mode) {
   }
 }
 
-function drawCurvedScreen(ctx, cam, width, height, movieTitle, screenImageEl) {
+function drawCurvedScreen(ctx, cam, width, height, movieTitle, screenImageEl, movieDimension = '2D') {
   const halfW = 7.15;
   const yBottom = 1.65;
   const yTop = 7.55;
@@ -396,11 +396,26 @@ function drawCurvedScreen(ctx, cam, width, height, movieTitle, screenImageEl) {
       ctx.fillText(movieTitle || 'NOW SHOWING', cx, cy - 6);
       ctx.fillStyle = '#94a3b8';
       ctx.font = `600 ${Math.max(8, Math.round((maxX - minX) * 0.025))}px Inter, sans-serif`;
-      ctx.fillText('21:9 CINEMASCOPE • 4K LASER', cx, cy + 12);
+      ctx.fillText(
+        movieDimension === '3D' ? '21:9 CINEMASCOPE • REALD 3D LASER' : '21:9 CINEMASCOPE • 4K LASER',
+        cx,
+        cy + 12
+      );
       ctx.restore();
     }
 
     if (fullTopLeft && fullTopRight && fullBotRight && fullBotLeft) {
+      if (movieDimension === '3D') {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(fullTopLeft.x - 1.5, fullTopLeft.y - 1.5);
+        ctx.lineTo(fullTopRight.x - 1.5, fullTopRight.y - 1.5);
+        ctx.lineTo(fullBotRight.x - 1.5, fullBotRight.y - 1.5);
+        ctx.lineTo(fullBotLeft.x - 1.5, fullBotLeft.y - 1.5);
+        ctx.closePath();
+        ctx.stroke();
+      }
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
@@ -677,6 +692,7 @@ export function renderAuditoriumScene({
   cam,
   mode = 'seat',
   movieTitle = '',
+  movieDimension = '2D',
   screenImageEl = null,
   occupiedSeats = [],
   selectedSeats = [],
@@ -697,7 +713,7 @@ export function renderAuditoriumScene({
   drawAuditoriumShell(ctx, cam, width, height, mode);
 
   // Draw curved cinema screen + red velvet curtains
-  const screenRect = drawCurvedScreen(ctx, cam, width, height, movieTitle, screenImageEl);
+  const screenRect = drawCurvedScreen(ctx, cam, width, height, movieTitle, screenImageEl, movieDimension);
 
   // Draw stepped risers, glowing aisle steps & balcony parapet
   drawTierRisers(ctx, cam, width, height, mode);

@@ -40,6 +40,8 @@ export const LANGUAGE_NAMES = {
   gu: 'Gujarati',
   or: 'Odia',
   ur: 'Urdu',
+  as: 'Assamese',
+  bho: 'Bhojpuri',
   ko: 'Korean',
   ja: 'Japanese',
   fr: 'French',
@@ -538,25 +540,30 @@ export const tmdb = {
       };
     }
 
+    const langList = String(lang || '')
+      .split('|')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+    const langSet = new Set(langList);
     const [liveNowPlaying, theatrical] = await Promise.all([
       safeResults(tmdbGet('/movie/now_playing', { page: 1, region: 'IN' }, signal)),
       safeResults(
         tmdbGet('/discover/movie', {
-          with_original_language: lang,
+          with_original_language: langList.join('|') || lang,
           region: 'IN',
           with_release_type: '2|3',
           'release_date.gte': strictPastISO,
           'release_date.lte': todayISO,
-          'vote_count.gte': 1,
+          'vote_count.gte': 0,
           sort_by: 'popularity.desc',
           page: 1,
         }, signal)
       ),
     ]);
-    const liveLangNow = liveNowPlaying.filter((m) => m?.original_language === lang);
+    const liveLangNow = liveNowPlaying.filter((m) => langSet.has((m?.original_language || '').toLowerCase()));
     const filteredTheatrical = interleaveResults([
-      filterReleasedInTheaters(liveLangNow, 1),
-      filterReleasedInTheaters(theatrical, 1),
+      filterReleasedInTheaters(liveLangNow, 0),
+      filterReleasedInTheaters(theatrical, 0),
     ]);
     if (filteredTheatrical.length >= 4) {
       return { results: filteredTheatrical };

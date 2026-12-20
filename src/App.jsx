@@ -559,13 +559,19 @@ export default function App() {
     setSelectedId(movie.id);
   }, [currentUser, requireAuth]);
 
-  const handleOpenShowtimes = useCallback((movie) => {
+  const handleOpenShowtimes = useCallback((movie, prefs = null) => {
     if (!currentUser) {
       requireAuth('Sign in or continue with Google to check showtimes, pick seats & preview screen view', {
         type: 'open_showtimes',
         movie,
       });
       return;
+    }
+    if (prefs?.dimension || prefs?.language || prefs?.theaterId || prefs?.slot) {
+      setShowtimesPreselection((prev) => ({
+        ...(prev || {}),
+        ...(prefs || {}),
+      }));
     }
     setShowtimesMovie(movie);
   }, [currentUser, requireAuth]);
@@ -1142,12 +1148,22 @@ export default function App() {
                             onChange={(e) => setCatalogLanguage(e.target.value)}
                           >
                             <option value="all">All Languages</option>
-                            <option value="ta">Tamil (தமிழ்)</option>
-                            <option value="te">Telugu (తెలుగు)</option>
-                            <option value="hi">Hindi (हिंदी)</option>
-                            <option value="ml">Malayalam (മലയാളം)</option>
-                            <option value="kn">Kannada (ಕನ್ನಡ)</option>
-                            <option value="en">English / Global</option>
+                            <option value="ta">Tamil</option>
+                            <option value="te">Telugu</option>
+                            <option value="hi">Hindi</option>
+                            <option value="ml">Malayalam</option>
+                            <option value="kn">Kannada</option>
+                            <option value="en">English</option>
+                            <option value="gu">Gujarati</option>
+                            <option value="mr">Marathi</option>
+                            <option value="bn">Bengali</option>
+                            <option value="pa">Punjabi</option>
+                            <option value="or">Odia</option>
+                            <option value="ko">Korean</option>
+                            <option value="ja">Japanese</option>
+                            <option value="bho">Bhojpuri</option>
+                            <option value="as">Assamese</option>
+                            <option value="ur">Urdu</option>
                           </select>
                         </label>
                       )}
@@ -1198,6 +1214,13 @@ export default function App() {
                         loading={loading}
                         error={error}
                         currentUser={currentUser}
+                        catalogLanguage={catalogLanguage}
+                        onCatalogLanguageChange={(nextLang) => setCatalogLanguage(nextLang || 'all')}
+                        onOpenComingSoon={() => {
+                          setActiveSection('upcoming');
+                          setMediaType('movie');
+                          pushPathRoute('/coming-soon');
+                        }}
                         onSelectMovie={handleSelectMovie}
                         onOpenShowtimes={handleOpenShowtimes}
                         onOpenTheaterSlot={({ movie, theater, slot }) => {
@@ -1433,6 +1456,8 @@ export default function App() {
             onCityChange={(nextCityId) => handleSelectCityRoute(nextCityId)}
             initialTheaterId={showtimesPreselection?.theaterId}
             initialSlot={showtimesPreselection?.slot}
+            initialDimension={showtimesPreselection?.dimension}
+            initialLanguage={showtimesPreselection?.language}
             onClose={() => {
               setShowtimesMovie(null);
               setShowtimesPreselection(null);

@@ -9722,5 +9722,236 @@ body {
   }
 }
 
+/* ============================================================================
+   BookMyShow-Style Movies In <City> Filters Sidebar & Language Strip
+   ============================================================================ */
+.bms-catalog-layout {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.bms-filters-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bms-filters-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 2px 4px;
+}
+
+.bms-filters-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.bms-filter-card {
+  background: #12131d;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.bms-filter-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bms-filter-accordion-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  color: #e8b54d;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bms-filter-clear-btn {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.bms-filter-clear-btn:hover {
+  color: #e8b54d;
+}
+
+.bms-filter-chips-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.bms-filter-chip {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.bms-filter-chip:hover {
+  border-color: rgba(232, 181, 77, 0.5);
+  color: #fde68a;
+}
+
+.bms-filter-chip.is-active {
+  background: #e8b54d;
+  border-color: #e8b54d;
+  color: #0b0b0f;
+  font-weight: 800;
+}
+
+.bms-browse-cinemas-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(232, 181, 77, 0.55);
+  background: rgba(232, 181, 77, 0.08);
+  color: #e8b54d;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bms-browse-cinemas-btn:hover {
+  background: rgba(232, 181, 77, 0.16);
+}
+
+.bms-movies-main {
+  min-width: 0;
+}
+
+.bms-movies-header-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 1rem;
+}
+
+.bms-movies-city-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.bms-lang-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.bms-lang-pill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: #12131d;
+  color: #e2e8f0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bms-lang-pill.is-active {
+  background: #e8b54d;
+  border-color: #e8b54d;
+  color: #0b0b0f;
+  font-weight: 800;
+}
+
+.bms-coming-soon-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #12131d;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  font-size: 13px;
+}
+
+.bms-coming-soon-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  color: #e8b54d;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.bms-mobile-filter-toggle {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(232, 181, 77, 0.4);
+  background: rgba(232, 181, 77, 0.1);
+  color: #e8b54d;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 860px) {
+  .bms-catalog-layout {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+
+  .bms-mobile-filter-toggle {
+    display: inline-flex;
+  }
+
+  .bms-filters-sidebar {
+    display: none;
+  }
+
+  .bms-filters-sidebar.is-mobile-open {
+    display: flex;
+  }
+
+  .bms-lang-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
 
 

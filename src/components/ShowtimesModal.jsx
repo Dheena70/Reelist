@@ -56,6 +56,8 @@ export default function ShowtimesModal({
   onCityChange,
   initialTheaterId,
   initialSlot,
+  initialDimension,
+  initialLanguage,
   currentUser,
   onRequireAuth,
 }) {
@@ -91,11 +93,12 @@ export default function ShowtimesModal({
   const [currentMovie, setCurrentMovie] = useState(movie || null);
   const languageFormatOptions = useMemo(() => getMovieLanguageFormatOptions(currentMovie), [currentMovie]);
   const [selectedLanguage, setSelectedLanguage] = useState(
-    () => getMovieLanguageFormatOptions(movie)[0]?.label || 'Tamil'
+    () => initialLanguage || getMovieLanguageFormatOptions(movie)[0]?.label || 'Tamil'
   );
-  const [selectedDimension, setSelectedDimension] = useState(() =>
-    /3d/i.test(initialSlot?.format || '') ? '3D' : '2D'
-  );
+  const [selectedDimension, setSelectedDimension] = useState(() => {
+    if (initialDimension === '3D' || initialDimension === '2D') return initialDimension;
+    return /3d/i.test(initialSlot?.format || '') ? '3D' : '2D';
+  });
   const [showFormatPickerModal, setShowFormatPickerModal] = useState(false);
   const modalRef = useRef(null);
 
@@ -168,9 +171,12 @@ export default function ShowtimesModal({
   useEffect(() => {
     if (movie) {
       setCurrentMovie(movie);
-      setSelectedLanguage(getMovieLanguageFormatOptions(movie)[0]?.label || 'Tamil');
+      setSelectedLanguage(initialLanguage || getMovieLanguageFormatOptions(movie)[0]?.label || 'Tamil');
+      if (initialDimension === '3D' || initialDimension === '2D') {
+        setSelectedDimension(initialDimension);
+      }
     }
-  }, [movie]);
+  }, [movie, initialLanguage, initialDimension]);
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;

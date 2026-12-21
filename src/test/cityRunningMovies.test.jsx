@@ -53,7 +53,7 @@ describe('City-Specific Running Movies & Direct Theater Lookup', () => {
     ]);
   });
 
-  it('shows strictly the 16 active running movies in Chennai and excludes ended Oct-Nov films', () => {
+  it('shows strictly released Chennai films as of Dec 22 and graduates upcoming releases by exact date', () => {
     const stalePool = [
       { id: 901001, title: 'O.M: Operation Mole', original_language: 'ta', release_date: '2026-11-20', poster_path: '/om.jpg' },
       { id: 901002, title: 'Appa Kutty', original_language: 'ta', release_date: '2026-11-20', poster_path: '/ak.jpg' },
@@ -62,36 +62,58 @@ describe('City-Specific Running Movies & Direct Theater Lookup', () => {
       { id: 901005, title: 'Udta Teer', original_language: 'hi', release_date: '2026-10-23', poster_path: '/ut.jpg' },
     ];
 
-    const chennaiFilms = resolveCityRunningMovies(
+    const dec22 = new Date(2026, 11, 22, 10, 0, 0);
+    const chennaiDec22 = resolveCityRunningMovies(
       { id: 'chennai', name: 'Chennai' },
       { id: 'tn', name: 'Tamil Nadu', preferredLanguages: ['ta', 'en'] },
-      stalePool
+      stalePool,
+      dec22
     );
 
-    expect(chennaiFilms).toHaveLength(16);
-    expect(chennaiFilms.map((m) => m.title)).toEqual([
+    expect(chennaiDec22).toHaveLength(12);
+    expect(chennaiDec22.map((m) => m.title)).toEqual([
       'Avengers: Doomsday',
       'Dune: Part Three',
       'Love Bite',
-      'King',
       'Mr. Bhaarath',
-      'Makkal Kaavalan',
       'Arivu',
+      'Makkal Kaavalan',
       'Eetha',
-      'Ramayana: Rise of a Legend',
-      'Athimanoharam',
-      'Navoria',
-      'Kannamoochi',
       'Train',
-      'Godzilla Minus Zero',
-      'You Can See Everything',
       'Yeh Prem Mol Liya',
+      'You Can See Everything',
+      'Godzilla Minus Zero',
+      'Ramayana: Rise of a Legend',
     ]);
-    expect(chennaiFilms.some((m) => m.title === 'O.M: Operation Mole')).toBe(false);
-    expect(chennaiFilms.some((m) => m.title === 'Appa Kutty')).toBe(false);
-    expect(chennaiFilms.some((m) => m.title === 'Scene')).toBe(false);
-    expect(chennaiFilms.some((m) => m.title === 'Clayface')).toBe(false);
-    expect(chennaiFilms.some((m) => m.title === 'Udta Teer')).toBe(false);
+    expect(chennaiDec22.some((m) => m.title === 'King')).toBe(false);
+    expect(chennaiDec22.some((m) => m.title === 'Athimanoharam')).toBe(false);
+    expect(chennaiDec22.some((m) => m.title === 'Navoria')).toBe(false);
+    expect(chennaiDec22.some((m) => m.title === 'O.M: Operation Mole')).toBe(false);
+    expect(chennaiDec22.some((m) => m.title === 'Appa Kutty')).toBe(false);
+    expect(chennaiDec22.some((m) => m.title === 'Clayface')).toBe(false);
+
+    // On Dec 24, Athimanoharam releases; King (Dec 25) and Navoria (Jan 1) stay Upcoming
+    const dec24 = new Date(2026, 11, 24, 10, 0, 0);
+    const chennaiDec24 = resolveCityRunningMovies(
+      { id: 'chennai', name: 'Chennai' },
+      { id: 'tn', name: 'Tamil Nadu', preferredLanguages: ['ta', 'en'] },
+      stalePool,
+      dec24
+    );
+    expect(chennaiDec24.some((m) => m.title === 'Athimanoharam')).toBe(true);
+    expect(chennaiDec24.some((m) => m.title === 'King')).toBe(false);
+    expect(chennaiDec24.some((m) => m.title === 'Navoria')).toBe(false);
+
+    // On Dec 25, King also becomes Released
+    const dec25 = new Date(2026, 11, 25, 10, 0, 0);
+    const chennaiDec25 = resolveCityRunningMovies(
+      { id: 'chennai', name: 'Chennai' },
+      { id: 'tn', name: 'Tamil Nadu', preferredLanguages: ['ta', 'en'] },
+      stalePool,
+      dec25
+    );
+    expect(chennaiDec25.some((m) => m.title === 'King')).toBe(true);
+    expect(chennaiDec25.some((m) => m.title === 'Navoria')).toBe(false);
   });
 
   it('clicking a movie card in Movies In Kallakurichi immediately opens theater showtimes', () => {

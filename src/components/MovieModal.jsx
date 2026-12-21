@@ -26,7 +26,7 @@ import {
   tmdb,
   FRANCHISE_COLLECTIONS,
 } from '../api/tmdb.js';
-import { resolveReleaseInfo } from '../utils/releaseDates.js';
+import { resolveReleaseInfo, isUpcomingByDate } from '../utils/releaseDates.js';
 import {
   getWatchlist,
   addToWatchlist,
@@ -638,6 +638,10 @@ export default function MovieModal({
   }, [details, activeId]);
 
   const releaseInfo = useMemo(() => resolveReleaseInfo(details), [details]);
+  const isUpcomingRelease = useMemo(
+    () => isUpcomingByDate(releaseInfo.date || details?.release_date),
+    [releaseInfo.date, details?.release_date]
+  );
 
   const releaseYear =
     (releaseInfo.date && releaseInfo.date.length >= 4)
@@ -982,8 +986,25 @@ export default function MovieModal({
                       <Ticket size={14} />
                       <span>Book Tickets (2D / 3D)</span>
                     </button>
+                    {isUpcomingRelease && (
+                      <span
+                        style={{
+                          padding: '3px 8px',
+                          borderRadius: '999px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          background: 'rgba(232,181,77,0.14)',
+                          border: '1px solid rgba(232,181,77,0.35)',
+                          color: '#e8b54d',
+                        }}
+                      >
+                        Coming Soon
+                      </span>
+                    )}
                     <span style={{ fontSize: '11.5px', color: '#94a3b8' }}>
-                      Pick language, showtime &amp; preview 2D / 3D Seat View
+                      {isUpcomingRelease
+                        ? `Upcoming release (${fullReleaseDate}) • Advance preview`
+                        : 'Pick language, showtime & preview 2D / 3D Seat View'}
                     </span>
                   </div>
                 )}

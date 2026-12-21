@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import MovieCard from './MovieCard.jsx';
 import { tmdb } from '../api/tmdb.js';
+import { getTodayLocalIso, parseIsoDateParts } from '../utils/releaseDates.js';
 import {
   ALL_CITIES,
   getSavedCity,
@@ -69,6 +70,11 @@ export default function InTheatersSection({ onSelectMovie, onOpenShowtimes }) {
       .then(([nowInRes, nowUsRes, upInRes, upUsRes]) => {
         if (cancelled) return;
 
+        const todayISO = getTodayLocalIso();
+        const minDate = new Date();
+        minDate.setDate(minDate.getDate() - 45);
+        const minTheaterISO = getTodayLocalIso(minDate);
+
         const collectedNow = [];
         if (nowInRes.status === 'fulfilled' && nowInRes.value?.results) {
           collectedNow.push(...nowInRes.value.results);
@@ -78,8 +84,15 @@ export default function InTheatersSection({ onSelectMovie, onOpenShowtimes }) {
         }
 
         if (collectedNow.length > 0) {
+          const seenNow = new Set();
           const apiMovies = collectedNow
-            .filter((m) => m.poster_path && m.title)
+            .filter((m) => {
+              if (!m?.id || !m.poster_path || !m.title || seenNow.has(m.id)) return false;
+              const parsed = parseIsoDateParts(m.release_date);
+              if (!parsed || parsed.iso > todayISO || parsed.iso < minTheaterISO) return false;
+              seenNow.add(m.id);
+              return true;
+            })
             .map((m) => ({
               ...m,
               release_label: formatDateBadge(m.release_date, 'In theaters'),
@@ -98,8 +111,16 @@ export default function InTheatersSection({ onSelectMovie, onOpenShowtimes }) {
         }
 
         if (collectedUp.length > 0) {
+          const seenUp = new Set();
           const apiUpcoming = collectedUp
-            .filter((m) => m.poster_path && m.title)
+            .filter((m) => {
+              if (!m?.id || !m.poster_path || !m.title || seenUp.has(m.id)) return false;
+              const parsed = parseIsoDateParts(m.release_date);
+              if (!parsed || parsed.iso <= todayISO) return false;
+              seenUp.add(m.id);
+              return true;
+            })
+            .sort((a, b) => (a.release_date || '').localeCompare(b.release_date || ''))
             .map((m) => ({
               ...m,
               release_label: formatDateBadge(m.release_date, 'Coming soon'),
@@ -129,8 +150,13 @@ export default function InTheatersSection({ onSelectMovie, onOpenShowtimes }) {
     })
       .then((res) => {
         if (cancelled || !res?.results?.length) return;
+        const todayISO = getTodayLocalIso();
         const liveItems = res.results
-          .filter((m) => m.poster_path && m.title)
+          .filter((m) => {
+            if (!m.poster_path || !m.title) return false;
+            const parsed = parseIsoDateParts(m.release_date);
+            return Boolean(parsed && parsed.iso <= todayISO);
+          })
           .map((m) => ({
             ...m,
             release_label: formatDateBadge(m.release_date, 'In theaters'),

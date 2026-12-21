@@ -1,4 +1,5 @@
 import { tmdb } from '../api/tmdb.js';
+import { getTodayLocalIso, parseIsoDateParts } from '../utils/releaseDates.js';
 
 /**
  * Verified TMDB movie records for city theatrical slates.
@@ -124,7 +125,8 @@ export const VERIFIED_TMDB_MOVIES = {
     original_language: 'ja',
     dubbed_languages: ['ja'],
     genre_ids: [878, 27, 28],
-    release_date: '2026-11-03',
+    release_date: '2026-11-20',
+    full_release_date: '20 November 2026 (India)',
     poster_path: '/hSmIJluOJmTWvJs4d7kHRxjc8s8.jpg',
     vote_average: 7.6,
     popularity: 55,
@@ -136,7 +138,8 @@ export const VERIFIED_TMDB_MOVIES = {
     original_language: 'en',
     dubbed_languages: ['en'],
     genre_ids: [99],
-    release_date: '2026-10-16',
+    release_date: '2026-11-26',
+    full_release_date: '26 November 2026 (India)',
     poster_path: '/mVh3qkw2NUFxWWyF0G1hg2Wh0K5.jpg',
     vote_average: 8.3,
     popularity: 28,
@@ -160,10 +163,10 @@ export const VERIFIED_TMDB_MOVIES = {
     original_language: 'ta',
     dubbed_languages: ['ta'],
     genre_ids: [12, 35, 14],
-    release_date: '2026-12-18',
-    full_release_date: '18 December 2026 (India)',
+    release_date: '2027-01-01',
+    full_release_date: '1 January 2027 (India)',
     poster_path: '/zaVVxC1i3chs8ZX0GN38Bhdy91o.jpg',
-    vote_average: 7.4,
+    vote_average: 0,
     popularity: 26,
   },
   1145110: {
@@ -173,10 +176,10 @@ export const VERIFIED_TMDB_MOVIES = {
     original_language: 'hi',
     dubbed_languages: ['hi', 'ta', 'te'],
     genre_ids: [28, 53],
-    release_date: '2026-12-18',
-    full_release_date: '18 December 2026 (India)',
+    release_date: '2026-12-25',
+    full_release_date: '25 December 2026 (India)',
     poster_path: '/mCeqj456ZX9ylpdgOfUAdffF8xM.jpg',
-    vote_average: 8.2,
+    vote_average: 0,
     popularity: 68,
   },
   1504729: {
@@ -186,49 +189,41 @@ export const VERIFIED_TMDB_MOVIES = {
     original_language: 'ml',
     dubbed_languages: ['ml'],
     genre_ids: [80, 18, 53, 28],
-    release_date: '2026-12-18',
-    full_release_date: '18 December 2026 (India)',
+    release_date: '2026-12-24',
+    full_release_date: '24 December 2026 (India)',
     poster_path: '/7pu7DK7X1RxwimDee5dNPB2TMrV.jpg',
-    vote_average: 8.1,
+    vote_average: 0,
     popularity: 34,
-  },
-  894079: {
-    id: 894079,
-    media_type: 'movie',
-    title: 'Kannamoochi',
-    original_language: 'ta',
-    dubbed_languages: ['ta'],
-    genre_ids: [53, 27],
-    release_date: '2026-12-21',
-    full_release_date: '21 December 2026 (India)',
-    poster_path: '/qzXAazPUF51vosmPOv4JT1ZQlIP.jpg',
-    vote_average: 7.2,
-    popularity: 22,
   },
 };
 
 export const CITY_RUNNING_SLATES = {
   chennai: [
-    1003596, // Avengers: Doomsday
-    1170608, // Dune: Part Three
-    1675315, // Love Bite
-    1145110, // King
-    1404362, // Mr. Bhaarath
-    1503283, // Makkal Kaavalan
-    1648189, // Arivu
-    1489396, // Eetha
-    656908, // Ramayana: Rise of a Legend
-    1504729, // Athimanoharam
-    1827631, // Navoria
-    894079, // Kannamoochi
-    1213227, // Train
-    1381071, // Godzilla Minus Zero
-    1765072, // You Can See Everything
-    1209723, // Yeh Prem Mol Liya
+    1003596, // Avengers: Doomsday (17 Dec 2026)
+    1170608, // Dune: Part Three (18 Dec 2026)
+    1675315, // Love Bite (18 Dec 2026)
+    1404362, // Mr. Bhaarath (11 Dec 2026)
+    1648189, // Arivu (11 Dec 2026)
+    1503283, // Makkal Kaavalan (04 Dec 2026)
+    1489396, // Eetha (04 Dec 2026)
+    1213227, // Train (04 Dec 2026)
+    1209723, // Yeh Prem Mol Liya (27 Nov 2026)
+    1765072, // You Can See Everything (26 Nov 2026 IN)
+    1381071, // Godzilla Minus Zero (20 Nov 2026 IN)
+    656908, // Ramayana: Rise of a Legend (05 Nov 2026)
   ],
   kallakurichi: [1003596, 1675315, 1404362, 1648189],
   karaikal: [1003596, 1675315],
   puducherry: [1003596, 1170608, 1675315, 1404362, 1503283, 656908],
+};
+
+// Future releases kept separate until their actual India release date arrives
+export const CITY_UPCOMING_SLATES = {
+  chennai: [
+    1504729, // Athimanoharam (24 Dec 2026)
+    1145110, // King (25 Dec 2026)
+    1827631, // Navoria (01 Jan 2027)
+  ],
 };
 
 const METRO_CITY_IDS = new Set([
@@ -243,12 +238,24 @@ const METRO_CITY_IDS = new Set([
   'ahmedabad',
 ]);
 
+function hasFutureReleaseDate(movie, todayISO) {
+  const parsed = parseIsoDateParts(movie?.release_date || movie?.first_air_date);
+  return Boolean(parsed && parsed.iso > todayISO);
+}
+
 /**
  * Resolves the exact list of movies currently playing in the selected city.
- * For verified city slates (Chennai, Kallakurichi, Karaikal, Puducherry), returns ONLY those films.
- * For other towns/districts, scopes to that state's languages + active Indian theatrical releases.
+ * For verified city slates (Chennai, Kallakurichi, Karaikal, Puducherry), returns ONLY released films (release_date <= today).
+ * Future releases in CITY_UPCOMING_SLATES stay excluded until their actual India release date arrives.
+ * For other towns/districts, scopes to that state's languages + active released Indian theatrical films.
  */
-export function resolveCityRunningMovies(cityDetails, stateDetails, catalogMovies = []) {
+export function resolveCityRunningMovies(
+  cityDetails,
+  stateDetails,
+  catalogMovies = [],
+  referenceDate = new Date()
+) {
+  const todayISO = getTodayLocalIso(referenceDate);
   const cityId = (cityDetails?.id || '').toLowerCase();
   const catalogById = new Map();
   (catalogMovies || []).forEach((m) => {
@@ -256,20 +263,31 @@ export function resolveCityRunningMovies(cityDetails, stateDetails, catalogMovie
   });
 
   if (cityId && CITY_RUNNING_SLATES[cityId]) {
-    return CITY_RUNNING_SLATES[cityId].map((tmdbId) => {
-      const liveMatch = catalogById.get(tmdbId);
-      const verified = VERIFIED_TMDB_MOVIES[tmdbId];
-      if (liveMatch && verified) {
-        return {
-          ...verified,
-          ...liveMatch,
-          dubbed_languages: liveMatch.dubbed_languages || verified.dubbed_languages,
-          genre_ids: liveMatch.genre_ids?.length ? liveMatch.genre_ids : verified.genre_ids,
-          poster_path: liveMatch.poster_path || verified.poster_path,
-        };
-      }
-      return liveMatch || verified;
-    }).filter(Boolean);
+    const slateIds = [
+      ...CITY_RUNNING_SLATES[cityId],
+      ...(CITY_UPCOMING_SLATES[cityId] || []),
+    ];
+    const seenIds = new Set();
+    return slateIds
+      .map((tmdbId) => {
+        if (seenIds.has(tmdbId)) return null;
+        seenIds.add(tmdbId);
+        const liveMatch = catalogById.get(tmdbId);
+        const verified = VERIFIED_TMDB_MOVIES[tmdbId];
+        if (liveMatch && verified) {
+          return {
+            ...verified,
+            ...liveMatch,
+            release_date: verified.release_date || liveMatch.release_date,
+            full_release_date: verified.full_release_date || liveMatch.full_release_date,
+            dubbed_languages: liveMatch.dubbed_languages || verified.dubbed_languages,
+            genre_ids: liveMatch.genre_ids?.length ? liveMatch.genre_ids : verified.genre_ids,
+            poster_path: liveMatch.poster_path || verified.poster_path,
+          };
+        }
+        return liveMatch || verified;
+      })
+      .filter((m) => Boolean(m) && !hasFutureReleaseDate(m, todayISO));
   }
 
   // Merge regional catalog with verified local films when no explicit city slate exists
@@ -277,6 +295,7 @@ export function resolveCityRunningMovies(cityDetails, stateDetails, catalogMovie
   const seen = new Set();
   for (const m of catalogMovies || []) {
     if (!m?.id || seen.has(m.id)) continue;
+    if (hasFutureReleaseDate(m, todayISO)) continue;
     seen.add(m.id);
     unique.push(m);
   }

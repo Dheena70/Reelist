@@ -673,7 +673,7 @@ export const tmdb = {
           filterFutureTheatrical(hindi),
           filterFutureTheatrical(english),
           filterFutureTheatrical(upcoming),
-        ]),
+        ]).sort((a, b) => (a.release_date || '').localeCompare(b.release_date || '')),
       };
     }
 

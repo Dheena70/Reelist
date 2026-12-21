@@ -153,6 +153,58 @@ export const VERIFIED_TMDB_MOVIES = {
     vote_average: 6.2,
     popularity: 30,
   },
+  1827631: {
+    id: 1827631,
+    media_type: 'movie',
+    title: 'Navoria',
+    original_language: 'ta',
+    dubbed_languages: ['ta'],
+    genre_ids: [12, 35, 14],
+    release_date: '2026-12-18',
+    full_release_date: '18 December 2026 (India)',
+    poster_path: '/zaVVxC1i3chs8ZX0GN38Bhdy91o.jpg',
+    vote_average: 7.4,
+    popularity: 26,
+  },
+  1145110: {
+    id: 1145110,
+    media_type: 'movie',
+    title: 'King',
+    original_language: 'hi',
+    dubbed_languages: ['hi', 'ta', 'te'],
+    genre_ids: [28, 53],
+    release_date: '2026-12-18',
+    full_release_date: '18 December 2026 (India)',
+    poster_path: '/mCeqj456ZX9ylpdgOfUAdffF8xM.jpg',
+    vote_average: 8.2,
+    popularity: 68,
+  },
+  1504729: {
+    id: 1504729,
+    media_type: 'movie',
+    title: 'Athimanoharam',
+    original_language: 'ml',
+    dubbed_languages: ['ml'],
+    genre_ids: [80, 18, 53, 28],
+    release_date: '2026-12-18',
+    full_release_date: '18 December 2026 (India)',
+    poster_path: '/7pu7DK7X1RxwimDee5dNPB2TMrV.jpg',
+    vote_average: 8.1,
+    popularity: 34,
+  },
+  894079: {
+    id: 894079,
+    media_type: 'movie',
+    title: 'Kannamoochi',
+    original_language: 'ta',
+    dubbed_languages: ['ta'],
+    genre_ids: [53, 27],
+    release_date: '2026-12-21',
+    full_release_date: '21 December 2026 (India)',
+    poster_path: '/qzXAazPUF51vosmPOv4JT1ZQlIP.jpg',
+    vote_average: 7.2,
+    popularity: 22,
+  },
 };
 
 export const CITY_RUNNING_SLATES = {
@@ -160,10 +212,15 @@ export const CITY_RUNNING_SLATES = {
     1003596, // Avengers: Doomsday
     1170608, // Dune: Part Three
     1675315, // Love Bite
+    1145110, // King
     1404362, // Mr. Bhaarath
     1503283, // Makkal Kaavalan
-    656908, // Ramayana: Rise of a Legend
+    1648189, // Arivu
     1489396, // Eetha
+    656908, // Ramayana: Rise of a Legend
+    1504729, // Athimanoharam
+    1827631, // Navoria
+    894079, // Kannamoochi
     1213227, // Train
     1381071, // Godzilla Minus Zero
     1765072, // You Can See Everything

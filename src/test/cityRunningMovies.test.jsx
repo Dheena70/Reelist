@@ -53,7 +53,7 @@ describe('City-Specific Running Movies & Direct Theater Lookup', () => {
     ]);
   });
 
-  it('shows strictly the 11 active running movies in Chennai and excludes ended Oct-Nov films', () => {
+  it('shows strictly the 16 active running movies in Chennai and excludes ended Oct-Nov films', () => {
     const stalePool = [
       { id: 901001, title: 'O.M: Operation Mole', original_language: 'ta', release_date: '2026-11-20', poster_path: '/om.jpg' },
       { id: 901002, title: 'Appa Kutty', original_language: 'ta', release_date: '2026-11-20', poster_path: '/ak.jpg' },
@@ -68,15 +68,20 @@ describe('City-Specific Running Movies & Direct Theater Lookup', () => {
       stalePool
     );
 
-    expect(chennaiFilms).toHaveLength(11);
+    expect(chennaiFilms).toHaveLength(16);
     expect(chennaiFilms.map((m) => m.title)).toEqual([
       'Avengers: Doomsday',
       'Dune: Part Three',
       'Love Bite',
+      'King',
       'Mr. Bhaarath',
       'Makkal Kaavalan',
-      'Ramayana: Rise of a Legend',
+      'Arivu',
       'Eetha',
+      'Ramayana: Rise of a Legend',
+      'Athimanoharam',
+      'Navoria',
+      'Kannamoochi',
       'Train',
       'Godzilla Minus Zero',
       'You Can See Everything',

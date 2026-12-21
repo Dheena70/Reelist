@@ -93,9 +93,82 @@ export const VERIFIED_TMDB_MOVIES = {
     vote_average: 9.1,
     popularity: 45,
   },
+  1489396: {
+    id: 1489396,
+    media_type: 'movie',
+    title: 'Eetha',
+    original_language: 'hi',
+    dubbed_languages: ['hi'],
+    genre_ids: [18],
+    release_date: '2026-12-04',
+    poster_path: '/fWyiD2s9bxwbpEv18FRDNNwStp4.jpg',
+    vote_average: 6.0,
+    popularity: 40,
+  },
+  1213227: {
+    id: 1213227,
+    media_type: 'movie',
+    title: 'Train',
+    original_language: 'ta',
+    dubbed_languages: ['ta'],
+    genre_ids: [28, 53, 9648],
+    release_date: '2026-12-04',
+    poster_path: '/kdR0jx7i8AmRn3UijWLb9j7osi2.jpg',
+    vote_average: 8.0,
+    popularity: 38,
+  },
+  1381071: {
+    id: 1381071,
+    media_type: 'movie',
+    title: 'Godzilla Minus Zero',
+    original_language: 'ja',
+    dubbed_languages: ['ja'],
+    genre_ids: [878, 27, 28],
+    release_date: '2026-11-03',
+    poster_path: '/hSmIJluOJmTWvJs4d7kHRxjc8s8.jpg',
+    vote_average: 7.6,
+    popularity: 55,
+  },
+  1765072: {
+    id: 1765072,
+    media_type: 'movie',
+    title: 'You Can See Everything',
+    original_language: 'en',
+    dubbed_languages: ['en'],
+    genre_ids: [99],
+    release_date: '2026-10-16',
+    poster_path: '/mVh3qkw2NUFxWWyF0G1hg2Wh0K5.jpg',
+    vote_average: 8.3,
+    popularity: 28,
+  },
+  1209723: {
+    id: 1209723,
+    media_type: 'movie',
+    title: 'Yeh Prem Mol Liya',
+    original_language: 'hi',
+    dubbed_languages: ['hi'],
+    genre_ids: [10749, 10751, 18],
+    release_date: '2026-11-27',
+    poster_path: '/f2XKJttm518cZMeUmOlC3cCZf0E.jpg',
+    vote_average: 6.2,
+    popularity: 30,
+  },
 };
 
 export const CITY_RUNNING_SLATES = {
+  chennai: [
+    1003596, // Avengers: Doomsday
+    1170608, // Dune: Part Three
+    1675315, // Love Bite
+    1404362, // Mr. Bhaarath
+    1503283, // Makkal Kaavalan
+    656908, // Ramayana: Rise of a Legend
+    1489396, // Eetha
+    1213227, // Train
+    1381071, // Godzilla Minus Zero
+    1765072, // You Can See Everything
+    1209723, // Yeh Prem Mol Liya
+  ],
   kallakurichi: [1003596, 1675315, 1404362, 1648189],
   karaikal: [1003596, 1675315],
   puducherry: [1003596, 1170608, 1675315, 1404362, 1503283, 656908],
@@ -115,7 +188,7 @@ const METRO_CITY_IDS = new Set([
 
 /**
  * Resolves the exact list of movies currently playing in the selected city.
- * For verified district slates (Kallakurichi, Karaikal, Puducherry), returns ONLY those films.
+ * For verified city slates (Chennai, Kallakurichi, Karaikal, Puducherry), returns ONLY those films.
  * For other towns/districts, scopes to that state's languages + active Indian theatrical releases.
  */
 export function resolveCityRunningMovies(cityDetails, stateDetails, catalogMovies = []) {

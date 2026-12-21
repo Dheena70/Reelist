@@ -464,8 +464,8 @@ export const tmdb = {
 
   catalogInTheaters: async (lang = 'all', signal) => {
     const todayISO = toLocalIsoDate(new Date());
-    const minISO = getRollingDateRange(65, 0).gte;
-    const strictPastISO = getRollingDateRange(75, 0).gte;
+    const minISO = getRollingDateRange(35, 0).gte;
+    const strictPastISO = getRollingDateRange(45, 0).gte;
 
     const filterReleasedInTheaters = (items, minVotes = 1) =>
       sortByMomentum(

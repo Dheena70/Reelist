@@ -53,6 +53,42 @@ describe('City-Specific Running Movies & Direct Theater Lookup', () => {
     ]);
   });
 
+  it('shows strictly the 11 active running movies in Chennai and excludes ended Oct-Nov films', () => {
+    const stalePool = [
+      { id: 901001, title: 'O.M: Operation Mole', original_language: 'ta', release_date: '2026-11-20', poster_path: '/om.jpg' },
+      { id: 901002, title: 'Appa Kutty', original_language: 'ta', release_date: '2026-11-20', poster_path: '/ak.jpg' },
+      { id: 901003, title: 'Scene', original_language: 'ta', release_date: '2026-11-06', poster_path: '/sc.jpg' },
+      { id: 901004, title: 'Clayface', original_language: 'en', release_date: '2026-10-23', poster_path: '/cf.jpg' },
+      { id: 901005, title: 'Udta Teer', original_language: 'hi', release_date: '2026-10-23', poster_path: '/ut.jpg' },
+    ];
+
+    const chennaiFilms = resolveCityRunningMovies(
+      { id: 'chennai', name: 'Chennai' },
+      { id: 'tn', name: 'Tamil Nadu', preferredLanguages: ['ta', 'en'] },
+      stalePool
+    );
+
+    expect(chennaiFilms).toHaveLength(11);
+    expect(chennaiFilms.map((m) => m.title)).toEqual([
+      'Avengers: Doomsday',
+      'Dune: Part Three',
+      'Love Bite',
+      'Mr. Bhaarath',
+      'Makkal Kaavalan',
+      'Ramayana: Rise of a Legend',
+      'Eetha',
+      'Train',
+      'Godzilla Minus Zero',
+      'You Can See Everything',
+      'Yeh Prem Mol Liya',
+    ]);
+    expect(chennaiFilms.some((m) => m.title === 'O.M: Operation Mole')).toBe(false);
+    expect(chennaiFilms.some((m) => m.title === 'Appa Kutty')).toBe(false);
+    expect(chennaiFilms.some((m) => m.title === 'Scene')).toBe(false);
+    expect(chennaiFilms.some((m) => m.title === 'Clayface')).toBe(false);
+    expect(chennaiFilms.some((m) => m.title === 'Udta Teer')).toBe(false);
+  });
+
   it('clicking a movie card in Movies In Kallakurichi immediately opens theater showtimes', () => {
     const onOpenShowtimes = vi.fn();
     const onSelectMovie = vi.fn();

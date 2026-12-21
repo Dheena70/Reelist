@@ -19,7 +19,7 @@ export const SPOTLIGHT_FILMS = [
     backdrop_path: '/rjZyftXMGmrMMxvbULQpacqhkSi.jpg',
     poster_path: '/73tLeWhmuXxpLvAIkhvy94h5HQ.jpg',
     vote_average: 6.2,
-    badge: 'Trending Spotlight',
+    badge: 'Trending #1',
     overview: 'A single day turns upside down in this high-energy action comedy now playing on screens.',
   },
   {
@@ -43,12 +43,12 @@ export const SPOTLIGHT_FILMS = [
     backdrop_path: '/7SGz2lSS2JC2vIsoyfjX9ubYntD.jpg',
     poster_path: '/s5nq2q5tB9N0nUYsZE9LR1BuQw6.jpg',
     vote_average: 6.5,
-    badge: 'Holiday Blockbuster',
+    badge: 'Trending #3',
     overview: 'An unlikely team races against the clock in a festive comedy adventure for everyone.',
   },
 ];
 
-const AUTO_SLIDE_MS = 4500;
+export const SPOTLIGHT_AUTO_SLIDE_MS = 3500;
 
 export default function SpotlightCarousel({
   onSelectMovie,
@@ -57,7 +57,7 @@ export default function SpotlightCarousel({
 }) {
   const [films, setFilms] = useState(SPOTLIGHT_FILMS);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+  const [isTouching, setIsTouching] = useState(false);
   const [touchStartX, setTouchStartX] = useState(null);
 
   // Hydrate live TMDB backdrops/ratings without blocking initial display
@@ -92,14 +92,14 @@ export default function SpotlightCarousel({
     };
   }, []);
 
-  // Auto-advance every 4.5s unless paused by hover/focus
+  // Auto-advance strictly every 3.5 seconds
   useEffect(() => {
-    if (isPaused || films.length <= 1) return undefined;
+    if (isTouching || films.length <= 1) return undefined;
     const timer = setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % films.length);
-    }, AUTO_SLIDE_MS);
+    }, SPOTLIGHT_AUTO_SLIDE_MS);
     return () => clearInterval(timer);
-  }, [isPaused, films.length]);
+  }, [isTouching, films.length]);
 
   const goPrev = () => {
     setActiveIndex((prev) => (prev - 1 + films.length) % films.length);
@@ -111,12 +111,11 @@ export default function SpotlightCarousel({
 
   const prevIndex = (activeIndex - 1 + films.length) % films.length;
   const nextIndex = (activeIndex + 1) % films.length;
-  const activeFilm = films[activeIndex] || films[0];
   const prevFilm = films[prevIndex];
   const nextFilm = films[nextIndex];
 
   const handleTouchStart = (e) => {
-    setIsPaused(true);
+    setIsTouching(true);
     setTouchStartX(e.touches?.[0]?.clientX ?? null);
   };
 
@@ -128,27 +127,22 @@ export default function SpotlightCarousel({
       else if (diff < -40) goPrev();
     }
     setTouchStartX(null);
-    setIsPaused(false);
+    setIsTouching(false);
   };
 
-  const activeBackdrop = backdropUrl(activeFilm?.backdrop_path, 'w1280');
   const prevBackdrop = backdropUrl(prevFilm?.backdrop_path, 'w780');
   const nextBackdrop = backdropUrl(nextFilm?.backdrop_path, 'w780');
-  const activePoster = posterUrl(activeFilm?.poster_path, 'w342');
-  const ratingValue = Number(activeFilm?.vote_average || 0);
 
   return (
     <section
       className="spotlight-carousel-wrap"
       aria-roledescription="carousel"
       aria-label="Trending Now Spotlight"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
       <div className="spotlight-carousel-stage">
-        {/* Left Peek Preview */}
+        {/* Left Side Preview Strip */}
         {prevFilm && (
           <button
             type="button"
@@ -161,87 +155,107 @@ export default function SpotlightCarousel({
           />
         )}
 
-        {/* Active Hero Slide */}
-        <div
-          className="spotlight-main-card"
-          key={activeFilm.id}
-        >
-          {activeBackdrop && (
-            <img
-              src={activeBackdrop}
-              alt={`${activeFilm.title} spotlight banner`}
-              className="spotlight-main-card__bg"
-              loading="eager"
-            />
-          )}
-          <div className="spotlight-main-card__scrim" />
+        {/* Sliding Billboard Viewport */}
+        <div className="spotlight-viewport">
+          <div
+            className="spotlight-track"
+            style={{
+              transform: `translateX(-${activeIndex * 100}%)`,
+            }}
+          >
+            {films.map((film, idx) => {
+              const slideBackdrop = backdropUrl(film.backdrop_path, 'w1280');
+              const slidePoster = posterUrl(film.poster_path, 'w342');
+              const ratingValue = Number(film.vote_average || 0);
 
-          <div className="spotlight-main-card__content">
-            {activePoster && (
-              <img
-                src={activePoster}
-                alt={`${activeFilm.title} poster`}
-                className="spotlight-main-card__poster"
-              />
-            )}
+              return (
+                <div
+                  key={film.id}
+                  className="spotlight-main-card"
+                  aria-hidden={idx !== activeIndex}
+                >
+                  {slideBackdrop && (
+                    <img
+                      src={slideBackdrop}
+                      alt={`${film.title} spotlight banner`}
+                      className="spotlight-main-card__bg"
+                      loading="eager"
+                    />
+                  )}
+                  <div className="spotlight-main-card__scrim" />
 
-            <div className="spotlight-main-card__info">
-              <div className="spotlight-main-card__badges">
-                <span className="spotlight-pill spotlight-pill--gold">
-                  <Sparkles size={11} />
-                  <span>{activeFilm.badge || 'Trending Film'}</span>
-                </span>
-                {ratingValue > 0 && (
-                  <span className="spotlight-pill spotlight-pill--rating">
-                    <Star size={11} fill="#f5c518" color="#f5c518" />
-                    <span>{ratingValue.toFixed(1)} / 10</span>
+                  <div className="spotlight-main-card__content">
+                    {slidePoster && (
+                      <img
+                        src={slidePoster}
+                        alt={`${film.title} poster`}
+                        className="spotlight-main-card__poster"
+                      />
+                    )}
+
+                    <div className="spotlight-main-card__info">
+                      <div className="spotlight-main-card__badges">
+                        <span className="spotlight-pill spotlight-pill--gold">
+                          <Sparkles size={11} />
+                          <span>{film.badge || 'Trending Film'}</span>
+                        </span>
+                        {ratingValue > 0 && (
+                          <span className="spotlight-pill spotlight-pill--rating">
+                            <Star size={11} fill="#f5c518" color="#f5c518" />
+                            <span>{ratingValue.toFixed(1)} / 10</span>
+                          </span>
+                        )}
+                        {film.release_date && (
+                          <span className="spotlight-pill">
+                            {film.release_date.slice(0, 4)}
+                          </span>
+                        )}
+                      </div>
+
+                      <h2 className="spotlight-main-card__title">{film.title}</h2>
+                      {film.overview && (
+                        <p className="spotlight-main-card__overview">
+                          {film.overview}
+                        </p>
+                      )}
+
+                      <div className="spotlight-main-card__actions">
+                        {onOpenShowtimes && (
+                          <button
+                            type="button"
+                            className="btn-primary spotlight-cta-btn"
+                            tabIndex={idx === activeIndex ? 0 : -1}
+                            onClick={() => onOpenShowtimes(film)}
+                          >
+                            <Ticket size={14} />
+                            <span>{isGuestPreview ? 'Sign In to Book (2D / 3D)' : 'Book Tickets (2D / 3D)'}</span>
+                          </button>
+                        )}
+                        {onSelectMovie && (
+                          <button
+                            type="button"
+                            className="btn-outline spotlight-secondary-btn"
+                            tabIndex={idx === activeIndex ? 0 : -1}
+                            onClick={() => onSelectMovie(film)}
+                          >
+                            <Play size={13} />
+                            <span>{isGuestPreview ? 'Preview Movie' : 'Trailer & Details'}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <span className="spotlight-slide-counter" aria-hidden="true">
+                    {idx + 1} / {films.length}
                   </span>
-                )}
-                {activeFilm.release_date && (
-                  <span className="spotlight-pill">
-                    {activeFilm.release_date.slice(0, 4)}
-                  </span>
-                )}
-              </div>
-
-              <h2 className="spotlight-main-card__title">{activeFilm.title}</h2>
-              {activeFilm.overview && (
-                <p className="spotlight-main-card__overview">
-                  {activeFilm.overview}
-                </p>
-              )}
-
-              <div className="spotlight-main-card__actions">
-                {onOpenShowtimes && (
-                  <button
-                    type="button"
-                    className="btn-primary spotlight-cta-btn"
-                    onClick={() => onOpenShowtimes(activeFilm)}
-                  >
-                    <Ticket size={14} />
-                    <span>{isGuestPreview ? 'Sign In to Book (2D / 3D)' : 'Book Tickets (2D / 3D)'}</span>
-                  </button>
-                )}
-                {onSelectMovie && (
-                  <button
-                    type="button"
-                    className="btn-outline spotlight-secondary-btn"
-                    onClick={() => onSelectMovie(activeFilm)}
-                  >
-                    <Play size={13} />
-                    <span>{isGuestPreview ? 'Preview Movie' : 'Trailer & Details'}</span>
-                  </button>
-                )}
-              </div>
-            </div>
+                </div>
+              );
+            })}
           </div>
-
-          <span className="spotlight-slide-counter" aria-hidden="true">
-            {activeIndex + 1} / {films.length}
-          </span>
         </div>
 
-        {/* Right Peek Preview */}
+        {/* Right Side Preview Strip */}
         {nextFilm && (
           <button
             type="button"

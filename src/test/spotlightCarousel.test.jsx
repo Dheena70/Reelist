@@ -1,7 +1,10 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import SpotlightCarousel, { SPOTLIGHT_FILMS } from '../components/SpotlightCarousel.jsx';
+import SpotlightCarousel, {
+  SPOTLIGHT_FILMS,
+  SPOTLIGHT_AUTO_SLIDE_MS,
+} from '../components/SpotlightCarousel.jsx';
 
 vi.mock('../api/tmdb.js', () => ({
   backdropUrl: (path) => (path ? `https://image.tmdb.org/t/p/w1280${path}` : null),
@@ -21,7 +24,8 @@ describe('Trending 3-Film SpotlightCarousel', () => {
     vi.clearAllMocks();
   });
 
-  it('features Bad Day, Avengers: Doomsday, and The Man with the Bag and auto-slides smoothly', () => {
+  it('features Bad Day, Avengers: Doomsday, and The Man with the Bag and auto-slides every 3.5 seconds', () => {
+    expect(SPOTLIGHT_AUTO_SLIDE_MS).toBe(3500);
     expect(SPOTLIGHT_FILMS.map((f) => f.title)).toEqual([
       'Bad Day',
       'Avengers: Doomsday',
@@ -38,25 +42,31 @@ describe('Trending 3-Film SpotlightCarousel', () => {
       />
     );
 
-    // Slide 1: Bad Day
-    expect(screen.getByRole('heading', { name: 'Bad Day' })).toBeDefined();
+    const tab1 = screen.getByRole('tab', { name: /Show Bad Day/i });
+    const tab2 = screen.getByRole('tab', { name: /Show Avengers: Doomsday/i });
+    const tab3 = screen.getByRole('tab', { name: /Show The Man with the Bag/i });
 
-    // Auto-advance -> Slide 2: Avengers: Doomsday
+    expect(tab1.getAttribute('aria-selected')).toBe('true');
+
+    // Auto-advance after 3.5s -> Slide 2: Avengers: Doomsday
     act(() => {
-      vi.advanceTimersByTime(4600);
+      vi.advanceTimersByTime(3500);
     });
-    expect(screen.getByRole('heading', { name: 'Avengers: Doomsday' })).toBeDefined();
+    expect(tab2.getAttribute('aria-selected')).toBe('true');
 
-    // Click next arrow -> Slide 3: The Man with the Bag
-    fireEvent.click(screen.getByRole('button', { name: /Next featured movie/i }));
-    expect(screen.getByRole('heading', { name: 'The Man with the Bag' })).toBeDefined();
+    // Auto-advance another 3.5s -> Slide 3: The Man with the Bag
+    act(() => {
+      vi.advanceTimersByTime(3500);
+    });
+    expect(tab3.getAttribute('aria-selected')).toBe('true');
 
-    // Clicking Book Tickets triggers onOpenShowtimes with active film
-    fireEvent.click(screen.getByRole('button', { name: /Book Tickets \(2D \/ 3D\)/i }));
+    // Clicking Book Tickets triggers onOpenShowtimes for The Man with the Bag
+    const bookBtn = screen.getByRole('button', { name: /Book Tickets \(2D \/ 3D\)/i });
+    fireEvent.click(bookBtn);
     expect(onOpenShowtimes).toHaveBeenCalledWith(expect.objectContaining({ title: 'The Man with the Bag' }));
 
-    // Clicking dot jumps to Avengers: Doomsday
-    fireEvent.click(screen.getByRole('tab', { name: /Show Avengers: Doomsday/i }));
-    expect(screen.getByRole('heading', { name: 'Avengers: Doomsday' })).toBeDefined();
+    // Clicking dot jumps cleanly back to Bad Day
+    fireEvent.click(tab1);
+    expect(tab1.getAttribute('aria-selected')).toBe('true');
   });
 });

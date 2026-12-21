@@ -987,7 +987,7 @@ export default function App() {
             ) : (
               /* Home / Explore View */
               <>
-                {(activeSection === 'trending' || activeSection === 'now_playing') && mediaType === 'movie' && (
+                {mediaType === 'movie' && (
                   <SpotlightCarousel
                     onSelectMovie={handleSelectMovie}
                     onOpenShowtimes={handleOpenShowtimes}

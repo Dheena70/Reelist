@@ -1,10 +1,87 @@
-import { MapPin, Mail } from 'lucide-react';
+import { MapPin, Mail, Headphones, Ticket, Film, Sparkles } from 'lucide-react';
 import { CONTACT_EMAIL } from '../config/constants.js';
 import { TOP_SEO_CITIES } from '../utils/cityRoutes.js';
 
-export default function Footer({ onOpenPrivacy, onOpenTerms, onOpenContact, onSelectCity, onSelectEvents }) {
+const FOOTER_GENRES = [
+  { id: 28, label: 'Action' },
+  { id: 35, label: 'Comedy' },
+  { id: 18, label: 'Drama' },
+  { id: 53, label: 'Thriller' },
+  { id: 878, label: 'Sci-Fi' },
+  { id: 27, label: 'Horror' },
+  { id: 10749, label: 'Romantic' },
+  { id: 14, label: 'Fantasy' },
+  { id: 9648, label: 'Mystery' },
+  { id: 10752, label: 'War' },
+];
+
+const FOOTER_LANGUAGES = [
+  { code: 'ta', label: 'Tamil' },
+  { code: 'te', label: 'Telugu' },
+  { code: 'hi', label: 'Hindi' },
+  { code: 'ml', label: 'Malayalam' },
+  { code: 'en', label: 'English' },
+  { code: 'kn', label: 'Kannada' },
+  { code: 'gu', label: 'Gujarati' },
+  { code: 'mr', label: 'Marathi' },
+  { code: 'bn', label: 'Bengali' },
+  { code: 'ko', label: 'Korean' },
+];
+
+export default function Footer({
+  onOpenPrivacy,
+  onOpenTerms,
+  onOpenContact,
+  onSelectCity,
+  onSelectEvents,
+  onSelectGenre,
+  onSelectLanguage,
+  onSelectSection,
+  onOpenMyTickets,
+}) {
   return (
     <footer className="site-footer" role="contentinfo" aria-label="Reelist Entertainment footer">
+      {/* Top Partner / Support CTA Strip */}
+      <div className="footer-cta-strip">
+        <div className="site-footer__container footer-cta-strip__inner">
+          <div className="footer-cta-strip__text">
+            <Sparkles size={16} color="#e8b54d" />
+            <span>
+              <strong>List your Show</strong> — Host a concert, comedy night, sports event or theatre show on Reelist.
+            </span>
+          </div>
+          <button type="button" className="btn-primary footer-cta-btn" onClick={onOpenContact}>
+            Contact today!
+          </button>
+        </div>
+      </div>
+
+      {/* 3-Icon Trust Strip */}
+      <div className="footer-trust-strip">
+        <div className="site-footer__container footer-trust-grid">
+          <button type="button" className="footer-trust-item" onClick={onOpenContact}>
+            <Headphones size={22} />
+            <span>24/7 SUPPORT</span>
+          </button>
+          <button
+            type="button"
+            className="footer-trust-item"
+            onClick={() => (onOpenMyTickets ? onOpenMyTickets() : onOpenContact?.())}
+          >
+            <Ticket size={22} />
+            <span>VIEW &amp; DOWNLOAD M-TICKETS</span>
+          </button>
+          <button
+            type="button"
+            className="footer-trust-item"
+            onClick={() => (onSelectEvents ? onSelectEvents() : onOpenContact?.())}
+          >
+            <Film size={22} />
+            <span>MOVIES, STREAM &amp; LIVE EVENTS</span>
+          </button>
+        </div>
+      </div>
+
       <div className="site-footer__container">
         <div className="site-footer__grid">
           {/* Column 1: Brand & Office */}
@@ -104,6 +181,62 @@ export default function Footer({ onOpenPrivacy, onOpenTerms, onOpenContact, onSe
               <p className="footer-tmdb-text">
                 This product uses the TMDB API but is not endorsed or certified by TMDB. Film artwork, posters, and trailers remain copyright of their respective studios.
               </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Discovery Directory Rows (Genres, Languages, Exclusives) */}
+        <div className="footer-directory-block">
+          <div className="footer-directory-row">
+            <span className="footer-directory-label">MOVIES BY GENRE</span>
+            <div className="footer-directory-items">
+              {FOOTER_GENRES.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  className="footer-dir-link"
+                  onClick={() => onSelectGenre?.(g.id)}
+                >
+                  {g.label} Movies
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="footer-directory-row">
+            <span className="footer-directory-label">MOVIES BY LANGUAGE</span>
+            <div className="footer-directory-items">
+              {FOOTER_LANGUAGES.map((l) => (
+                <button
+                  key={l.code}
+                  type="button"
+                  className="footer-dir-link"
+                  onClick={() => onSelectLanguage?.(l.code)}
+                >
+                  Movies in {l.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="footer-directory-row">
+            <span className="footer-directory-label">REELIST EXCLUSIVES</span>
+            <div className="footer-directory-items">
+              <button type="button" className="footer-dir-link" onClick={() => onSelectSection?.('now_playing')}>
+                In Theatres
+              </button>
+              <button type="button" className="footer-dir-link" onClick={() => onSelectSection?.('upcoming')}>
+                Coming Soon
+              </button>
+              <button type="button" className="footer-dir-link" onClick={() => onSelectSection?.('stream')}>
+                Reelist Stream
+              </button>
+              <button type="button" className="footer-dir-link" onClick={() => onSelectEvents?.()}>
+                Live Events
+              </button>
+              <button type="button" className="footer-dir-link" onClick={() => onSelectSection?.('top_rated')}>
+                Top Rated
+              </button>
             </div>
           </div>
         </div>

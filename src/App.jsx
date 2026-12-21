@@ -44,6 +44,7 @@ import Footer from './components/Footer.jsx';
 import CookieBanner from './components/CookieBanner.jsx';
 import SpotlightCarousel from './components/SpotlightCarousel.jsx';
 import MovieFiltersSidebar from './components/MovieFiltersSidebar.jsx';
+import HomeShowcaseSections from './components/HomeShowcaseSections.jsx';
 import {
   clearLegacyLocalUserData,
   addToWatchlist,
@@ -125,6 +126,8 @@ export default function App() {
   const [catalogFormats, setCatalogFormats] = useState([]);
   const [mobileHomeFiltersOpen, setMobileHomeFiltersOpen] = useState(false);
   const [boardInitialMode, setBoardInitialMode] = useState('movies_grid');
+  const [eventsFilterCategory, setEventsFilterCategory] = useState('all');
+  const [eventsPreselectId, setEventsPreselectId] = useState(null);
   const [movies, setMovies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -1147,6 +1150,8 @@ export default function App() {
                         className={`format-switch-btn ${activeSection === 'events' ? 'is-active' : ''}`}
                         onClick={() => {
                           setActiveSection('events');
+                          setEventsFilterCategory('all');
+                          setEventsPreselectId(null);
                           setMediaType('movie');
                           pushPathRoute('/events');
                         }}
@@ -1269,6 +1274,8 @@ export default function App() {
                         currentUser={currentUser}
                         onRequireAuth={requireAuth}
                         selectedCityId={selectedCityId}
+                        initialCategory={eventsFilterCategory}
+                        initialEventId={eventsPreselectId}
                       />
                     </Suspense>
                   ) : activeSection === 'now_playing' && currentUser ? (
@@ -1297,6 +1304,45 @@ export default function App() {
                         onRetry={handleRetry}
                       />
                     </Suspense>
+                  ) : activeSection === 'trending' && currentUser && mediaType === 'movie' ? (
+                    <HomeShowcaseSections
+                      trendingMovies={displayedCatalogMovies}
+                      loadingTrending={loading}
+                      cityDetails={selectedCityDetails}
+                      stateDetails={activeState}
+                      currentUser={currentUser}
+                      onSelectMovie={handleSelectMovie}
+                      onOpenShowtimes={handleOpenShowtimes}
+                      onSeeAllMovies={() => {
+                        setBoardInitialMode('movies_grid');
+                        setActiveSection('now_playing');
+                        setMediaType('movie');
+                        pushPathRoute(selectedCityId ? `/movies/${selectedCityId}` : '/in-theatres');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      onOpenStream={() => {
+                        setActiveSection('stream');
+                        setMediaType('movie');
+                        pushPathRoute('/stream');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      onOpenEventsCategory={(catId) => {
+                        setEventsFilterCategory(catId || 'all');
+                        setEventsPreselectId(null);
+                        setActiveSection('events');
+                        setMediaType('movie');
+                        pushPathRoute('/events');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      onOpenEventBooking={(evt) => {
+                        setEventsFilterCategory(evt?.category || 'all');
+                        setEventsPreselectId(evt?.id || null);
+                        setActiveSection('events');
+                        setMediaType('movie');
+                        pushPathRoute('/events');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                    />
                   ) : currentUser && mediaType === 'movie' ? (
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '0.65rem', flexWrap: 'wrap' }}>
@@ -1414,9 +1460,50 @@ export default function App() {
                 requireAuth('Sign in or continue with Google to explore and book Live Events');
                 return;
               }
+              setEventsFilterCategory('all');
+              setEventsPreselectId(null);
               setActiveSection('events');
               setMediaType('movie');
               pushPathRoute('/events');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenMyTickets={() => {
+              if (!currentUser) {
+                requireAuth('Sign in to view and download your M-Tickets');
+                return;
+              }
+              setShowMyTicketsModal(true);
+            }}
+            onSelectGenre={(gid) => {
+              if (!currentUser) {
+                requireAuth('Sign in to filter movies by genre');
+                return;
+              }
+              setCatalogGenreIds([gid]);
+              setActiveSection('upcoming');
+              setMediaType('movie');
+              pushPathRoute('/coming-soon');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onSelectLanguage={(code) => {
+              if (!currentUser) {
+                requireAuth('Sign in to filter movies by language');
+                return;
+              }
+              setCatalogLanguage(code);
+              setActiveSection('now_playing');
+              setMediaType('movie');
+              pushPathRoute(selectedCityId ? `/movies/${selectedCityId}` : '/in-theatres');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onSelectSection={(sec) => {
+              if (!currentUser) {
+                requireAuth('Sign in to explore Reelist sections');
+                return;
+              }
+              setActiveSection(sec);
+              setMediaType('movie');
+              pushPathRoute(sec === 'now_playing' ? (selectedCityId ? `/movies/${selectedCityId}` : '/in-theatres') : `/${sec.replace('_', '-')}`);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />

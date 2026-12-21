@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Calendar,
   MapPin,
@@ -43,11 +43,37 @@ function getCategoryIcon(categoryId) {
   return Sparkles;
 }
 
-export default function EventsSection({ currentUser, onRequireAuth }) {
-  const [category, setCategory] = useState('all');
+export default function EventsSection({
+  currentUser,
+  onRequireAuth,
+  initialCategory = 'all',
+  initialEventId = null,
+}) {
+  const [category, setCategory] = useState(initialCategory || 'all');
   const [cityFilter, setCityFilter] = useState('all');
-  const [activeEvent, setActiveEvent] = useState(null);
-  const [selectedTierId, setSelectedTierId] = useState('');
+  const [activeEvent, setActiveEvent] = useState(() => {
+    if (!initialEventId) return null;
+    return LIVE_EVENTS.find((e) => e.id === initialEventId) || null;
+  });
+  const [selectedTierId, setSelectedTierId] = useState(() => {
+    if (!initialEventId) return '';
+    return LIVE_EVENTS.find((e) => e.id === initialEventId)?.tiers?.[0]?.id || '';
+  });
+
+  useEffect(() => {
+    if (initialCategory) {
+      setCategory(initialCategory);
+    }
+  }, [initialCategory]);
+
+  useEffect(() => {
+    if (!initialEventId) return;
+    const found = LIVE_EVENTS.find((e) => e.id === initialEventId);
+    if (found) {
+      setActiveEvent(found);
+      setSelectedTierId(found.tiers?.[0]?.id || '');
+    }
+  }, [initialEventId]);
   const [passCount, setPassCount] = useState(1);
   const [promoInput, setPromoInput] = useState('');
   const [appliedPromo, setAppliedPromo] = useState(null);

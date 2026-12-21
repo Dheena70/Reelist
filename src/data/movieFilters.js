@@ -72,7 +72,13 @@ export function filterMoviesBySelections(
       const spoken = Array.isArray(m.spoken_languages)
         ? m.spoken_languages.map((s) => String(s?.iso_639_1 || '').toLowerCase())
         : [];
-      const hasLang = langSet.has(orig) || spoken.some((code) => langSet.has(code));
+      const dubbed = Array.isArray(m.dubbed_languages)
+        ? m.dubbed_languages.map((d) => String(d || '').toLowerCase())
+        : [];
+      const hasLang =
+        langSet.has(orig) ||
+        spoken.some((code) => langSet.has(code)) ||
+        dubbed.some((code) => langSet.has(code));
       if (!hasLang) return false;
     }
 

@@ -38,11 +38,17 @@ describe('Movies Filters Sidebar & Quick Language Strip', () => {
     },
   ];
 
-  it('filters movies accurately by Language and Genre chips and resolves 2D/3D format', () => {
+  it('filters movies accurately by Language (including dubbed_languages) and Genre chips and resolves 2D/3D format', () => {
     expect(MOVIE_LANGUAGE_CHIPS.length).toBeGreaterThanOrEqual(12);
     expect(MOVIE_GENRE_CHIPS.length).toBeGreaterThanOrEqual(15);
     expect(MOVIE_FORMAT_CHIPS.map((f) => f.label)).toContain('IMAX 3D');
 
+    const withDubs = [
+      { ...sampleMovies[0], dubbed_languages: ['en', 'ta', 'hi', 'te'] },
+      sampleMovies[1],
+      sampleMovies[2],
+    ];
+    expect(filterMoviesBySelections(withDubs, { languages: ['ta'] })).toHaveLength(2);
     expect(filterMoviesBySelections(sampleMovies, { languages: ['ta'] })).toHaveLength(1);
     expect(filterMoviesBySelections(sampleMovies, { genreIds: [28] })).toHaveLength(2);
     expect(filterMoviesBySelections(sampleMovies, { languages: ['hi'], genreIds: [53] })).toHaveLength(1);

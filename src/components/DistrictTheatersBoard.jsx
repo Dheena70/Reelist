@@ -8,21 +8,19 @@ import {
   Loader2,
   Info,
   Ticket,
-  ChevronDown,
-  ChevronUp,
   ChevronRight,
   SlidersHorizontal,
 } from 'lucide-react';
 import { getTheatersForCity } from '../data/theaters.js';
 import {
   MOVIE_LANGUAGE_CHIPS,
-  MOVIE_GENRE_CHIPS,
   MOVIE_FORMAT_CHIPS,
   filterMoviesBySelections,
   getSelectedFormatDimension,
   getLanguageChipLabel,
 } from '../data/movieFilters.js';
 import MovieGrid from './MovieGrid.jsx';
+import MovieFiltersSidebar from './MovieFiltersSidebar.jsx';
 
 function prioritizeMoviesForState(movies, preferredLanguages = []) {
   if (!Array.isArray(movies) || movies.length === 0) return [];
@@ -61,22 +59,22 @@ export default function DistrictTheatersBoard({
   catalogLanguage = 'all',
   onCatalogLanguageChange,
   onOpenComingSoon,
+  initialBoardMode = 'movies_grid',
 }) {
-  const [boardMode, setBoardMode] = useState('movies_grid'); // 'movies_grid' | 'by_theaters'
+  const [boardMode, setBoardMode] = useState(initialBoardMode); // 'movies_grid' | 'by_theaters'
   const [filterQuery, setFilterQuery] = useState('');
   const [selectedLanguages, setSelectedLanguages] = useState(() => parseCatalogLangList(catalogLanguage));
   const [selectedGenreIds, setSelectedGenreIds] = useState([]);
   const [selectedFormats, setSelectedFormats] = useState([]);
-  const [openSections, setOpenSections] = useState({
-    languages: true,
-    genres: true,
-    format: true,
-  });
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   useEffect(() => {
     setSelectedLanguages(parseCatalogLangList(catalogLanguage));
   }, [catalogLanguage]);
+
+  useEffect(() => {
+    if (initialBoardMode) setBoardMode(initialBoardMode);
+  }, [initialBoardMode]);
 
   const cityName = (cityDetails?.name || '').replace(/\s*\([^)]*\)/, '');
   const stateName = stateDetails?.name || '';
@@ -147,7 +145,7 @@ export default function DistrictTheatersBoard({
           .filter(Boolean);
         if (hardwareSpecs.length > 0) {
           const matchesSpec = hardwareSpecs.some((kw) => theaterFmt.includes(kw));
-          if (!matchesSpec) return true; // Keep local cinemas visible so user always has booking options
+          if (!matchesSpec) return true;
         }
       }
       return true;
@@ -166,10 +164,6 @@ export default function DistrictTheatersBoard({
 
   const handleOpenMovieShowtimes = (movie) => {
     onOpenShowtimes?.(movie, bookingPrefs);
-  };
-
-  const toggleAccordion = (key) => {
-    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
   return (
@@ -279,156 +273,21 @@ export default function DistrictTheatersBoard({
 
       {boardMode === 'movies_grid' ? (
         <div className="bms-catalog-layout">
-          {/* Left Column: Collapsible Filters (Languages, Genres, Format, Browse by Cinemas) */}
-          <aside
-            className={`bms-filters-sidebar ${mobileFiltersOpen ? 'is-mobile-open' : ''}`}
-            aria-label="Movie Filters"
-          >
-            <div className="bms-filters-header">
-              <h3 className="bms-filters-title">Filters</h3>
-              {activeFilterCount > 0 && (
-                <button
-                  type="button"
-                  className="bms-filter-clear-btn"
-                  onClick={resetAllMovieFilters}
-                >
-                  Clear All
-                </button>
-              )}
-            </div>
-
-            {/* 1. Languages Filter Card */}
-            <div className="bms-filter-card">
-              <div className="bms-filter-card__head">
-                <button
-                  type="button"
-                  className="bms-filter-accordion-btn"
-                  onClick={() => toggleAccordion('languages')}
-                  aria-expanded={openSections.languages}
-                >
-                  {openSections.languages ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                  <span>Languages</span>
-                </button>
-                <button
-                  type="button"
-                  className="bms-filter-clear-btn"
-                  onClick={clearLanguages}
-                >
-                  Clear
-                </button>
-              </div>
-              {openSections.languages && (
-                <div className="bms-filter-chips-grid">
-                  {MOVIE_LANGUAGE_CHIPS.map((lang) => {
-                    const isActive = selectedLanguages.includes(lang.code);
-                    return (
-                      <button
-                        key={lang.code}
-                        type="button"
-                        aria-pressed={isActive}
-                        className={`bms-filter-chip ${isActive ? 'is-active' : ''}`}
-                        onClick={() => toggleLanguage(lang.code)}
-                      >
-                        {lang.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* 2. Genres Filter Card */}
-            <div className="bms-filter-card">
-              <div className="bms-filter-card__head">
-                <button
-                  type="button"
-                  className="bms-filter-accordion-btn"
-                  onClick={() => toggleAccordion('genres')}
-                  aria-expanded={openSections.genres}
-                >
-                  {openSections.genres ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                  <span>Genres</span>
-                </button>
-                <button
-                  type="button"
-                  className="bms-filter-clear-btn"
-                  onClick={() => setSelectedGenreIds([])}
-                >
-                  Clear
-                </button>
-              </div>
-              {openSections.genres && (
-                <div className="bms-filter-chips-grid">
-                  {MOVIE_GENRE_CHIPS.map((genre) => {
-                    const isActive = selectedGenreIds.includes(genre.id);
-                    return (
-                      <button
-                        key={genre.id}
-                        type="button"
-                        aria-pressed={isActive}
-                        className={`bms-filter-chip ${isActive ? 'is-active' : ''}`}
-                        onClick={() => toggleGenre(genre.id)}
-                      >
-                        {genre.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* 3. Format Filter Card */}
-            <div className="bms-filter-card">
-              <div className="bms-filter-card__head">
-                <button
-                  type="button"
-                  className="bms-filter-accordion-btn"
-                  onClick={() => toggleAccordion('format')}
-                  aria-expanded={openSections.format}
-                >
-                  {openSections.format ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                  <span>Format</span>
-                </button>
-                <button
-                  type="button"
-                  className="bms-filter-clear-btn"
-                  onClick={() => setSelectedFormats([])}
-                >
-                  Clear
-                </button>
-              </div>
-              {openSections.format && (
-                <div className="bms-filter-chips-grid">
-                  {MOVIE_FORMAT_CHIPS.map((fmt) => {
-                    const isActive = selectedFormats.includes(fmt.id);
-                    return (
-                      <button
-                        key={fmt.id}
-                        type="button"
-                        aria-pressed={isActive}
-                        className={`bms-filter-chip ${isActive ? 'is-active' : ''}`}
-                        onClick={() => toggleFormat(fmt.id)}
-                      >
-                        {fmt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* 4. Browse by Cinemas Button */}
-            {cityDetails?.id && (
-              <button
-                type="button"
-                className="bms-browse-cinemas-btn"
-                onClick={() => setBoardMode('by_theaters')}
-              >
-                <Building2 size={14} />
-                <span>Browse by Cinemas</span>
-              </button>
-            )}
-          </aside>
+          <MovieFiltersSidebar
+            selectedLanguages={selectedLanguages}
+            onToggleLanguage={toggleLanguage}
+            onClearLanguages={clearLanguages}
+            selectedGenreIds={selectedGenreIds}
+            onToggleGenre={toggleGenre}
+            onClearGenres={() => setSelectedGenreIds([])}
+            selectedFormats={selectedFormats}
+            onToggleFormat={toggleFormat}
+            onClearFormats={() => setSelectedFormats([])}
+            onClearAll={resetAllMovieFilters}
+            showBrowseByCinemas={Boolean(cityDetails?.id)}
+            onBrowseByCinemas={() => setBoardMode('by_theaters')}
+            mobileOpen={mobileFiltersOpen}
+          />
 
           {/* Right Column: Movies In <City> + Quick Language Chips + Coming Soon Strip + Movie Grid */}
           <div className="bms-movies-main">

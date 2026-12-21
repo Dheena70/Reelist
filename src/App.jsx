@@ -13,8 +13,15 @@ import {
   Smartphone,
   MapPin,
   ChevronDown,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { tmdb, getLanguageLabel } from './api/tmdb.js';
+import {
+  MOVIE_LANGUAGE_CHIPS,
+  filterMoviesBySelections,
+  getSelectedFormatDimension,
+  getLanguageChipLabel,
+} from './data/movieFilters.js';
 import { analytics } from './api/analytics.js';
 import { hasPersistedSession, getSupabase } from './lib/supabase.js';
 import { updatePageMeta } from './utils/meta.js';
@@ -36,6 +43,7 @@ import ArtistSpotlight from './components/ArtistSpotlight.jsx';
 import Footer from './components/Footer.jsx';
 import CookieBanner from './components/CookieBanner.jsx';
 import SpotlightCarousel from './components/SpotlightCarousel.jsx';
+import MovieFiltersSidebar from './components/MovieFiltersSidebar.jsx';
 import {
   clearLegacyLocalUserData,
   addToWatchlist,
@@ -113,6 +121,10 @@ export default function App() {
   const [topRatedSource, setTopRatedSource] = useState('tmdb'); // 'tmdb' | 'reelist'
   const [mediaType, setMediaType] = useState('movie'); // 'movie' | 'tv'
   const [catalogLanguage, setCatalogLanguage] = useState('all');
+  const [catalogGenreIds, setCatalogGenreIds] = useState([]);
+  const [catalogFormats, setCatalogFormats] = useState([]);
+  const [mobileHomeFiltersOpen, setMobileHomeFiltersOpen] = useState(false);
+  const [boardInitialMode, setBoardInitialMode] = useState('movies_grid');
   const [movies, setMovies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -183,6 +195,7 @@ export default function App() {
 
   const handleSelectCityRoute = useCallback((cityId) => {
     setSelectedCityId(cityId);
+    setBoardInitialMode('movies_grid');
     if (cityId) {
       setSelectedStateId(getStateForCity(cityId)?.id || '');
       saveCity(cityId);
@@ -314,9 +327,53 @@ export default function App() {
     }
   }, [show404Page, activeLegalModal, selectedId, activeQuery, movies, publicProfileUsername, activeSection, selectedCityId]);
 
+  const selectedLanguagesList = useMemo(() => {
+    if (!catalogLanguage || catalogLanguage === 'all') return [];
+    return String(catalogLanguage)
+      .split('|')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+  }, [catalogLanguage]);
+
   const displayedCatalogMovies = useMemo(() => {
-    return movies;
-  }, [movies]);
+    if (mediaType !== 'movie') return movies;
+    return filterMoviesBySelections(movies, {
+      languages: selectedLanguagesList,
+      genreIds: catalogGenreIds,
+    });
+  }, [movies, mediaType, selectedLanguagesList, catalogGenreIds]);
+
+  const toggleCatalogLangChip = useCallback((code) => {
+    const clean = String(code).toLowerCase();
+    const next = selectedLanguagesList.includes(clean)
+      ? selectedLanguagesList.filter((c) => c !== clean)
+      : [...selectedLanguagesList, clean];
+    setCatalogLanguage(next.length > 0 ? next.join('|') : 'all');
+  }, [selectedLanguagesList]);
+
+  const toggleCatalogGenreChip = useCallback((gid) => {
+    setCatalogGenreIds((prev) =>
+      prev.includes(gid) ? prev.filter((id) => id !== gid) : [...prev, gid]
+    );
+  }, []);
+
+  const toggleCatalogFormatChip = useCallback((fid) => {
+    setCatalogFormats((prev) =>
+      prev.includes(fid) ? prev.filter((id) => id !== fid) : [...prev, fid]
+    );
+  }, []);
+
+  const resetCatalogFilters = useCallback(() => {
+    setCatalogLanguage('all');
+    setCatalogGenreIds([]);
+    setCatalogFormats([]);
+  }, []);
+
+  const homeBookingPrefs = useMemo(() => {
+    const dim = getSelectedFormatDimension(catalogFormats);
+    const lang = selectedLanguagesList.length === 1 ? getLanguageChipLabel(selectedLanguagesList[0]) : undefined;
+    return { dimension: dim || undefined, language: lang };
+  }, [catalogFormats, selectedLanguagesList]);
 
   const syncUserState = () => {
     const user = analytics.getCurrentUser();
@@ -1224,6 +1281,7 @@ export default function App() {
                         error={error}
                         currentUser={currentUser}
                         catalogLanguage={catalogLanguage}
+                        initialBoardMode={boardInitialMode}
                         onCatalogLanguageChange={(nextLang) => setCatalogLanguage(nextLang || 'all')}
                         onOpenComingSoon={() => {
                           setActiveSection('upcoming');
@@ -1239,6 +1297,85 @@ export default function App() {
                         onRetry={handleRetry}
                       />
                     </Suspense>
+                  ) : currentUser && mediaType === 'movie' ? (
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '0.65rem', flexWrap: 'wrap' }}>
+                        <div className="bms-lang-strip" role="group" aria-label="Quick language filter">
+                          {MOVIE_LANGUAGE_CHIPS.map((lang) => {
+                            const isActive = selectedLanguagesList.includes(lang.code);
+                            return (
+                              <button
+                                key={lang.code}
+                                type="button"
+                                aria-pressed={isActive}
+                                className={`bms-lang-pill ${isActive ? 'is-active' : ''}`}
+                                onClick={() => toggleCatalogLangChip(lang.code)}
+                              >
+                                {lang.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <button
+                          type="button"
+                          className="bms-mobile-filter-toggle"
+                          onClick={() => setMobileHomeFiltersOpen((v) => !v)}
+                          aria-expanded={mobileHomeFiltersOpen}
+                        >
+                          <SlidersHorizontal size={13} />
+                          <span>
+                            Filters{selectedLanguagesList.length + catalogGenreIds.length + catalogFormats.length > 0
+                              ? ` (${selectedLanguagesList.length + catalogGenreIds.length + catalogFormats.length})`
+                              : ''}
+                          </span>
+                        </button>
+                      </div>
+
+                      <div className="bms-catalog-layout">
+                        <MovieFiltersSidebar
+                          selectedLanguages={selectedLanguagesList}
+                          onToggleLanguage={toggleCatalogLangChip}
+                          onClearLanguages={() => setCatalogLanguage('all')}
+                          selectedGenreIds={catalogGenreIds}
+                          onToggleGenre={toggleCatalogGenreChip}
+                          onClearGenres={() => setCatalogGenreIds([])}
+                          selectedFormats={catalogFormats}
+                          onToggleFormat={toggleCatalogFormatChip}
+                          onClearFormats={() => setCatalogFormats([])}
+                          onClearAll={resetCatalogFilters}
+                          mobileOpen={mobileHomeFiltersOpen}
+                          browseCinemasLabel={selectedCityShort ? `Browse Cinemas (${selectedCityShort})` : 'Browse by Cinemas'}
+                          onBrowseByCinemas={() => {
+                            if (!selectedCityId) {
+                              setShowCityPickerModal(true);
+                              return;
+                            }
+                            setBoardInitialMode('by_theaters');
+                            setActiveSection('now_playing');
+                            setMediaType('movie');
+                            pushPathRoute(`/movies/${selectedCityId}`);
+                          }}
+                        />
+
+                        <div className="bms-movies-main">
+                          <MovieGrid
+                            movies={displayedCatalogMovies}
+                            loading={loading}
+                            error={error}
+                            emptyLabel={
+                              activeSection === 'top_rated' && topRatedSource === 'reelist'
+                                ? 'Not enough votes yet. Reelist Community Top Rated requires a minimum of 25 ratings per title to ensure fair scoring.'
+                                : 'No titles match those filters. Try clearing a filter.'
+                            }
+                            onSelect={handleSelectMovie}
+                            onOpenShowtimes={(movie) => handleOpenShowtimes(movie, homeBookingPrefs)}
+                            showShowtimes={Boolean(currentUser) && mediaType !== 'tv' && activeSection !== 'stream'}
+                            isGuestPreview={!currentUser}
+                            onRetry={handleRetry}
+                          />
+                        </div>
+                      </div>
+                    </div>
                   ) : (
                     <MovieGrid
                       movies={displayedCatalogMovies}

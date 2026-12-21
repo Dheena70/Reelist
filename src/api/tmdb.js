@@ -480,7 +480,7 @@ export const tmdb = {
               ((m.vote_count || 0) >= minVotes ||
                 (minVotes <= 1 &&
                   ['ta', 'te', 'ml', 'kn', 'hi'].includes(m.original_language) &&
-                  (m.popularity || 0) >= 5))
+                  (m.popularity || 0) >= 1.5))
           )
           .map((m) => ({
             ...m,
@@ -490,8 +490,20 @@ export const tmdb = {
       );
 
     if (lang === 'all') {
-      const [liveNowPlaying, south, hindi, english] = await Promise.all([
+      const tamilRecentGte = getRollingDateRange(35, 0).gte;
+      const [liveNowPlaying, tamilRecent, south, hindi, english] = await Promise.all([
         safeResults(tmdbGet('/movie/now_playing', { page: 1, region: 'IN' }, signal)),
+        safeResults(
+          tmdbGet('/discover/movie', {
+            with_original_language: 'ta',
+            region: 'IN',
+            with_release_type: '2|3',
+            'release_date.gte': tamilRecentGte,
+            'release_date.lte': todayISO,
+            sort_by: 'popularity.desc',
+            page: 1,
+          }, signal)
+        ),
         safeResults(
           tmdbGet('/discover/movie', {
             with_original_language: 'ta|te|ml|kn',
@@ -533,6 +545,7 @@ export const tmdb = {
       return {
         results: interleaveResults([
           filterReleasedInTheaters(liveNowPlaying, 1),
+          filterReleasedInTheaters(tamilRecent, 1),
           filterReleasedInTheaters(south, 1),
           filterReleasedInTheaters(hindi, 1),
           filterReleasedInTheaters(english, 5),
@@ -560,7 +573,15 @@ export const tmdb = {
         }, signal)
       ),
     ]);
-    const liveLangNow = liveNowPlaying.filter((m) => langSet.has((m?.original_language || '').toLowerCase()));
+    const liveLangNow = liveNowPlaying
+      .map((m) => applyManualOverrides(m))
+      .filter((m) => {
+        const orig = (m?.original_language || '').toLowerCase();
+        const dubs = Array.isArray(m?.dubbed_languages)
+          ? m.dubbed_languages.map((d) => String(d).toLowerCase())
+          : [];
+        return langSet.has(orig) || dubs.some((d) => langSet.has(d));
+      });
     const filteredTheatrical = interleaveResults([
       filterReleasedInTheaters(liveLangNow, 0),
       filterReleasedInTheaters(theatrical, 0),

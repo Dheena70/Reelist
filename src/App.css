@@ -9927,7 +9927,7 @@ body {
   cursor: pointer;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 720px) {
   .bms-catalog-layout {
     grid-template-columns: 1fr;
     gap: 0.9rem;

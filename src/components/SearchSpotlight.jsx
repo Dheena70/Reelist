@@ -1,5 +1,6 @@
 import { Film, Play, Ticket, Clock, Calendar, Globe2 } from 'lucide-react';
 import { posterUrl } from '../api/tmdb.js';
+import { isUpcomingByDate } from '../utils/releaseDates.js';
 
 export default function SearchSpotlight({ movie, onSelectMovie, onOpenShowtimes }) {
   if (!movie) return null;
@@ -8,6 +9,7 @@ export default function SearchSpotlight({ movie, onSelectMovie, onOpenShowtimes 
   const title = movie.title || movie.name || movie.original_title || movie.original_name || 'Untitled';
   const poster = posterUrl(movie.poster_path, 'w342');
   const releaseDate = movie.full_release_date || movie.release_date || movie.first_air_date || 'TBA';
+  const isUpcomingRelease = !isTv && isUpcomingByDate(movie.release_date || movie.first_air_date);
   const duration = movie.duration || (movie.runtime ? `${Math.floor(movie.runtime / 60)}h ${movie.runtime % 60}m` : null);
   const director = movie.director || null;
   const musicDirector = movie.music_director || null;
@@ -152,7 +154,7 @@ export default function SearchSpotlight({ movie, onSelectMovie, onOpenShowtimes 
               <Play size={14} fill="currentColor" />
               <span>Watch Trailer & Details</span>
             </button>
-            {!isTv && onOpenShowtimes && (
+            {!isTv && onOpenShowtimes && !isUpcomingRelease && (
               <button
                 type="button"
                 className="btn-subtle-outline"
@@ -161,6 +163,21 @@ export default function SearchSpotlight({ movie, onSelectMovie, onOpenShowtimes 
                 <Ticket size={14} />
                 <span>Showtimes</span>
               </button>
+            )}
+            {isUpcomingRelease && (
+              <span
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: '999px',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  background: 'rgba(232,181,77,0.14)',
+                  border: '1px solid rgba(232,181,77,0.38)',
+                  color: '#e8b54d',
+                }}
+              >
+                Coming Soon
+              </span>
             )}
           </div>
         </div>

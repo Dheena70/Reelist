@@ -972,7 +972,7 @@ export default function MovieModal({
                   )}
                 </div>
 
-                {!isTv && onOpenShowtimes && (
+                {!isTv && onOpenShowtimes && !isUpcomingRelease && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
                     <button
                       type="button"
@@ -986,25 +986,29 @@ export default function MovieModal({
                       <Ticket size={14} />
                       <span>Book Tickets (2D / 3D)</span>
                     </button>
-                    {isUpcomingRelease && (
-                      <span
-                        style={{
-                          padding: '3px 8px',
-                          borderRadius: '999px',
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          background: 'rgba(232,181,77,0.14)',
-                          border: '1px solid rgba(232,181,77,0.35)',
-                          color: '#e8b54d',
-                        }}
-                      >
-                        Coming Soon
-                      </span>
-                    )}
                     <span style={{ fontSize: '11.5px', color: '#94a3b8' }}>
-                      {isUpcomingRelease
-                        ? `Upcoming release (${fullReleaseDate}) • Advance preview`
-                        : 'Pick language, showtime & preview 2D / 3D Seat View'}
+                      Pick language, showtime &amp; preview 2D / 3D Seat View
+                    </span>
+                  </div>
+                )}
+
+                {!isTv && isUpcomingRelease && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+                    <span
+                      style={{
+                        padding: '5px 12px',
+                        borderRadius: '999px',
+                        fontSize: '12px',
+                        fontWeight: 800,
+                        background: 'rgba(232,181,77,0.16)',
+                        border: '1px solid rgba(232,181,77,0.45)',
+                        color: '#e8b54d',
+                      }}
+                    >
+                      Coming Soon • Not Released Yet
+                    </span>
+                    <span style={{ fontSize: '12px', color: '#cbd5e1', fontWeight: 600 }}>
+                      Theatrical Release: {fullReleaseDate}
                     </span>
                   </div>
                 )}
@@ -1074,7 +1078,7 @@ export default function MovieModal({
                       <span>Add to List</span>
                     </button>
 
-                    {!isTv && onOpenShowtimes && (
+                    {!isTv && onOpenShowtimes && !isUpcomingRelease && (
                       <button
                         type="button"
                         className="btn-primary"
@@ -1100,6 +1104,25 @@ export default function MovieModal({
                         <Ticket size={13} />
                         <span>Showtimes &amp; Seats (2D / 3D)</span>
                       </button>
+                    )}
+
+                    {!isTv && isUpcomingRelease && (
+                      <div
+                        style={{
+                          width: '100%',
+                          marginTop: '8px',
+                          padding: '6px 8px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          textAlign: 'center',
+                          borderRadius: '6px',
+                          border: '1px solid rgba(232, 181, 77, 0.35)',
+                          background: 'rgba(232, 181, 77, 0.1)',
+                          color: '#e8b54d',
+                        }}
+                      >
+                        Coming Soon ({releaseInfo.date})
+                      </div>
                     )}
                   </div>
                 </div>
@@ -1609,7 +1632,7 @@ export default function MovieModal({
                 <div className="movie-modal__meta-row">
                   <span className="meta-row-label">
                     <Languages size={15} className="meta-row-icon" />
-                    <span>Released In:</span>
+                    <span>{isUpcomingRelease ? 'Releasing In:' : 'Released In:'}</span>
                   </span>
                   <div className="meta-chips-wrap">
                     {releaseLanguages.map((lang, idx) => (

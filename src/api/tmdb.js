@@ -1,6 +1,6 @@
 import { tmdbCache } from '../utils/tmdbCache.js';
 import { sanitizePath } from '../utils/tmdbValidation.js';
-import { resolveReleaseInfo } from '../utils/releaseDates.js';
+import { resolveReleaseInfo, isUpcomingByDate } from '../utils/releaseDates.js';
 import overrides from '../data/overrides.json';
 
 const IMAGE_BASE = 'https://image.tmdb.org/t/p';
@@ -1085,21 +1085,23 @@ export const tmdb = {
           if (!item?.id) continue;
           const key = `${mType}:${item.id}`;
           if (!mergedMap.has(key)) {
+            const overridden = applyManualOverrides(item);
             mergedMap.set(key, {
-              ...item,
+              ...overridden,
               media_type: mType,
-              title: item.title || item.name,
-              release_date: item.release_date || item.first_air_date,
+              title: overridden.title || overridden.name,
+              release_date: overridden.release_date || overridden.first_air_date,
             });
           }
         }
       };
 
-      if (multiData.status === 'fulfilled' && multiData.value?.results) {
-        ingestList(multiData.value.results);
-      }
+      // Ingest India-regional movie search before global multi-search so India dates win
       if (movieInData.status === 'fulfilled' && movieInData.value?.results) {
         ingestList(movieInData.value.results, 'movie');
+      }
+      if (multiData.status === 'fulfilled' && multiData.value?.results) {
+        ingestList(multiData.value.results);
       }
       if (tvData.status === 'fulfilled' && tvData.value?.results) {
         ingestList(tvData.value.results, 'tv');
@@ -1162,6 +1164,89 @@ export const tmdb = {
     } catch {
       return null;
     }
+  },
+
+  suggest: async (query, signal) => {
+    const rawQ = String(query || '').trim();
+    if (rawQ.length < 2) return { movies: [], artists: [] };
+
+    const lowerQ = rawQ.toLowerCase();
+    const resolvedCanonical = ARTIST_ALIASES[lowerQ] || null;
+    const personQuery = resolvedCanonical || rawQ;
+
+    const [movieInRes, multiRes, personRes] = await Promise.allSettled([
+      tmdbGet('/search/movie', { query: rawQ, page: 1, include_adult: false, region: 'IN' }, signal),
+      tmdbGet('/search/multi', { query: rawQ, page: 1, include_adult: false }, signal),
+      tmdbGet('/search/person', { query: personQuery, page: 1, include_adult: false }, signal),
+    ]);
+
+    const seenMedia = new Set();
+    const movieCandidates = [];
+    const addCandidate = (item, forcedType = null) => {
+      const mType = forcedType || item?.media_type;
+      if (mType !== 'movie' && mType !== 'tv') return;
+      if (!item?.id) return;
+      const key = `${mType}:${item.id}`;
+      if (seenMedia.has(key)) return;
+      seenMedia.add(key);
+      const overridden = applyManualOverrides(item);
+      const releaseDate = overridden.release_date || overridden.first_air_date || '';
+      movieCandidates.push({
+        ...overridden,
+        media_type: mType,
+        title: overridden.title || overridden.name || 'Untitled',
+        release_date: releaseDate,
+        isUpcoming: mType === 'movie' && isUpcomingByDate(releaseDate),
+      });
+    };
+
+    if (movieInRes.status === 'fulfilled' && Array.isArray(movieInRes.value?.results)) {
+      movieInRes.value.results.forEach((m) => addCandidate(m, 'movie'));
+    }
+    if (multiRes.status === 'fulfilled' && Array.isArray(multiRes.value?.results)) {
+      multiRes.value.results.forEach((m) => addCandidate(m));
+    }
+
+    const cleanRaw = lowerQ.replace(/[^a-z0-9\s]/g, '').trim();
+    const currentYear = new Date().getFullYear();
+    movieCandidates.sort((a, b) => {
+      const score = (it) => {
+        const t = String(it.title || '').toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
+        const exact = t === cleanRaw ? 120 : t.startsWith(cleanRaw) ? 55 : 0;
+        const yr = parseInt(String(it.release_date || '').slice(0, 4), 10) || 0;
+        const recency = yr >= currentYear ? 25 : yr >= currentYear - 1 ? 12 : 0;
+        const indian = ['ta', 'te', 'hi', 'ml', 'kn'].includes(String(it.original_language || '').toLowerCase()) ? 14 : 0;
+        const pop = Math.min(30, Math.log10((it.popularity || 1) + 1) * 10);
+        return exact + recency + indian + pop + (it.poster_path ? 8 : 0);
+      };
+      return score(b) - score(a);
+    });
+
+    const rawPeople =
+      personRes.status === 'fulfilled' && Array.isArray(personRes.value?.results)
+        ? personRes.value.results
+        : [];
+    const seenPeople = new Set();
+    const artists = [];
+    for (const p of rawPeople) {
+      if (!p?.id || !p?.name || seenPeople.has(p.id)) continue;
+      seenPeople.add(p.id);
+      artists.push({
+        id: p.id,
+        tmdb_id: p.id,
+        name: p.name,
+        profile_path: p.profile_path || null,
+        known_for_department: p.known_for_department || 'Acting',
+        known_for: Array.isArray(p.known_for) ? p.known_for : [],
+        popularity: p.popularity || 0,
+      });
+      if (artists.length >= 4) break;
+    }
+
+    return {
+      movies: movieCandidates.slice(0, 5),
+      artists,
+    };
   },
 
   collection: (id, signal) => tmdbGet(`/collection/${id}`, {}, signal),

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'reelist-shell-v3';
+const CACHE_NAME = 'reelist-shell-v4';
 const STATIC_ASSETS = [
   '/',
   '/site.webmanifest',

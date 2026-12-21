@@ -933,6 +933,8 @@ export default function App() {
                 value={query}
                 onChange={setQuery}
                 onSubmit={handleSearchSubmit}
+                onSelectMovie={handleSelectMovie}
+                onSelectArtist={handleSelectArtist}
                 currentUser={currentUser}
                 onRequireAuth={requireAuth}
               />

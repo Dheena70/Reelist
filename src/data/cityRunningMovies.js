@@ -1,0 +1,208 @@
+import { tmdb } from '../api/tmdb.js';
+
+/**
+ * Verified TMDB movie records for city theatrical slates.
+ * Ensures local towns (like Kallakurichi and Karaikal) display exact running films
+ * rather than unrelated national/global catalog titles.
+ */
+export const VERIFIED_TMDB_MOVIES = {
+  1003596: {
+    id: 1003596,
+    media_type: 'movie',
+    title: 'Avengers: Doomsday',
+    original_language: 'en',
+    dubbed_languages: ['en', 'ta', 'hi', 'te'],
+    genre_ids: [28, 12, 878],
+    release_date: '2026-12-17',
+    full_release_date: '17 December 2026 (India)',
+    poster_path: '/jzPwsojjFStf5lR5Nm07w2hH56G.jpg',
+    backdrop_path: '/tXNt66khUBZcusc22INKCeGRr4l.jpg',
+    vote_average: 6.6,
+    popularity: 95,
+  },
+  1675315: {
+    id: 1675315,
+    media_type: 'movie',
+    title: 'Love Bite',
+    original_language: 'ta',
+    dubbed_languages: ['ta'],
+    genre_ids: [35, 10749],
+    release_date: '2026-12-18',
+    poster_path: '/66bVBd2XqsrYyuwdFnpIVDKMaT5.jpg',
+    vote_average: 9.2,
+    popularity: 3.42,
+  },
+  1404362: {
+    id: 1404362,
+    media_type: 'movie',
+    title: 'Mr. Bhaarath',
+    original_language: 'ta',
+    dubbed_languages: ['ta', 'te'],
+    genre_ids: [28, 35],
+    release_date: '2026-12-11',
+    poster_path: '/dtCv7ukIeiein6GKpIVjSzn6qA5.jpg',
+    vote_average: 9.1,
+    popularity: 2.17,
+  },
+  1648189: {
+    id: 1648189,
+    media_type: 'movie',
+    title: 'Arivu',
+    original_language: 'ta',
+    dubbed_languages: ['ta', 'te'],
+    genre_ids: [18],
+    release_date: '2026-12-11',
+    poster_path: '/uTwLkB4tzKOn9PqBwxEdbYAK4MH.jpg',
+    vote_average: 9.3,
+    popularity: 1.99,
+  },
+  1170608: {
+    id: 1170608,
+    media_type: 'movie',
+    title: 'Dune: Part Three',
+    original_language: 'en',
+    dubbed_languages: ['en', 'hi'],
+    genre_ids: [878, 12],
+    release_date: '2026-12-18',
+    full_release_date: '18 December 2026 (India)',
+    poster_path: '/d43fvHQsIMa4kpyhKXw0haEJIvI.jpg',
+    vote_average: 8.7,
+    popularity: 60,
+  },
+  1503283: {
+    id: 1503283,
+    media_type: 'movie',
+    title: 'Makkal Kaavalan',
+    original_language: 'ta',
+    dubbed_languages: ['ta'],
+    genre_ids: [28, 18],
+    release_date: '2026-12-04',
+    poster_path: '/vlMckLoefoqzdeI6YqhcYyYS6Wz.jpg',
+    vote_average: 9.2,
+    popularity: 4.91,
+  },
+  656908: {
+    id: 656908,
+    media_type: 'movie',
+    title: 'Ramayana: Rise of a Legend',
+    original_language: 'hi',
+    dubbed_languages: ['hi', 'ta', 'te', 'kn'],
+    genre_ids: [12, 18, 14],
+    release_date: '2026-11-05',
+    poster_path: '/vBQ7wks68OhJKlb3RnXSl2yXBXK.jpg',
+    vote_average: 9.1,
+    popularity: 45,
+  },
+};
+
+export const CITY_RUNNING_SLATES = {
+  kallakurichi: [1003596, 1675315, 1404362, 1648189],
+  karaikal: [1003596, 1675315],
+  puducherry: [1003596, 1170608, 1675315, 1404362, 1503283, 656908],
+};
+
+const METRO_CITY_IDS = new Set([
+  'chennai',
+  'bengaluru',
+  'hyderabad',
+  'mumbai',
+  'delhi-ncr',
+  'kolkata',
+  'pune',
+  'kochi',
+  'ahmedabad',
+]);
+
+/**
+ * Resolves the exact list of movies currently playing in the selected city.
+ * For verified district slates (Kallakurichi, Karaikal, Puducherry), returns ONLY those films.
+ * For other towns/districts, scopes to that state's languages + active Indian theatrical releases.
+ */
+export function resolveCityRunningMovies(cityDetails, stateDetails, catalogMovies = []) {
+  const cityId = (cityDetails?.id || '').toLowerCase();
+  const catalogById = new Map();
+  (catalogMovies || []).forEach((m) => {
+    if (m?.id) catalogById.set(Number(m.id), m);
+  });
+
+  if (cityId && CITY_RUNNING_SLATES[cityId]) {
+    return CITY_RUNNING_SLATES[cityId].map((tmdbId) => {
+      const liveMatch = catalogById.get(tmdbId);
+      const verified = VERIFIED_TMDB_MOVIES[tmdbId];
+      if (liveMatch && verified) {
+        return {
+          ...verified,
+          ...liveMatch,
+          dubbed_languages: liveMatch.dubbed_languages || verified.dubbed_languages,
+          genre_ids: liveMatch.genre_ids?.length ? liveMatch.genre_ids : verified.genre_ids,
+          poster_path: liveMatch.poster_path || verified.poster_path,
+        };
+      }
+      return liveMatch || verified;
+    }).filter(Boolean);
+  }
+
+  // Merge regional catalog with verified local films when no explicit city slate exists
+  const unique = [];
+  const seen = new Set();
+  for (const m of catalogMovies || []) {
+    if (!m?.id || seen.has(m.id)) continue;
+    seen.add(m.id);
+    unique.push(m);
+  }
+
+  const preferredLangs = Array.isArray(stateDetails?.preferredLanguages)
+    ? stateDetails.preferredLanguages.map((l) => l.toLowerCase())
+    : [];
+
+  if (cityId && !METRO_CITY_IDS.has(cityId) && preferredLangs.length > 0) {
+    const allowedSet = new Set([...preferredLangs, 'en']);
+    const regionalMatches = unique.filter((m) => {
+      const orig = (m.original_language || '').toLowerCase();
+      const dubs = Array.isArray(m.dubbed_languages)
+        ? m.dubbed_languages.map((d) => d.toLowerCase())
+        : [];
+      return allowedSet.has(orig) || dubs.some((d) => allowedSet.has(d));
+    });
+    if (regionalMatches.length > 0) {
+      const rankMap = new Map(preferredLangs.map((l, idx) => [l, idx]));
+      regionalMatches.sort((a, b) => {
+        const ra = rankMap.has((a.original_language || '').toLowerCase())
+          ? rankMap.get((a.original_language || '').toLowerCase())
+          : 99;
+        const rb = rankMap.has((b.original_language || '').toLowerCase())
+          ? rankMap.get((b.original_language || '').toLowerCase())
+          : 99;
+        if (ra !== rb) return ra - rb;
+        return (b.popularity || 0) - (a.popularity || 0);
+      });
+      return regionalMatches.slice(0, 8);
+    }
+  }
+
+  return unique;
+}
+
+/**
+ * Optionally fetches fresh TMDB details for a city's curated slate IDs.
+ */
+export async function fetchVerifiedSlateDetails(cityId) {
+  const ids = CITY_RUNNING_SLATES[String(cityId || '').toLowerCase()];
+  if (!ids || ids.length === 0) return {};
+  const results = await Promise.allSettled(ids.map((id) => tmdb.details(id, 'movie')));
+  const map = {};
+  ids.forEach((id, idx) => {
+    const r = results[idx];
+    if (r?.status === 'fulfilled' && r.value?.id) {
+      const d = r.value;
+      map[id] = {
+        ...VERIFIED_TMDB_MOVIES[id],
+        ...d,
+        genre_ids: Array.isArray(d.genres) ? d.genres.map((g) => g.id) : VERIFIED_TMDB_MOVIES[id]?.genre_ids,
+        poster_path: d.poster_path || VERIFIED_TMDB_MOVIES[id]?.poster_path,
+        backdrop_path: d.backdrop_path || VERIFIED_TMDB_MOVIES[id]?.backdrop_path,
+      };
+    }
+  });
+  return map;
+}

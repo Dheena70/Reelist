@@ -19,6 +19,10 @@ import {
   getSelectedFormatDimension,
   getLanguageChipLabel,
 } from '../data/movieFilters.js';
+import {
+  resolveCityRunningMovies,
+  fetchVerifiedSlateDetails,
+} from '../data/cityRunningMovies.js';
 import MovieGrid from './MovieGrid.jsx';
 import MovieFiltersSidebar from './MovieFiltersSidebar.jsx';
 
@@ -67,6 +71,7 @@ export default function DistrictTheatersBoard({
   const [selectedGenreIds, setSelectedGenreIds] = useState([]);
   const [selectedFormats, setSelectedFormats] = useState([]);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [liveSlateMap, setLiveSlateMap] = useState({});
 
   useEffect(() => {
     setSelectedLanguages(parseCatalogLangList(catalogLanguage));
@@ -75,6 +80,22 @@ export default function DistrictTheatersBoard({
   useEffect(() => {
     if (initialBoardMode) setBoardMode(initialBoardMode);
   }, [initialBoardMode]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!cityDetails?.id) {
+      setLiveSlateMap({});
+      return undefined;
+    }
+    fetchVerifiedSlateDetails(cityDetails.id)
+      .then((map) => {
+        if (!cancelled && map) setLiveSlateMap(map);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [cityDetails?.id]);
 
   const cityName = (cityDetails?.name || '').replace(/\s*\([^)]*\)/, '');
   const stateName = stateDetails?.name || '';
@@ -118,10 +139,15 @@ export default function DistrictTheatersBoard({
   const activeFilterCount =
     selectedLanguages.length + selectedGenreIds.length + selectedFormats.length;
 
-  const prioritizedMovies = useMemo(
-    () => prioritizeMoviesForState(movies, stateDetails?.preferredLanguages),
-    [movies, stateDetails?.preferredLanguages]
-  );
+  const prioritizedMovies = useMemo(() => {
+    const hydratedPool = (movies || []).map((m) => (m?.id && liveSlateMap[m.id] ? { ...m, ...liveSlateMap[m.id] } : m));
+    const extras = Object.values(liveSlateMap).filter((lm) => !hydratedPool.some((m) => Number(m.id) === Number(lm.id)));
+    const combinedPool = [...hydratedPool, ...extras];
+    if (cityDetails?.id) {
+      return resolveCityRunningMovies(cityDetails, stateDetails, combinedPool);
+    }
+    return prioritizeMoviesForState(combinedPool, stateDetails?.preferredLanguages);
+  }, [movies, liveSlateMap, cityDetails, stateDetails]);
 
   const filteredMovies = useMemo(
     () =>
@@ -355,7 +381,7 @@ export default function DistrictTheatersBoard({
                 loading={loading}
                 error={error}
                 emptyLabel={`No movies found${cityName ? ` for ${cityName}` : ''}.`}
-                onSelect={onSelectMovie}
+                onSelect={currentUser && cityDetails?.id ? handleOpenMovieShowtimes : onSelectMovie}
                 onOpenShowtimes={handleOpenMovieShowtimes}
                 showShowtimes={Boolean(currentUser)}
                 isGuestPreview={!currentUser}

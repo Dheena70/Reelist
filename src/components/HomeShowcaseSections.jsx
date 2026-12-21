@@ -13,60 +13,13 @@ import {
 } from 'lucide-react';
 import { tmdb, posterUrl, getLanguageLabel } from '../api/tmdb.js';
 import { LIVE_EVENTS } from '../data/events.js';
+import { resolveCityRunningMovies } from '../data/cityRunningMovies.js';
 import MovieCard from './MovieCard.jsx';
 
-const KALLAKURICHI_LOCAL_IDS = [1003596, 1675315, 1404362, 1648189];
-
 function pickRecommendedMovies(theaterMovies, trendingMovies, cityDetails, stateDetails) {
-  const cityId = (cityDetails?.id || '').toLowerCase();
-  const stateId = (stateDetails?.id || '').toLowerCase();
   const pool = [...(theaterMovies || []), ...(trendingMovies || [])];
-  const seen = new Set();
-  const unique = [];
-  for (const m of pool) {
-    if (!m?.id || seen.has(m.id)) continue;
-    seen.add(m.id);
-    unique.push(m);
-  }
-
-  // Prioritize active Tamil Nadu & Kallakurichi running films cleanly when in that region
-  if (cityId === 'kallakurichi' || stateId === 'tn') {
-    const localPriority = [];
-    for (const targetId of KALLAKURICHI_LOCAL_IDS) {
-      const found = unique.find((m) => Number(m.id) === targetId);
-      if (found) localPriority.push(found);
-    }
-    const localIdsSet = new Set(localPriority.map((m) => m.id));
-    const tamilExtras = unique.filter(
-      (m) =>
-        !localIdsSet.has(m.id) &&
-        ((m.original_language || '').toLowerCase() === 'ta' ||
-          (Array.isArray(m.dubbed_languages) && m.dubbed_languages.includes('ta')))
-    );
-    const combined = [...localPriority, ...tamilExtras];
-    if (combined.length >= 4) {
-      return cityId === 'kallakurichi' ? combined.slice(0, 4) : combined.slice(0, 5);
-    }
-  }
-
-  const preferredLangs = Array.isArray(stateDetails?.preferredLanguages)
-    ? stateDetails.preferredLanguages.map((l) => l.toLowerCase())
-    : [];
-  if (preferredLangs.length > 0) {
-    const rankMap = new Map(preferredLangs.map((l, idx) => [l, idx]));
-    unique.sort((a, b) => {
-      const ra = rankMap.has((a.original_language || 'en').toLowerCase())
-        ? rankMap.get((a.original_language || 'en').toLowerCase())
-        : 99;
-      const rb = rankMap.has((b.original_language || 'en').toLowerCase())
-        ? rankMap.get((b.original_language || 'en').toLowerCase())
-        : 99;
-      if (ra !== rb) return ra - rb;
-      return (b.popularity || 0) - (a.popularity || 0);
-    });
-  }
-
-  return unique.slice(0, 5);
+  const resolved = resolveCityRunningMovies(cityDetails, stateDetails, pool);
+  return resolved.slice(0, cityDetails?.id ? 6 : 5);
 }
 
 export default function HomeShowcaseSections({
@@ -192,7 +145,7 @@ export default function HomeShowcaseSections({
                 key={movie.id}
                 movie={movie}
                 index={idx}
-                onSelect={onSelectMovie}
+                onSelect={currentUser && cityShort && onOpenShowtimes ? onOpenShowtimes : onSelectMovie}
                 onOpenShowtimes={onOpenShowtimes}
                 showShowtimes={Boolean(currentUser)}
                 isGuestPreview={!currentUser}

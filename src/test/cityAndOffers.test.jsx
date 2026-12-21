@@ -194,7 +194,8 @@ describe('City SEO Routing, Promo Offers & Live Events', () => {
       />
     );
 
-    expect(screen.getAllByText('Tamil Blockbuster').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Avengers: Doomsday').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Love Bite').length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole('tab', { name: /Cinemas \(13\)/i }));
     expect(screen.getByText('Mahalakshmi Cinemas')).toBeDefined();

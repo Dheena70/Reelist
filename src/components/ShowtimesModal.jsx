@@ -505,7 +505,7 @@ export default function ShowtimesModal({
                             onWatchTrailer(currentMovie);
                           }}
                         >
-                          <span>▶ Watch Official Trailer</span>
+                          <span>▶ Trailer &amp; Movie Details</span>
                         </button>
                       )}
                     </div>

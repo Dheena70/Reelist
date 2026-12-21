@@ -35,6 +35,7 @@ import SearchSpotlight from './components/SearchSpotlight.jsx';
 import ArtistSpotlight from './components/ArtistSpotlight.jsx';
 import Footer from './components/Footer.jsx';
 import CookieBanner from './components/CookieBanner.jsx';
+import SpotlightCarousel from './components/SpotlightCarousel.jsx';
 import {
   clearLegacyLocalUserData,
   addToWatchlist,
@@ -859,7 +860,7 @@ export default function App() {
         </Suspense>
       ) : (
         <>
-          <header className="hero">
+          <header className={`hero ${currentUser ? 'hero--compact' : ''}`}>
             <p className="hero__eyebrow">{currentUser ? 'Now screening & live' : 'Entertainment Marquee'}</p>
             <h1 className="hero__title">Explore Entertainment</h1>
             <p className="hero__subtitle">
@@ -986,6 +987,14 @@ export default function App() {
             ) : (
               /* Home / Explore View */
               <>
+                {(activeSection === 'trending' || activeSection === 'now_playing') && mediaType === 'movie' && (
+                  <SpotlightCarousel
+                    onSelectMovie={handleSelectMovie}
+                    onOpenShowtimes={handleOpenShowtimes}
+                    isGuestPreview={!currentUser}
+                  />
+                )}
+
                 {/* Global Trending & Theatrical Catalog Section */}
                 <section className="trending-catalog-section" aria-labelledby="trending-heading">
                   <div className="section-header-wrap section-header-wrap--with-toggle">

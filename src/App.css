@@ -9953,5 +9953,64 @@ body {
   }
 }
 
+/* Reelist Original Booking Steps Progress & In-Seat Showtime Switcher */
+.reelist-booking-steps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.booking-step-pill {
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+.booking-step-pill.is-active {
+  color: #0b0b0f;
+  background: #e8b54d;
+  border-color: #e8b54d;
+}
+
+.booking-step-sep {
+  font-size: 11px;
+  color: #475569;
+}
+
+.seat-slot-switcher {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 0.85rem;
+}
+
+.seat-slot-pill-btn {
+  padding: 4px 10px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #16161f;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.seat-slot-pill-btn.is-active {
+  background: rgba(34, 197, 94, 0.18);
+  border-color: #22c55e;
+  color: #86efac;
+}
+
 
 

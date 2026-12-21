@@ -51,6 +51,8 @@ export default function SeatSelectorView({
   theater,
   cityDetails,
   showSlot,
+  availableSlots = [],
+  onSelectSlot,
   showDate,
   mapsUrl,
   currentUser,
@@ -329,6 +331,15 @@ export default function SeatSelectorView({
 
     return (
       <div style={{ padding: '0.25rem 0' }}>
+        <div className="reelist-booking-steps" aria-label="Booking progress">
+          <span className="booking-step-pill">1. Showtimes</span>
+          <span className="booking-step-sep">→</span>
+          <span className="booking-step-pill">2. Seats &amp; 2D/3D View</span>
+          <span className="booking-step-sep">→</span>
+          <span className="booking-step-pill">3. Snacks &amp; Summary</span>
+          <span className="booking-step-sep">→</span>
+          <span className="booking-step-pill is-active">4. Digital Ticket</span>
+        </div>
         <div className="mticket-card">
           {/* Top Header */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.9rem', gap: '10px' }}>
@@ -587,6 +598,15 @@ export default function SeatSelectorView({
   if (checkoutStep === 'summary') {
     return (
       <div className="seat-booking-layout">
+        <div className="reelist-booking-steps" aria-label="Booking progress">
+          <span className="booking-step-pill">1. Showtimes</span>
+          <span className="booking-step-sep">→</span>
+          <span className="booking-step-pill">2. Seats &amp; 2D/3D View</span>
+          <span className="booking-step-sep">→</span>
+          <span className="booking-step-pill is-active">3. Snacks &amp; Summary</span>
+          <span className="booking-step-sep">→</span>
+          <span className="booking-step-pill">4. Digital Ticket</span>
+        </div>
         <div
           style={{
             display: 'flex',
@@ -976,6 +996,18 @@ export default function SeatSelectorView({
   // ============================================================================
   return (
     <div className="seat-booking-layout">
+      <div className="reelist-booking-steps" aria-label="Booking progress">
+        <button type="button" className="booking-step-pill" onClick={onBack} style={{ cursor: 'pointer' }}>
+          1. Showtimes
+        </button>
+        <span className="booking-step-sep">→</span>
+        <span className="booking-step-pill is-active">2. Seats &amp; 2D/3D View</span>
+        <span className="booking-step-sep">→</span>
+        <span className="booking-step-pill">3. Snacks &amp; Summary</span>
+        <span className="booking-step-sep">→</span>
+        <span className="booking-step-pill">4. Digital Ticket</span>
+      </div>
+
       {/* Top Bar */}
       <div
         style={{
@@ -1056,6 +1088,33 @@ export default function SeatSelectorView({
           </div>
         </div>
       </div>
+
+      {availableSlots.length > 0 && onSelectSlot && (
+        <div className="seat-slot-switcher" role="group" aria-label="Switch showtime">
+          <span style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', marginRight: '4px' }}>
+            Showtime:
+          </span>
+          {availableSlots.map((slotItem) => {
+            const isActiveSlot = slotItem.id === showSlot?.id;
+            return (
+              <button
+                key={slotItem.id}
+                type="button"
+                aria-pressed={isActiveSlot}
+                className={`seat-slot-pill-btn ${isActiveSlot ? 'is-active' : ''}`}
+                onClick={() => {
+                  if (isActiveSlot) return;
+                  setSelectedSeats([]);
+                  setErrorMsg('');
+                  onSelectSlot(slotItem);
+                }}
+              >
+                <span>{slotItem.time}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Mode Switcher Bar: 2D Map | 3D Hall | Seat View + Best Seats Finder */}
       <div

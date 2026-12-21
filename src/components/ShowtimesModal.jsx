@@ -100,6 +100,7 @@ export default function ShowtimesModal({
     return /3d/i.test(initialSlot?.format || '') ? '3D' : '2D';
   });
   const [showFormatPickerModal, setShowFormatPickerModal] = useState(false);
+  const [showCityPicker, setShowCityPicker] = useState(() => !(initialCityId || getSavedCity()));
   const modalRef = useRef(null);
 
   const dynamicPriceRangeLabel = useMemo(() => getPriceRangeLabel(selectedDimension), [selectedDimension]);
@@ -212,6 +213,7 @@ export default function ShowtimesModal({
       setSelectedStateId(getStateForCity(cityId)?.id || '');
       saveCity(cityId);
       if (onCityChange) onCityChange(cityId);
+      setShowCityPicker(false);
     }
     setDistrictSearch('');
     setCinemaSearch('');
@@ -261,6 +263,22 @@ export default function ShowtimesModal({
             theater={activeSeatSession.theater}
             cityDetails={cityDetails}
             showSlot={activeSeatSession.slot}
+            availableSlots={availableSlotsForDate}
+            onSelectSlot={(nextSlot) =>
+              setActiveSeatSession((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      slot: {
+                        ...nextSlot,
+                        dimension: selectedDimension,
+                        language: selectedLanguage,
+                        displayFormat: getSlotFormatLabel(nextSlot, selectedDimension),
+                      },
+                    }
+                  : null
+              )
+            }
             showDate={selectedDate}
             mapsUrl={getMapsUrl(activeSeatSession.theater)}
             currentUser={currentUser}
@@ -270,82 +288,103 @@ export default function ShowtimesModal({
           />
         ) : (
           <>
-            {/* City / District Selector Bar */}
+            {/* Reelist Booking Step Progress Bar */}
+            <div className="reelist-booking-steps" aria-label="Booking progress">
+              <span className="booking-step-pill is-active">1. Showtimes</span>
+              <span className="booking-step-sep">→</span>
+              <span className="booking-step-pill">2. Seats &amp; 2D/3D View</span>
+              <span className="booking-step-sep">→</span>
+              <span className="booking-step-pill">3. Snacks &amp; Summary</span>
+              <span className="booking-step-sep">→</span>
+              <span className="booking-step-pill">4. Digital Ticket</span>
+            </div>
+
+            {/* Compact City / District Selector Bar (expands cleanly on demand) */}
             <div className="showtimes-city-selector-section">
               <div className="city-selector-header">
                 <span className="city-selector-title">
                   <MapPin size={13} className="city-pin-icon" />
-                  <span>Select City or District ({ALL_CITIES.length} Cities):</span>
+                  <span>
+                    {cityDetails
+                      ? `${cityDetails.name} • ${theaters.length} Active ${theaters.length === 1 ? 'Cinema' : 'Cinemas'}`
+                      : `Choose Your City (${ALL_CITIES.length} Cities)`}
+                  </span>
                 </span>
-                <span className="city-current-badge">
-                  {cityDetails ? (
-                    <>📍 <strong>{cityDetails.name}</strong> • {theaters.length} Theaters</>
-                  ) : (
-                    <>📍 <strong>Select District</strong></>
-                  )}
-                </span>
-              </div>
-
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
-                <select
-                  aria-label="Filter showtime states"
-                  value={selectedStateId}
-                  onChange={(e) => {
-                    const nextState = e.target.value;
-                    setSelectedStateId(nextState);
-                    setSelectedCityId('');
-                  }}
-                  style={{
-                    flex: '1 1 160px',
-                    padding: '6px 10px',
-                    borderRadius: '8px',
-                    background: '#0b0b0f',
-                    border: '1px solid rgba(255,255,255,0.14)',
-                    color: '#f3f1ea',
-                    fontSize: '12px',
-                  }}
+                <button
+                  type="button"
+                  className="city-current-badge"
+                  onClick={() => setShowCityPicker((prev) => !prev)}
+                  style={{ cursor: 'pointer' }}
+                  aria-expanded={showCityPicker}
                 >
-                  <option value="">All Cities (India)</option>
-                  {INDIAN_STATES.map((st) => (
-                    <option key={st.id} value={st.id}>{st.name}</option>
-                  ))}
-                </select>
-                <div className="city-search-input-wrap" style={{ flex: '2 1 180px' }}>
-                  <Search size={13} className="city-search-icon" />
-                  <input
-                    type="text"
-                    className="city-search-input"
-                    aria-label="Search district or city"
-                    placeholder="Search district or city..."
-                    value={districtSearch}
-                    onChange={(e) => setDistrictSearch(e.target.value)}
-                  />
-                  {districtSearch && (
-                    <button
-                      type="button"
-                      className="city-search-clear"
-                      onClick={() => setDistrictSearch('')}
-                      title="Clear district search"
-                    >
-                      <X size={12} />
-                    </button>
-                  )}
-                </div>
+                  {showCityPicker ? 'Hide Cities ▲' : cityDetails ? 'Change City ▾' : 'Pick City ▾'}
+                </button>
               </div>
 
-              <div className="city-chips-carousel" role="radiogroup" aria-label="Select City or District">
-                {filteredDistricts.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    className={`city-select-chip ${selectedCityId === c.id ? 'is-selected' : ''}`}
-                    onClick={() => handleCityChange(c.id)}
-                    title={`View theaters in ${c.name}`}
-                  >
-                    <span className="city-chip-en">{c.name}</span>
-                  </button>
-                ))}
-              </div>
+              {(showCityPicker || !cityDetails) && (
+                <>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px', marginBottom: '8px' }}>
+                    <select
+                      aria-label="Filter showtime states"
+                      value={selectedStateId}
+                      onChange={(e) => {
+                        const nextState = e.target.value;
+                        setSelectedStateId(nextState);
+                        setSelectedCityId('');
+                      }}
+                      style={{
+                        flex: '1 1 160px',
+                        padding: '6px 10px',
+                        borderRadius: '8px',
+                        background: '#0b0b0f',
+                        border: '1px solid rgba(255,255,255,0.14)',
+                        color: '#f3f1ea',
+                        fontSize: '12px',
+                      }}
+                    >
+                      <option value="">All Cities (India)</option>
+                      {INDIAN_STATES.map((st) => (
+                        <option key={st.id} value={st.id}>{st.name}</option>
+                      ))}
+                    </select>
+                    <div className="city-search-input-wrap" style={{ flex: '2 1 180px' }}>
+                      <Search size={13} className="city-search-icon" />
+                      <input
+                        type="text"
+                        className="city-search-input"
+                        aria-label="Search district or city"
+                        placeholder="Search city or district..."
+                        value={districtSearch}
+                        onChange={(e) => setDistrictSearch(e.target.value)}
+                      />
+                      {districtSearch && (
+                        <button
+                          type="button"
+                          className="city-search-clear"
+                          onClick={() => setDistrictSearch('')}
+                          title="Clear district search"
+                        >
+                          <X size={12} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="city-chips-carousel" role="radiogroup" aria-label="Select City or District">
+                    {filteredDistricts.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        className={`city-select-chip ${selectedCityId === c.id ? 'is-selected' : ''}`}
+                        onClick={() => handleCityChange(c.id)}
+                        title={`View theaters in ${c.name}`}
+                      >
+                        <span className="city-chip-en">{c.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Modal Mode Selector: By Movie vs Browse by Cinema */}

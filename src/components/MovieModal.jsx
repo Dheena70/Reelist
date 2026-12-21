@@ -967,6 +967,26 @@ export default function MovieModal({
                     <span style={{ color: '#94a3b8' }}>No ratings yet</span>
                   )}
                 </div>
+
+                {!isTv && onOpenShowtimes && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={() => {
+                        onClose();
+                        onOpenShowtimes(details);
+                      }}
+                      style={{ padding: '8px 16px', fontSize: '12.5px', fontWeight: 800, borderRadius: '8px', minHeight: '36px' }}
+                    >
+                      <Ticket size={14} />
+                      <span>Book Tickets (2D / 3D)</span>
+                    </button>
+                    <span style={{ fontSize: '11.5px', color: '#94a3b8' }}>
+                      Pick language, showtime &amp; preview 2D / 3D Seat View
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Media Section: Poster on Left with Bookmark Ribbon, Trailer in Center/Right */}

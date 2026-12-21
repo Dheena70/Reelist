@@ -127,7 +127,7 @@ function MovieCard({
               title={`View theater showtimes for ${title}`}
             >
               <Ticket size={13} />
-              <span>Showtimes</span>
+              <span>Book / Showtimes</span>
             </button>
           </div>
         )}

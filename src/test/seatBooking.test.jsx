@@ -828,5 +828,58 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
       fireEvent.click(screen.getByRole('button', { name: /2D View/i }));
       expect(screen.getByText(/2D Simple View/i)).toBeDefined();
     });
+
+    it('renders Reelist booking steps, collapsible city selector, and in-seat showtime switcher', async () => {
+      const eq = vi.fn().mockResolvedValue({ data: [], error: null });
+      mockFrom.mockReturnValue({ select: vi.fn().mockReturnValue({ eq }) });
+
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 11, 21, 9, 0, 0));
+      let unmountShowtimes;
+      try {
+        const rendered = render(
+          <ShowtimesModal
+            movie={{ id: 1003596, title: 'Avengers: Doomsday', poster_path: '/doom.jpg', original_language: 'en' }}
+            initialCityId="chennai"
+            onClose={vi.fn()}
+            currentUser={{ id: 'viewer-uuid-1' }}
+            onRequireAuth={vi.fn()}
+          />
+        );
+        unmountShowtimes = rendered.unmount;
+
+        expect(screen.getByLabelText(/Booking progress/i)).toBeDefined();
+        expect(screen.getByRole('button', { name: /Change City/i })).toBeDefined();
+        expect(screen.queryByPlaceholderText(/Search city or district/i)).toBeNull();
+
+        fireEvent.click(screen.getByRole('button', { name: /Change City/i }));
+        expect(screen.getByPlaceholderText(/Search city or district/i)).toBeDefined();
+      } finally {
+        if (unmountShowtimes) unmountShowtimes();
+        vi.useRealTimers();
+      }
+
+      const onSelectSlot = vi.fn();
+      render(
+        <SeatSelectorView
+          movie={{ id: 1003596, title: 'Avengers: Doomsday', original_language: 'ta' }}
+          theater={{ id: 'kkr_1', name: 'Mahalakshmi Cinemas' }}
+          cityDetails={{ id: 'kallakurichi', name: 'Kallakurichi' }}
+          showSlot={{ id: '1845', time: '06:45 PM', format: 'Dolby Atmos', dimension: '2D', language: 'Tamil' }}
+          availableSlots={DEFAULT_SHOW_SLOTS}
+          onSelectSlot={onSelectSlot}
+          showDate="2026-12-21"
+          currentUser={{ id: 'viewer-uuid-1' }}
+          onBack={vi.fn()}
+          onClose={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByRole('group', { name: /Switch showtime/i })).toBeDefined();
+      });
+      fireEvent.click(screen.getByRole('button', { name: '10:30 AM' }));
+      expect(onSelectSlot).toHaveBeenCalledWith(expect.objectContaining({ id: '1030', time: '10:30 AM' }));
+    });
   });
 });

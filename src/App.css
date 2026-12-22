@@ -9125,6 +9125,43 @@ body {
   gap: 8px;
 }
 
+.showtimes-filter-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.showtimes-filter-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.showtimes-filter-toggle-btn.is-active,
+.showtimes-filter-toggle-btn:hover {
+  border-color: rgba(232, 181, 77, 0.5);
+  background: rgba(232, 181, 77, 0.1);
+  color: #e8b54d;
+}
+
+.showtimes-filter-summary {
+  font-size: 11px;
+  font-weight: 600;
+  color: #94a3b8;
+  padding-left: 6px;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+
 .cinema-filter-search {
   position: relative;
   flex: 1 1 200px;
@@ -9886,15 +9923,23 @@ body {
    ============================================================================ */
 .bms-catalog-layout {
   display: grid;
-  grid-template-columns: 270px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   align-items: start;
 }
 
+.bms-catalog-layout.is-filters-open {
+  grid-template-columns: 270px minmax(0, 1fr);
+}
+
 .bms-filters-sidebar {
-  display: flex;
+  display: none;
   flex-direction: column;
   gap: 10px;
+}
+
+.bms-filters-sidebar.is-mobile-open {
+  display: flex;
 }
 
 .bms-filters-header {
@@ -10073,7 +10118,7 @@ body {
 }
 
 .bms-mobile-filter-toggle {
-  display: none;
+  display: inline-flex;
   align-items: center;
   gap: 5px;
   padding: 6px 10px;
@@ -10087,21 +10132,10 @@ body {
 }
 
 @media (max-width: 720px) {
-  .bms-catalog-layout {
+  .bms-catalog-layout,
+  .bms-catalog-layout.is-filters-open {
     grid-template-columns: 1fr;
     gap: 0.9rem;
-  }
-
-  .bms-mobile-filter-toggle {
-    display: inline-flex;
-  }
-
-  .bms-filters-sidebar {
-    display: none;
-  }
-
-  .bms-filters-sidebar.is-mobile-open {
-    display: flex;
   }
 
   .bms-lang-strip {

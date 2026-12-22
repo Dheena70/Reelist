@@ -49,48 +49,104 @@ export const SPOTLIGHT_FILMS = [
 ];
 
 export const SPOTLIGHT_AUTO_SLIDE_MS = 3500;
+export const SPOTLIGHT_MAX_SLIDES = 5;
+
+export function pickDynamicSpotlightSlides(items = [], maxSlides = SPOTLIGHT_MAX_SLIDES) {
+  if (!Array.isArray(items) || items.length === 0) return [];
+  const seen = new Set();
+  const valid = [];
+  for (const item of items) {
+    if (!item || !item.id || !item.title) continue;
+    if (!item.backdrop_path && !item.poster_path) continue;
+    const key = String(item.id);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    valid.push({
+      ...item,
+      badge: item.badge || (valid.length === 0 ? 'Top Trending #1' : 'Trending Now'),
+    });
+    if (valid.length >= maxSlides) break;
+  }
+  return valid;
+}
 
 export default function SpotlightCarousel({
+  trendingMovies = [],
   onSelectMovie,
   onOpenShowtimes,
   isGuestPreview = false,
 }) {
-  const [films, setFilms] = useState(SPOTLIGHT_FILMS);
+  const initialDynamicSlides = pickDynamicSpotlightSlides(trendingMovies);
+  const [films, setFilms] = useState(
+    initialDynamicSlides.length >= 3 ? initialDynamicSlides : SPOTLIGHT_FILMS
+  );
   const [activeIndex, setActiveIndex] = useState(0);
   const [isTouching, setIsTouching] = useState(false);
   const [touchStartX, setTouchStartX] = useState(null);
 
-  // Hydrate live TMDB backdrops/ratings without blocking initial display
+  // Sync live trending movies prop or fetch live trending movies automatically (top 3-5)
   useEffect(() => {
     let cancelled = false;
-    Promise.allSettled(
-      SPOTLIGHT_FILMS.map((item) => tmdb.details(item.id, 'movie'))
-    ).then((results) => {
-      if (cancelled) return;
-      setFilms((prev) =>
-        prev.map((baseItem, idx) => {
-          const res = results[idx];
-          if (res?.status === 'fulfilled' && res.value?.id) {
-            const live = res.value;
-            return {
-              ...baseItem,
-              ...live,
-              title: live.title || baseItem.title,
-              backdrop_path: live.backdrop_path || baseItem.backdrop_path,
-              poster_path: live.poster_path || baseItem.poster_path,
-              vote_average: live.vote_average || baseItem.vote_average,
-              overview: live.overview || baseItem.overview,
-              badge: baseItem.badge,
-            };
+    const propSlides = pickDynamicSpotlightSlides(trendingMovies);
+    if (propSlides.length >= 3) {
+      setFilms(propSlides);
+      setActiveIndex((prev) => (prev >= propSlides.length ? 0 : prev));
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const hydrateFallback = () => {
+      Promise.allSettled(
+        SPOTLIGHT_FILMS.map((item) => tmdb.details(item.id, 'movie'))
+      ).then((results) => {
+        if (cancelled) return;
+        setFilms((prev) =>
+          prev.map((baseItem, idx) => {
+            const res = results[idx];
+            if (res?.status === 'fulfilled' && res.value?.id) {
+              const live = res.value;
+              return {
+                ...baseItem,
+                ...live,
+                title: live.title || baseItem.title,
+                backdrop_path: live.backdrop_path || baseItem.backdrop_path,
+                poster_path: live.poster_path || baseItem.poster_path,
+                vote_average: live.vote_average || baseItem.vote_average,
+                overview: live.overview || baseItem.overview,
+                badge: baseItem.badge,
+              };
+            }
+            return baseItem;
+          })
+        );
+      });
+    };
+
+    if (typeof tmdb.catalogTrending === 'function') {
+      tmdb
+        .catalogTrending({ lang: 'all', mediaType: 'movie' })
+        .then((res) => {
+          if (cancelled) return;
+          const liveSlides = pickDynamicSpotlightSlides(res?.results || []);
+          if (liveSlides.length >= 3) {
+            setFilms(liveSlides);
+            setActiveIndex((prev) => (prev >= liveSlides.length ? 0 : prev));
+          } else {
+            hydrateFallback();
           }
-          return baseItem;
         })
-      );
-    });
+        .catch(() => {
+          if (!cancelled) hydrateFallback();
+        });
+    } else {
+      hydrateFallback();
+    }
+
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [trendingMovies]);
 
   // Auto-advance strictly every 3.5 seconds
   useEffect(() => {
@@ -228,7 +284,7 @@ export default function SpotlightCarousel({
                             onClick={() => onOpenShowtimes(film)}
                           >
                             <Ticket size={14} />
-                            <span>{isGuestPreview ? 'Sign In to Book (2D / 3D)' : 'Book Tickets (2D / 3D)'}</span>
+                            <span>{isGuestPreview ? 'Sign In to Book' : 'Book Tickets'}</span>
                           </button>
                         )}
                         {onSelectMovie && (
@@ -245,10 +301,6 @@ export default function SpotlightCarousel({
                       </div>
                     </div>
                   </div>
-
-                  <span className="spotlight-slide-counter" aria-hidden="true">
-                    {idx + 1} / {films.length}
-                  </span>
                 </div>
               );
             })}

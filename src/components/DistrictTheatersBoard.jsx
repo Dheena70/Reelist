@@ -298,22 +298,24 @@ export default function DistrictTheatersBoard({
       </div>
 
       {boardMode === 'movies_grid' ? (
-        <div className="bms-catalog-layout">
-          <MovieFiltersSidebar
-            selectedLanguages={selectedLanguages}
-            onToggleLanguage={toggleLanguage}
-            onClearLanguages={clearLanguages}
-            selectedGenreIds={selectedGenreIds}
-            onToggleGenre={toggleGenre}
-            onClearGenres={() => setSelectedGenreIds([])}
-            selectedFormats={selectedFormats}
-            onToggleFormat={toggleFormat}
-            onClearFormats={() => setSelectedFormats([])}
-            onClearAll={resetAllMovieFilters}
-            showBrowseByCinemas={Boolean(cityDetails?.id)}
-            onBrowseByCinemas={() => setBoardMode('by_theaters')}
-            mobileOpen={mobileFiltersOpen}
-          />
+        <div className={`bms-catalog-layout ${mobileFiltersOpen ? 'is-filters-open' : ''}`}>
+          {mobileFiltersOpen && (
+            <MovieFiltersSidebar
+              selectedLanguages={selectedLanguages}
+              onToggleLanguage={toggleLanguage}
+              onClearLanguages={clearLanguages}
+              selectedGenreIds={selectedGenreIds}
+              onToggleGenre={toggleGenre}
+              onClearGenres={() => setSelectedGenreIds([])}
+              selectedFormats={selectedFormats}
+              onToggleFormat={toggleFormat}
+              onClearFormats={() => setSelectedFormats([])}
+              onClearAll={resetAllMovieFilters}
+              showBrowseByCinemas={Boolean(cityDetails?.id)}
+              onBrowseByCinemas={() => setBoardMode('by_theaters')}
+              mobileOpen={mobileFiltersOpen}
+            />
+          )}
 
           {/* Right Column: Movies In <City> + Quick Language Chips + Coming Soon Strip + Movie Grid */}
           <div className="bms-movies-main">

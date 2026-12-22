@@ -78,6 +78,13 @@ describe('Movies Filters Sidebar & Quick Language Strip', () => {
     );
 
     expect(screen.getByText('Movies In Chennai')).toBeDefined();
+    // Sidebar filters stay collapsed until user clicks Filters
+    expect(screen.queryByRole('complementary', { name: /Movie Filters/i })).toBeNull();
+    const filterToggle = screen.getByRole('button', { name: /Filters/i });
+    expect(filterToggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(filterToggle);
+    expect(filterToggle.getAttribute('aria-expanded')).toBe('true');
+
     expect(screen.getByRole('heading', { name: /Filters/i })).toBeDefined();
     expect(screen.getByText('Languages')).toBeDefined();
     expect(screen.getByText('Genres')).toBeDefined();

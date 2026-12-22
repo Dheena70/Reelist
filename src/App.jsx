@@ -129,6 +129,7 @@ export default function App() {
   const [eventsFilterCategory, setEventsFilterCategory] = useState('all');
   const [eventsPreselectId, setEventsPreselectId] = useState(null);
   const [movies, setMovies] = useState([]);
+  const [spotlightTrending, setSpotlightTrending] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
@@ -644,6 +645,24 @@ export default function App() {
     setShowtimesMovie(movie);
   }, [currentUser, requireAuth]);
 
+  const handleBrowseShowtimes = useCallback(() => {
+    if (!currentUser) {
+      requireAuth('Sign in or continue with Google to browse movies & showtimes');
+      return;
+    }
+    setActiveQuery('');
+    setQuery('');
+    setMatchedArtist(null);
+    setSimilarArtists([]);
+    setBoardInitialMode('movies_grid');
+    setActiveSection('now_playing');
+    setMediaType('movie');
+    pushPathRoute(selectedCityId ? `/movies/${selectedCityId}` : '/in-theatres');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [currentUser, requireAuth, selectedCityId, pushPathRoute]);
+
   const handleSelectArtist = useCallback(async (artistSummary) => {
     if (!artistSummary) return;
     if (typeof window !== 'undefined') {
@@ -759,6 +778,9 @@ export default function App() {
         }
 
         setMovies(data?.results || []);
+        if (!activeQuery && activeSection === 'trending' && mediaType === 'movie' && catalogLanguage === 'all') {
+          setSpotlightTrending(data?.results || []);
+        }
         setMatchedArtist(null);
         setSimilarArtists([]);
       } catch (err) {
@@ -843,12 +865,12 @@ export default function App() {
               <span>Install App</span>
             </button>
           )}
-          {currentUser && (displayedCatalogMovies[0] || movies[0]) && (
+          {currentUser && (
             <button
               type="button"
               className="top-nav__btn top-nav__btn--login"
-              onClick={() => handleOpenShowtimes(displayedCatalogMovies[0] || movies[0])}
-              title="Browse showtimes, seat map & screen view preview"
+              onClick={handleBrowseShowtimes}
+              title="Browse movies in theatres & book seats"
               style={{ background: 'rgba(232, 181, 77, 0.14)', border: '1px solid rgba(232, 181, 77, 0.4)', color: '#e8b54d' }}
             >
               <Ticket size={15} />
@@ -1058,6 +1080,7 @@ export default function App() {
               <>
                 {mediaType === 'movie' && (
                   <SpotlightCarousel
+                    trendingMovies={spotlightTrending}
                     onSelectMovie={handleSelectMovie}
                     onOpenShowtimes={handleOpenShowtimes}
                     isGuestPreview={!currentUser}
@@ -1386,31 +1409,33 @@ export default function App() {
                         </button>
                       </div>
 
-                      <div className="bms-catalog-layout">
-                        <MovieFiltersSidebar
-                          selectedLanguages={selectedLanguagesList}
-                          onToggleLanguage={toggleCatalogLangChip}
-                          onClearLanguages={() => setCatalogLanguage('all')}
-                          selectedGenreIds={catalogGenreIds}
-                          onToggleGenre={toggleCatalogGenreChip}
-                          onClearGenres={() => setCatalogGenreIds([])}
-                          selectedFormats={catalogFormats}
-                          onToggleFormat={toggleCatalogFormatChip}
-                          onClearFormats={() => setCatalogFormats([])}
-                          onClearAll={resetCatalogFilters}
-                          mobileOpen={mobileHomeFiltersOpen}
-                          browseCinemasLabel={selectedCityShort ? `Browse Cinemas (${selectedCityShort})` : 'Browse by Cinemas'}
-                          onBrowseByCinemas={() => {
-                            if (!selectedCityId) {
-                              setShowCityPickerModal(true);
-                              return;
-                            }
-                            setBoardInitialMode('by_theaters');
-                            setActiveSection('now_playing');
-                            setMediaType('movie');
-                            pushPathRoute(`/movies/${selectedCityId}`);
-                          }}
-                        />
+                      <div className={`bms-catalog-layout ${mobileHomeFiltersOpen ? 'is-filters-open' : ''}`}>
+                        {mobileHomeFiltersOpen && (
+                          <MovieFiltersSidebar
+                            selectedLanguages={selectedLanguagesList}
+                            onToggleLanguage={toggleCatalogLangChip}
+                            onClearLanguages={() => setCatalogLanguage('all')}
+                            selectedGenreIds={catalogGenreIds}
+                            onToggleGenre={toggleCatalogGenreChip}
+                            onClearGenres={() => setCatalogGenreIds([])}
+                            selectedFormats={catalogFormats}
+                            onToggleFormat={toggleCatalogFormatChip}
+                            onClearFormats={() => setCatalogFormats([])}
+                            onClearAll={resetCatalogFilters}
+                            mobileOpen={mobileHomeFiltersOpen}
+                            browseCinemasLabel={selectedCityShort ? `Browse Cinemas (${selectedCityShort})` : 'Browse by Cinemas'}
+                            onBrowseByCinemas={() => {
+                              if (!selectedCityId) {
+                                setShowCityPickerModal(true);
+                                return;
+                              }
+                              setBoardInitialMode('by_theaters');
+                              setActiveSection('now_playing');
+                              setMediaType('movie');
+                              pushPathRoute(`/movies/${selectedCityId}`);
+                            }}
+                          />
+                        )}
 
                         <div className="bms-movies-main">
                           <MovieGrid
@@ -1564,11 +1589,8 @@ export default function App() {
           <button
             type="button"
             className="sticky-mobile-cta__item"
-            onClick={() => {
-              const topMovie = displayedCatalogMovies[0] || movies[0];
-              if (topMovie) handleOpenShowtimes(topMovie);
-            }}
-            title="Check showtimes & seats"
+            onClick={handleBrowseShowtimes}
+            title="Browse movies & showtimes"
           >
             <Ticket size={18} />
             <span>Showtimes</span>

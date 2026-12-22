@@ -14,6 +14,9 @@ import {
   Smartphone,
   Popcorn,
   Eye,
+  SlidersHorizontal,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { posterUrl } from '../api/tmdb.js';
 import {
@@ -45,7 +48,7 @@ const FORMAT_FILTERS = [
   { id: 'atmos', label: 'Dolby Atmos' },
 ];
 
-const TIME_WINDOWS = ['All Shows', 'Morning', 'Matinee', 'Evening', 'Night'];
+const TIME_WINDOWS = ['All Shows', ...DEFAULT_SHOW_SLOTS.map((s) => s.time)];
 
 export default function ShowtimesModal({
   movie,
@@ -71,6 +74,7 @@ export default function ShowtimesModal({
   const [cinemaSearch, setCinemaSearch] = useState('');
   const [formatFilter, setFormatFilter] = useState('all');
   const [timeFilter, setTimeFilter] = useState('All Shows');
+  const [showFilters, setShowFilters] = useState(false);
   const [nowTick, setNowTick] = useState(() => new Date());
   const upcomingDates = useMemo(() => getUpcomingShowDates(nowTick), [nowTick]);
   const [selectedDate, setSelectedDate] = useState(() => getUpcomingShowDates()[0].iso);
@@ -139,8 +143,13 @@ export default function ShowtimesModal({
 
   const visibleSlots = useMemo(() => {
     if (timeFilter === 'All Shows') return availableSlotsForDate;
-    return availableSlotsForDate.filter((s) => s.label === timeFilter);
+    return availableSlotsForDate.filter((s) => s.time === timeFilter);
   }, [availableSlotsForDate, timeFilter]);
+
+  const activeFilterCount =
+    (formatFilter !== 'all' ? 1 : 0) +
+    (timeFilter !== 'All Shows' ? 1 : 0) +
+    (cinemaSearch.trim() ? 1 : 0);
 
   useEffect(() => {
     const intervalId = setInterval(() => {
@@ -531,76 +540,97 @@ export default function ShowtimesModal({
                     ))}
                   </div>
 
-                  <div className="showtime-filter-bar">
-                    <div className="filter-pills-group" role="group" aria-label="Select movie experience format">
-                      {MOVIE_EXPERIENCE_FORMATS.map((dim) => (
-                        <button
-                          key={dim}
-                          type="button"
-                          aria-pressed={selectedDimension === dim}
-                          className={`filter-chip-btn ${selectedDimension === dim ? 'is-active' : ''}`}
-                          onClick={() => setSelectedDimension(dim)}
-                        >
-                          {dim === '3D' ? `3D (+₹${GLASS_3D_SURCHARGE_INR} Glass)` : '2D'}
-                        </button>
-                      ))}
-                      <button
-                        type="button"
-                        className="filter-chip-btn"
-                        onClick={() => setShowFormatPickerModal(true)}
-                      >
-                        Language: {selectedLanguage} ▾
-                      </button>
-                    </div>
-
-                    <div className="cinema-filter-search">
-                      <Search size={13} className="city-search-icon" />
-                      <input
-                        type="text"
-                        className="city-search-input"
-                        aria-label={`Filter cinemas in ${cityDetails?.name || 'selected district'}`}
-                        placeholder={`Filter cinemas in ${cityDetails?.name || 'selected district'}...`}
-                        value={cinemaSearch}
-                        onChange={(e) => setCinemaSearch(e.target.value)}
-                      />
-                      {cinemaSearch && (
-                        <button
-                          type="button"
-                          className="city-search-clear"
-                          onClick={() => setCinemaSearch('')}
-                          aria-label="Clear cinema search"
-                        >
-                          <X size={12} />
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="filter-pills-group" role="group" aria-label="Filter by screen format">
-                      {FORMAT_FILTERS.map((f) => (
-                        <button
-                          key={f.id}
-                          type="button"
-                          className={`filter-chip-btn ${formatFilter === f.id ? 'is-active' : ''}`}
-                          onClick={() => setFormatFilter(f.id)}
-                        >
-                          {f.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="filter-pills-group" role="group" aria-label="Filter by showtime">
-                      {TIME_WINDOWS.map((win) => (
-                        <button
-                          key={win}
-                          type="button"
-                          className={`filter-chip-btn ${timeFilter === win ? 'is-active' : ''}`}
-                          onClick={() => setTimeFilter(win)}
-                        >
-                          {win}
-                        </button>
-                      ))}
-                    </div>
+                  <div className="showtimes-filter-toggle-row">
+                    <button
+                      type="button"
+                      className={`showtimes-filter-toggle-btn ${showFilters || activeFilterCount > 0 ? 'is-active' : ''}`}
+                      onClick={() => setShowFilters((v) => !v)}
+                      aria-expanded={showFilters}
+                    >
+                      <SlidersHorizontal size={13} />
+                      <span>
+                        Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+                      </span>
+                      <span className="showtimes-filter-summary">
+                        {selectedDimension} • {selectedLanguage}
+                        {timeFilter !== 'All Shows' ? ` • ${timeFilter}` : ''}
+                      </span>
+                      {showFilters ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                    </button>
                   </div>
+
+                  {showFilters && (
+                    <div className="showtime-filter-bar">
+                      <div className="filter-pills-group" role="group" aria-label="Select movie experience format">
+                        {MOVIE_EXPERIENCE_FORMATS.map((dim) => (
+                          <button
+                            key={dim}
+                            type="button"
+                            aria-pressed={selectedDimension === dim}
+                            className={`filter-chip-btn ${selectedDimension === dim ? 'is-active' : ''}`}
+                            onClick={() => setSelectedDimension(dim)}
+                          >
+                            {dim === '3D' ? `3D (+₹${GLASS_3D_SURCHARGE_INR} Glass)` : '2D'}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          className="filter-chip-btn"
+                          onClick={() => setShowFormatPickerModal(true)}
+                        >
+                          Language: {selectedLanguage} ▾
+                        </button>
+                      </div>
+
+                      <div className="cinema-filter-search">
+                        <Search size={13} className="city-search-icon" />
+                        <input
+                          type="text"
+                          className="city-search-input"
+                          aria-label={`Filter cinemas in ${cityDetails?.name || 'selected district'}`}
+                          placeholder={`Filter cinemas in ${cityDetails?.name || 'selected district'}...`}
+                          value={cinemaSearch}
+                          onChange={(e) => setCinemaSearch(e.target.value)}
+                        />
+                        {cinemaSearch && (
+                          <button
+                            type="button"
+                            className="city-search-clear"
+                            onClick={() => setCinemaSearch('')}
+                            aria-label="Clear cinema search"
+                          >
+                            <X size={12} />
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="filter-pills-group" role="group" aria-label="Filter by screen format">
+                        {FORMAT_FILTERS.map((f) => (
+                          <button
+                            key={f.id}
+                            type="button"
+                            className={`filter-chip-btn ${formatFilter === f.id ? 'is-active' : ''}`}
+                            onClick={() => setFormatFilter(f.id)}
+                          >
+                            {f.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="filter-pills-group" role="group" aria-label="Filter by showtime">
+                        {TIME_WINDOWS.map((win) => (
+                          <button
+                            key={win}
+                            type="button"
+                            className={`filter-chip-btn ${timeFilter === win ? 'is-active' : ''}`}
+                            onClick={() => setTimeFilter(win)}
+                          >
+                            {win}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Theaters List */}

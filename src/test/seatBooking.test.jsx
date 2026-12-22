@@ -791,6 +791,20 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
         unmountShowtimes = rendered.unmount;
 
         expect(screen.getByText(/Tickets ₹130 – ₹260/i)).toBeDefined();
+
+        // Filters bar starts collapsed by default until opened by the user
+        const filtersToggle = screen.getByRole('button', { name: /Filters/i });
+        expect(filtersToggle.getAttribute('aria-expanded')).toBe('false');
+        expect(screen.queryByRole('button', { name: /3D \(\+₹30 Glass\)/i })).toBeNull();
+
+        fireEvent.click(filtersToggle);
+        expect(filtersToggle.getAttribute('aria-expanded')).toBe('true');
+
+        // Digital showtime numbers are used instead of Morning/Matinee/Evening/Night
+        expect(screen.getByRole('button', { name: '02:15 PM' })).toBeDefined();
+        expect(screen.queryByRole('button', { name: 'Morning' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Matinee' })).toBeNull();
+
         fireEvent.click(screen.getByRole('button', { name: /3D \(\+₹30 Glass\)/i }));
         expect(screen.getByText(/Tickets ₹160 – ₹290 \(incl\. 3D Glass\)/i)).toBeDefined();
 

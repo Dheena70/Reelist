@@ -984,10 +984,10 @@ export default function MovieModal({
                       style={{ padding: '8px 16px', fontSize: '12.5px', fontWeight: 800, borderRadius: '8px', minHeight: '36px' }}
                     >
                       <Ticket size={14} />
-                      <span>Book Tickets (2D / 3D)</span>
+                      <span>Book Tickets</span>
                     </button>
                     <span style={{ fontSize: '11.5px', color: '#94a3b8' }}>
-                      Pick language, showtime &amp; preview 2D / 3D Seat View
+                      Pick cinema, language, showtime &amp; seats
                     </span>
                   </div>
                 )}
@@ -1099,10 +1099,10 @@ export default function MovieModal({
                           borderRadius: '6px',
                           minHeight: '34px',
                         }}
-                        title="Check 2D/3D showtimes, pick seats & preview 2D/3D screen view"
+                        title="Check showtimes, pick seats & preview screen view"
                       >
                         <Ticket size={13} />
-                        <span>Showtimes &amp; Seats (2D / 3D)</span>
+                        <span>Showtimes &amp; Seats</span>
                       </button>
                     )}
 

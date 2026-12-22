@@ -15,6 +15,11 @@ import {
 } from 'lucide-react';
 import { EVENT_CATEGORIES, LIVE_EVENTS } from '../data/events.js';
 import { getOccupiedSeats, createReservation } from '../api/bookings.js';
+import { sendBookingNotifications } from '../api/notifications.js';
+import {
+  pushBookingConfirmedNotification,
+  saveReminderEmailId,
+} from '../utils/ticketNotifications.js';
 import { downloadTicketImage } from '../utils/ticketCanvas.js';
 import { PROMO_OFFERS, evaluatePromoCode } from '../utils/offers.js';
 import { COLS_PER_ROW, MAX_SEATS_PER_BOOKING } from '../utils/seatLayout.js';
@@ -81,6 +86,7 @@ export default function EventsSection({
   const [bookingBusy, setBookingBusy] = useState(false);
   const [bookingError, setBookingError] = useState('');
   const [confirmedPass, setConfirmedPass] = useState(null);
+  const [passNotifStatus, setPassNotifStatus] = useState(null);
 
   const cityOptions = useMemo(() => {
     const uniq = new Map();
@@ -113,6 +119,7 @@ export default function EventsSection({
     setPromoError('');
     setBookingError('');
     setConfirmedPass(null);
+    setPassNotifStatus(null);
   };
 
   const activeTier = useMemo(() => {
@@ -171,7 +178,7 @@ export default function EventsSection({
       return;
     }
 
-    setConfirmedPass({
+    const passPayload = {
       ...data,
       movie_title: data?.movie_title || activeEvent.title,
       theater_name: data?.theater_name || activeEvent.venue,
@@ -179,7 +186,28 @@ export default function EventsSection({
       show_label: data?.show_label || `${activeEvent.dateLabel} (${activeTier.name})`,
       seat_ids: data?.seat_ids || seatLabels,
       total_inr: data?.total_inr ?? payableTotal,
-    });
+      language: activeEvent.language,
+    };
+    setConfirmedPass(passPayload);
+
+    if (currentUser?.id && passPayload.booking_code) {
+      pushBookingConfirmedNotification(currentUser.id, passPayload);
+      setPassNotifStatus('Sending pass copy & scheduling 1-hour reminder email...');
+      sendBookingNotifications(passPayload).then((mailRes) => {
+        if (mailRes?.reminderEmailId) {
+          saveReminderEmailId(currentUser.id, passPayload.booking_code, mailRes.reminderEmailId);
+        }
+        if (mailRes?.confirmationEmailSent) {
+          setPassNotifStatus(
+            mailRes.reminderScheduled
+              ? `Pass copy sent to ${mailRes.recipientEmail || 'your email'} • 1-hour email reminder scheduled.`
+              : `Pass copy sent to ${mailRes.recipientEmail || 'your email'}.`
+          );
+        } else {
+          setPassNotifStatus(mailRes?.reason || 'Saved in-app notification & 1-hour reminder alert.');
+        }
+      });
+    }
   };
 
   return (
@@ -401,6 +429,22 @@ export default function EventsSection({
                     </div>
                     <div><strong>Total Value:</strong> ₹{confirmedPass.total_inr}</div>
                   </div>
+                  {passNotifStatus && (
+                    <div
+                      role="status"
+                      style={{
+                        padding: '8px 11px',
+                        borderRadius: '8px',
+                        background: 'rgba(56, 189, 248, 0.12)',
+                        border: '1px solid rgba(56, 189, 248, 0.35)',
+                        color: '#bae6fd',
+                        fontSize: '11.5px',
+                        fontWeight: 600,
+                      }}
+                    >
+                      {passNotifStatus}
+                    </div>
+                  )}
                   <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                     <button
                       type="button"

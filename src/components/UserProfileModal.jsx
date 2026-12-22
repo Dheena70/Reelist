@@ -41,6 +41,11 @@ import {
   Ticket,
 } from 'lucide-react';
 import { getMyReservations, cancelReservation } from '../api/bookings.js';
+import { cancelScheduledReminderEmail } from '../api/notifications.js';
+import {
+  popReminderEmailId,
+  removeBookingNotifications,
+} from '../utils/ticketNotifications.js';
 import { downloadTicketImage, getReservationDisplayInfo } from '../utils/ticketCanvas.js';
 import ListDetailModal from './ListDetailModal.jsx';
 
@@ -731,6 +736,11 @@ export default function UserProfileModal({ currentUser, onClose, onLogout, onSel
                                   setReservations((prev) =>
                                     prev.map((item) => (item.id === resItem.id ? { ...item, status: 'cancelled' } : item))
                                   );
+                                  if (currentUser?.id && resItem.booking_code) {
+                                    removeBookingNotifications(currentUser.id, resItem.booking_code);
+                                    const remId = popReminderEmailId(currentUser.id, resItem.booking_code);
+                                    if (remId) cancelScheduledReminderEmail(remId);
+                                  }
                                   setTicketFeedback({
                                     type: 'success',
                                     text: ticketDisplay.isEventPass

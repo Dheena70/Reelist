@@ -14,6 +14,8 @@ import {
   MapPin,
   ChevronDown,
   SlidersHorizontal,
+  Bell,
+  X,
 } from 'lucide-react';
 import { tmdb, getLanguageLabel } from './api/tmdb.js';
 import {
@@ -52,6 +54,18 @@ import {
   toggleReaction,
   getReelistTopRated,
 } from './api/userData.js';
+import { getMyReservations } from './api/bookings.js';
+import {
+  dispatchBrowserNotification,
+  getBrowserNotificationPermission,
+  requestBrowserNotificationPermission,
+} from './api/notifications.js';
+import {
+  loadUserNotifications,
+  syncDueShowtimeReminders,
+  markAllNotificationsRead,
+  dismissUserNotification,
+} from './utils/ticketNotifications.js';
 
 const MovieModal = lazyWithRetry(() => import('./components/MovieModal.jsx'));
 const ShowtimesModal = lazyWithRetry(() => import('./components/ShowtimesModal.jsx'));
@@ -67,6 +81,7 @@ const EventsSection = lazyWithRetry(() => import('./components/EventsSection.jsx
 const DistrictTheatersBoard = lazyWithRetry(() => import('./components/DistrictTheatersBoard.jsx'));
 const PublicProfileModal = lazyWithRetry(() => import('./components/PublicProfileModal.jsx'));
 const CityPickerModal = lazyWithRetry(() => import('./components/CityPickerModal.jsx'));
+const NotificationsModal = lazyWithRetry(() => import('./components/NotificationsModal.jsx'));
 
 function getUserInitials(user) {
   if (!user) return 'U';
@@ -143,6 +158,11 @@ export default function App() {
   const [activeLegalModal, setActiveLegalModal] = useState(null); // 'privacy' | 'terms' | 'contact' | 'thank-you'
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showMyTicketsModal, setShowMyTicketsModal] = useState(false);
+  const [showNotificationsModal, setShowNotificationsModal] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [activeReservations, setActiveReservations] = useState([]);
+  const [reminderToast, setReminderToast] = useState(null);
+  const [browserNotifPerm, setBrowserNotifPerm] = useState(() => getBrowserNotificationPermission());
   const [showCityPickerModal, setShowCityPickerModal] = useState(false);
   const [publicProfileUsername, setPublicProfileUsername] = useState(null);
   const [installPrompt, setInstallPrompt] = useState(null);
@@ -390,6 +410,10 @@ export default function App() {
     setMovies([]);
     setShowProfileModal(false);
     setShowMyTicketsModal(false);
+    setShowNotificationsModal(false);
+    setNotifications([]);
+    setActiveReservations([]);
+    setReminderToast(null);
     setShowCityPickerModal(false);
     setSelectedId(null);
     setShowtimesMovie(null);
@@ -543,6 +567,58 @@ export default function App() {
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  // Live 1-hour-before showtime notification watcher + sync across app
+  useEffect(() => {
+    const userId = currentUser?.id;
+    if (!userId) {
+      setNotifications([]);
+      setActiveReservations([]);
+      return undefined;
+    }
+
+    let cancelled = false;
+    const refreshNotifications = async () => {
+      const localList = loadUserNotifications(userId);
+      if (!cancelled) setNotifications(localList);
+
+      const { data } = await getMyReservations();
+      if (cancelled) return;
+      const rows = Array.isArray(data) ? data : [];
+      setActiveReservations(rows);
+
+      const { newlyTriggered, notifications: synced } = syncDueShowtimeReminders(
+        userId,
+        rows,
+        new Date()
+      );
+      if (!cancelled) {
+        setNotifications(synced);
+        if (newlyTriggered.length > 0) {
+          const latest = newlyTriggered[0];
+          setReminderToast(latest);
+          dispatchBrowserNotification(latest.title, latest.message, latest.id);
+        }
+      }
+    };
+
+    refreshNotifications();
+    const intervalId = setInterval(refreshNotifications, 30_000);
+    const onUpdated = () => {
+      refreshNotifications();
+    };
+    window.addEventListener('reelist:notifications-updated', onUpdated);
+    return () => {
+      cancelled = true;
+      clearInterval(intervalId);
+      window.removeEventListener('reelist:notifications-updated', onUpdated);
+    };
+  }, [currentUser?.id]);
+
+  const unreadNotifCount = useMemo(
+    () => notifications.filter((n) => !n.read).length,
+    [notifications]
+  );
 
   const mode = activeQuery ? 'search' : 'trending';
 
@@ -887,6 +963,25 @@ export default function App() {
               >
                 <Ticket size={15} />
                 <span>My Tickets</span>
+              </button>
+              <button
+                type="button"
+                className="top-nav__notif-btn"
+                onClick={() => {
+                  setShowNotificationsModal(true);
+                  if (currentUser?.id && unreadNotifCount > 0) {
+                    setNotifications(markAllNotificationsRead(currentUser.id));
+                  }
+                }}
+                title="Notifications & 1-hour showtime reminders"
+                aria-label={unreadNotifCount > 0 ? `Notifications (${unreadNotifCount} unread)` : 'Notifications & showtime reminders'}
+              >
+                <Bell size={16} />
+                {unreadNotifCount > 0 && (
+                  <span className="top-nav__notif-badge" aria-hidden="true">
+                    {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
+                  </span>
+                )}
               </button>
               <button
                 type="button"
@@ -1791,6 +1886,73 @@ export default function App() {
             onClose={() => setShowCityPickerModal(false)}
           />
         </Suspense>
+      )}
+
+      {showNotificationsModal && currentUser && (
+        <Suspense fallback={null}>
+          <NotificationsModal
+            notifications={notifications}
+            activeReservations={activeReservations}
+            browserPermission={browserNotifPerm}
+            onEnableBrowserAlerts={async () => {
+              const perm = await requestBrowserNotificationPermission();
+              setBrowserNotifPerm(perm);
+            }}
+            onMarkAllRead={() => {
+              if (currentUser?.id) {
+                setNotifications(markAllNotificationsRead(currentUser.id));
+              }
+            }}
+            onDismissNotification={(notifId) => {
+              if (currentUser?.id) {
+                setNotifications(dismissUserNotification(currentUser.id, notifId));
+              }
+            }}
+            onOpenMyTickets={() => setShowMyTicketsModal(true)}
+            onClose={() => setShowNotificationsModal(false)}
+          />
+        </Suspense>
+      )}
+
+      {reminderToast && currentUser && (
+        <div className="reelist-reminder-toast" role="status" aria-live="polite">
+          <div className="reelist-reminder-toast__body">
+            <div className="reelist-reminder-toast__title">
+              <Bell size={15} color="#e8b54d" />
+              <span>{reminderToast.title}</span>
+            </div>
+            <p className="reelist-reminder-toast__msg">{reminderToast.message}</p>
+            <div className="reelist-reminder-toast__actions">
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => {
+                  setReminderToast(null);
+                  setShowMyTicketsModal(true);
+                }}
+                style={{ padding: '4px 10px', fontSize: '11.5px', borderRadius: '6px' }}
+              >
+                Open Ticket
+              </button>
+              <button
+                type="button"
+                className="btn-outline"
+                onClick={() => setReminderToast(null)}
+                style={{ padding: '4px 10px', fontSize: '11.5px', borderRadius: '6px' }}
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="reelist-reminder-toast__close"
+            onClick={() => setReminderToast(null)}
+            aria-label="Dismiss reminder"
+          >
+            <X size={14} />
+          </button>
+        </div>
       )}
 
       {/* Cookie & Analytics Privacy Banner */}

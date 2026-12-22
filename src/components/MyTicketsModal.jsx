@@ -12,6 +12,12 @@ import {
   Armchair,
 } from 'lucide-react';
 import { getMyReservations, cancelReservation } from '../api/bookings.js';
+import { analytics } from '../api/analytics.js';
+import { cancelScheduledReminderEmail } from '../api/notifications.js';
+import {
+  popReminderEmailId,
+  removeBookingNotifications,
+} from '../utils/ticketNotifications.js';
 import { downloadTicketImage, getReservationDisplayInfo } from '../utils/ticketCanvas.js';
 
 export default function MyTicketsModal({ onClose }) {
@@ -92,6 +98,12 @@ export default function MyTicketsModal({ onClose }) {
       setReservations((prev) =>
         prev.map((item) => (item.id === ticket.id ? { ...item, status: 'cancelled' } : item))
       );
+      const userId = analytics.getCurrentUser()?.id;
+      if (userId && ticket.booking_code) {
+        removeBookingNotifications(userId, ticket.booking_code);
+        const remId = popReminderEmailId(userId, ticket.booking_code);
+        if (remId) cancelScheduledReminderEmail(remId);
+      }
       const displayInfo = getReservationDisplayInfo(ticket);
       const seatText = Array.isArray(ticket.seat_ids) ? ticket.seat_ids.join(', ') : '';
       setFeedback({

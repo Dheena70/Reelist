@@ -38,6 +38,16 @@ import {
   sortSeatIds,
 } from '../utils/seatLayout.js';
 import { getOccupiedSeats, createReservation, cancelReservation } from '../api/bookings.js';
+import {
+  sendBookingNotifications,
+  cancelScheduledReminderEmail,
+} from '../api/notifications.js';
+import {
+  pushBookingConfirmedNotification,
+  saveReminderEmailId,
+  popReminderEmailId,
+  removeBookingNotifications,
+} from '../utils/ticketNotifications.js';
 import { PROMO_OFFERS, evaluatePromoCode } from '../utils/offers.js';
 import { posterUrl, getLanguageLabel } from '../api/tmdb.js';
 import {
@@ -88,6 +98,7 @@ export default function SeatSelectorView({
   const [paymentMethod, setPaymentMethod] = useState('counter'); // 'counter' | 'upi_preview'
   const [upiHandle, setUpiHandle] = useState('');
   const [passFeedback, setPassFeedback] = useState('');
+  const [notifStatus, setNotifStatus] = useState(null);
   const rootRef = useRef(null);
 
   useEffect(() => {
@@ -252,13 +263,38 @@ export default function SeatSelectorView({
       return;
     }
 
-    setConfirmedBooking({
+    const confirmedPayload = {
       ...res.data,
       snacks: selectedSnacks,
       seatsSubtotal: seatsTotal,
       snacksSubtotal: snacksTotal,
-    });
+      dimension: movieDimension,
+      language: selectedLanguage,
+    };
+    setConfirmedBooking(confirmedPayload);
     setOccupiedSeats((prev) => Array.from(new Set([...prev, ...selectedSeats])));
+
+    // Save instant in-app confirmation + reminder schedule, then trigger email confirmation + 1-hour email reminder
+    pushBookingConfirmedNotification(currentUser.id, confirmedPayload);
+    setNotifStatus({ sending: true, text: 'Sending ticket copy & scheduling 1-hour reminder email...' });
+    sendBookingNotifications(confirmedPayload).then((mailRes) => {
+      if (mailRes?.reminderEmailId) {
+        saveReminderEmailId(currentUser.id, confirmedPayload.booking_code, mailRes.reminderEmailId);
+      }
+      if (mailRes?.confirmationEmailSent) {
+        setNotifStatus({
+          ok: true,
+          text: mailRes.reminderScheduled
+            ? `Ticket copy sent to ${mailRes.recipientEmail || 'your email'} • 1-hour email reminder scheduled.`
+            : `Ticket copy sent to ${mailRes.recipientEmail || 'your email'}${mailRes.reminderNote ? ` • ${mailRes.reminderNote}` : '.'}`,
+        });
+      } else {
+        setNotifStatus({
+          ok: false,
+          text: mailRes?.reason || 'Saved in-app notification & 1-hour reminder alert.',
+        });
+      }
+    });
   };
 
   const handleCopyCode = async () => {
@@ -494,6 +530,24 @@ export default function SeatSelectorView({
             </div>
           </div>
 
+          {notifStatus && !bookingCancelled && (
+            <div
+              role="status"
+              style={{
+                marginTop: '0.75rem',
+                padding: '8px 11px',
+                borderRadius: '8px',
+                background: notifStatus.ok === false ? 'rgba(232, 181, 77, 0.12)' : 'rgba(56, 189, 248, 0.12)',
+                border: notifStatus.ok === false ? '1px solid rgba(232, 181, 77, 0.35)' : '1px solid rgba(56, 189, 248, 0.35)',
+                color: notifStatus.ok === false ? '#fde68a' : '#bae6fd',
+                fontSize: '11.5px',
+                fontWeight: 600,
+              }}
+            >
+              {notifStatus.text}
+            </div>
+          )}
+
           {passFeedback && (
             <div
               role="status"
@@ -563,6 +617,11 @@ export default function SeatSelectorView({
                       setConfirmCancelPass(false);
                       const released = new Set(confirmedBooking.seat_ids || selectedSeats);
                       setOccupiedSeats((prev) => prev.filter((id) => !released.has(id)));
+                      if (currentUser?.id && confirmedBooking.booking_code) {
+                        removeBookingNotifications(currentUser.id, confirmedBooking.booking_code);
+                        const remId = popReminderEmailId(currentUser.id, confirmedBooking.booking_code);
+                        if (remId) cancelScheduledReminderEmail(remId);
+                      }
                     } else {
                       setErrorMsg(error || 'Failed to cancel booking.');
                     }

@@ -2,12 +2,141 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 
 const REELIST_LETTERS = ['R', 'E', 'E', 'L', 'I', 'S', 'T'];
 
+const VERTEX_SHADER_SRC = `
+  attribute vec2 a_pos;
+  varying vec2 v_uv;
+  void main() {
+    v_uv = vec2((a_pos.x + 1.0) * 0.5, 1.0 - (a_pos.y + 1.0) * 0.5);
+    gl_Position = vec4(a_pos, 0.0, 1.0);
+  }
+`;
+
+const FRAGMENT_SHADER_SRC = `
+  precision mediump float;
+  uniform sampler2D u_tex;
+  varying vec2 v_uv;
+  void main() {
+    vec4 c = texture2D(u_tex, v_uv);
+    float maxRB = max(c.r, c.b);
+    float greenDiff = c.g - maxRB;
+    // Key out bright green screen (#00ff00) cleanly with smooth edge & red-velvet despill
+    float alpha = 1.0 - smoothstep(0.08, 0.28, greenDiff);
+    float despilledG = clamp(c.g, 0.0, maxRB * 0.9 + 0.04);
+    vec3 rgb = mix(c.rgb, vec3(c.r, despilledG, c.b), smoothstep(0.04, 0.22, greenDiff));
+    gl_FragColor = vec4(rgb * alpha, alpha);
+  }
+`;
+
+function initChromaWebGL(canvas) {
+  if (!canvas || typeof canvas.getContext !== 'function') return null;
+  let gl = null;
+  try {
+    gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true });
+  } catch {
+    return null;
+  }
+  if (!gl) return null;
+
+  const compile = (type, src) => {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, src);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      gl.deleteShader(shader);
+      return null;
+    }
+    return shader;
+  };
+
+  const vs = compile(gl.VERTEX_SHADER, VERTEX_SHADER_SRC);
+  const fs = compile(gl.FRAGMENT_SHADER, FRAGMENT_SHADER_SRC);
+  if (!vs || !fs) return null;
+
+  const program = gl.createProgram();
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+
+  gl.useProgram(program);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+    gl.STATIC_DRAW
+  );
+  const loc = gl.getAttribLocation(program, 'a_pos');
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+  return { gl, tex };
+}
+
+function drawChroma2DFallback(canvas, video, helperCanvas) {
+  let ctx = null;
+  try {
+    ctx = canvas.getContext('2d', { willReadFrequently: true });
+  } catch {
+    return false;
+  }
+  if (!ctx) return false;
+  const w = canvas.width;
+  const h = canvas.height;
+  if (!w || !h) return false;
+
+  helperCanvas.width = w;
+  helperCanvas.height = h;
+  const hCtx = helperCanvas.getContext('2d', { willReadFrequently: true });
+  if (!hCtx) return false;
+
+  hCtx.drawImage(video, 0, 0, w, h);
+  const frame = hCtx.getImageData(0, 0, w, h);
+  const d = frame.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i];
+    const g = d[i + 1];
+    const b = d[i + 2];
+    const maxRB = r > b ? r : b;
+    const greenDiff = g - maxRB;
+    if (greenDiff > 65) {
+      d[i + 3] = 0;
+    } else if (greenDiff > 20) {
+      const t = (greenDiff - 20) / 45;
+      d[i + 3] = Math.round(255 * (1 - t));
+      d[i + 1] = Math.min(g, Math.round(maxRB * 0.92 + 10));
+    }
+  }
+  ctx.putImageData(frame, 0, 0);
+  return true;
+}
+
 export default function TheaterScreen({ onEnter }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isZooming, setIsZooming] = useState(false);
+  const [useCssFallback, setUseCssFallback] = useState(false);
+  const [videoFrameReady, setVideoFrameReady] = useState(false);
   const soundPlayed = useRef(false);
+  const enteredRef = useRef(false);
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const timersRef = useRef([]);
 
-  // Web Audio synthesizer: Slow 0.50x curtain sound + letter notes + Text Zoom Whoosh
+  const finishIntro = useCallback(() => {
+    if (enteredRef.current) return;
+    enteredRef.current = true;
+    timersRef.current.forEach((t) => clearTimeout(t));
+    if (onEnter) onEnter();
+  }, [onEnter]);
+
+  // Web Audio synthesizer: velvet curtain sound + letter chimes + Text Zoom whoosh
   const playCinematicAudio = () => {
     if (soundPlayed.current) return;
     soundPlayed.current = true;
@@ -19,7 +148,7 @@ export default function TheaterScreen({ onEnter }) {
 
       const now = ctx.currentTime;
 
-      // 1. Slow, luxurious velvet curtain traveler track (2.2s duration)
+      // 1. Luxurious velvet curtain traveler track (2.2s)
       const trackDur = 2.2;
       const bufSize = Math.floor(ctx.sampleRate * trackDur);
       const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
@@ -50,19 +179,10 @@ export default function TheaterScreen({ onEnter }) {
       trackNoise.start(now);
       trackNoise.stop(now + trackDur);
 
-      // 2. Ascending harmonic zoom chimes for each of the 7 REELIST letters
-      const letterPitches = [
-        261.63, // R: C4
-        293.66, // E: D4
-        329.63, // E: E4
-        392.00, // L: G4
-        440.00, // I: A4
-        523.25, // S: C5
-        659.25, // T: E5
-      ];
-
+      // 2. Ascending harmonic zoom chimes for each REELIST letter
+      const letterPitches = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 659.25];
       letterPitches.forEach((freq, i) => {
-        const delay = 0.25 + i * 0.18;
+        const delay = 0.28 + i * 0.18;
         const osc = ctx.createOscillator();
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(freq, now + delay);
@@ -79,84 +199,184 @@ export default function TheaterScreen({ onEnter }) {
         osc.stop(now + delay + 0.55);
       });
 
-      // 3. Cinematic Sub-Bass Hit when full title is complete (t = 1.85s)
+      // 3. Sub-bass impact & text-zoom whoosh
       const subOsc = ctx.createOscillator();
       subOsc.type = 'sine';
-      subOsc.frequency.setValueAtTime(120, now + 1.85);
-      subOsc.frequency.exponentialRampToValueAtTime(30, now + 2.4);
+      subOsc.frequency.setValueAtTime(120, now + 1.9);
+      subOsc.frequency.exponentialRampToValueAtTime(30, now + 2.45);
 
       const subGain = ctx.createGain();
-      subGain.gain.setValueAtTime(0.001, now + 1.85);
-      subGain.gain.linearRampToValueAtTime(0.35, now + 1.9);
-      subGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+      subGain.gain.setValueAtTime(0.001, now + 1.9);
+      subGain.gain.linearRampToValueAtTime(0.35, now + 1.95);
+      subGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.45);
 
       subOsc.connect(subGain);
       subGain.connect(ctx.destination);
+      subOsc.start(now + 1.9);
+      subOsc.stop(now + 2.5);
 
-      subOsc.start(now + 1.85);
-      subOsc.stop(now + 2.45);
-
-      // 4. High-Speed "Text Zoom" Through Whoosh Riser (t = 1.95s)
       const zoomDur = 0.5;
       const zoomOsc = ctx.createOscillator();
       zoomOsc.type = 'sawtooth';
-      zoomOsc.frequency.setValueAtTime(140, now + 1.95);
-      zoomOsc.frequency.exponentialRampToValueAtTime(880, now + 1.95 + zoomDur);
+      zoomOsc.frequency.setValueAtTime(140, now + 2.0);
+      zoomOsc.frequency.exponentialRampToValueAtTime(880, now + 2.0 + zoomDur);
 
       const zoomFilter = ctx.createBiquadFilter();
       zoomFilter.type = 'bandpass';
-      zoomFilter.frequency.setValueAtTime(400, now + 1.95);
-      zoomFilter.frequency.exponentialRampToValueAtTime(2400, now + 1.95 + zoomDur);
-      zoomFilter.Q.setValueAtTime(3.0, now + 1.95);
+      zoomFilter.frequency.setValueAtTime(400, now + 2.0);
+      zoomFilter.frequency.exponentialRampToValueAtTime(2400, now + 2.0 + zoomDur);
+      zoomFilter.Q.setValueAtTime(3.0, now + 2.0);
 
       const zoomGain = ctx.createGain();
-      zoomGain.gain.setValueAtTime(0.001, now + 1.95);
-      zoomGain.gain.linearRampToValueAtTime(0.35, now + 1.95 + 0.15);
-      zoomGain.gain.exponentialRampToValueAtTime(0.001, now + 1.95 + zoomDur);
+      zoomGain.gain.setValueAtTime(0.001, now + 2.0);
+      zoomGain.gain.linearRampToValueAtTime(0.35, now + 2.0 + 0.15);
+      zoomGain.gain.exponentialRampToValueAtTime(0.001, now + 2.0 + zoomDur);
 
       zoomOsc.connect(zoomFilter);
       zoomFilter.connect(zoomGain);
       zoomGain.connect(ctx.destination);
-
-      zoomOsc.start(now + 1.95);
-      zoomOsc.stop(now + 1.95 + zoomDur);
+      zoomOsc.start(now + 2.0);
+      zoomOsc.stop(now + 2.0 + zoomDur);
     } catch {
-      // Audio policy ignored safely
+      // Browser audio policy ignored safely
     }
   };
+
+  // Chroma-key green-screen curtain video frames onto transparent WebGL/2D canvas
+  useEffect(() => {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    if (!video || !canvas) return undefined;
+
+    let rafId = 0;
+    let disposed = false;
+    let markedReady = false;
+    const glCtx = initChromaWebGL(canvas);
+    const helperCanvas = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+
+    if (!glCtx) {
+      // Check if 2D fallback canvas works (e.g. JSDOM/test has no canvas getContext)
+      try {
+        if (!canvas.getContext('2d', { willReadFrequently: true })) {
+          setUseCssFallback(true);
+          return undefined;
+        }
+      } catch {
+        setUseCssFallback(true);
+        return undefined;
+      }
+    }
+
+    const renderFrame = () => {
+      if (disposed) return;
+      if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+        if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+        }
+        if (glCtx) {
+          const { gl, tex } = glCtx;
+          gl.viewport(0, 0, canvas.width, canvas.height);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          if (!markedReady) {
+            markedReady = true;
+            setVideoFrameReady(true);
+          }
+        } else if (helperCanvas && drawChroma2DFallback(canvas, video, helperCanvas)) {
+          if (!markedReady) {
+            markedReady = true;
+            setVideoFrameReady(true);
+          }
+        }
+      }
+      if (!video.ended) {
+        rafId = requestAnimationFrame(renderFrame);
+      }
+    };
+
+    const startPlayback = () => {
+      if (disposed) return;
+      try {
+        video.playbackRate = 0.72;
+        const p = video.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            if (!disposed) setUseCssFallback(true);
+          });
+        }
+      } catch {
+        setUseCssFallback(true);
+      }
+      rafId = requestAnimationFrame(renderFrame);
+    };
+
+    const handleVideoError = () => {
+      if (!disposed) setUseCssFallback(true);
+    };
+
+    video.addEventListener('error', handleVideoError);
+    if (video.readyState >= 2) {
+      startPlayback();
+    } else {
+      video.addEventListener('loadeddata', startPlayback, { once: true });
+      startPlayback();
+    }
+
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(rafId);
+      video.removeEventListener('error', handleVideoError);
+      video.removeEventListener('loadeddata', startPlayback);
+    };
+  }, []);
 
   const handleOpenCurtain = useCallback(() => {
     if (isOpen) return;
     playCinematicAudio();
     setIsOpen(true);
 
-    // TEXT ZOOM: Letters complete at ~1.8s -> zoom straight into website!
-    setTimeout(() => {
-      setIsZooming(true);
-    }, 1950);
+    const video = videoRef.current;
+    if (video && video.paused) {
+      try {
+        video.playbackRate = 0.72;
+        video.play()?.catch?.(() => {});
+      } catch {
+        // Ignore playback errors safely
+      }
+    }
 
-    // Transition directly into website with zero empty screen delay
-    setTimeout(() => {
-      if (onEnter) onEnter();
-    }, 2450);
-  }, [isOpen, onEnter]);
+    const zoomTimer = setTimeout(() => {
+      setIsZooming(true);
+    }, 2050);
+
+    const enterTimer = setTimeout(() => {
+      finishIntro();
+    }, 2600);
+
+    timersRef.current.push(zoomTimer, enterTimer);
+  }, [isOpen, finishIntro]);
 
   useEffect(() => {
-    // Automatically trigger curtain open after 350ms so user is never stuck
     const openTimer = setTimeout(() => {
       handleOpenCurtain();
-    }, 350);
+    }, 220);
 
-    // Guaranteed safety fallback: after 3 seconds, unconditionally enter
+    // Guaranteed safety exit so no user can ever remain on the intro screen
     const safetyTimer = setTimeout(() => {
-      if (onEnter) onEnter();
-    }, 3000);
+      finishIntro();
+    }, 3400);
+
+    timersRef.current.push(openTimer, safetyTimer);
 
     return () => {
-      clearTimeout(openTimer);
-      clearTimeout(safetyTimer);
+      timersRef.current.forEach((t) => clearTimeout(t));
+      timersRef.current = [];
     };
-  }, [handleOpenCurtain, onEnter]);
+  }, [handleOpenCurtain, finishIntro]);
 
   return (
     <div
@@ -177,13 +397,33 @@ export default function TheaterScreen({ onEnter }) {
         className="theater-screen__skip-btn"
         onClick={(e) => {
           e.stopPropagation();
-          if (onEnter) onEnter();
+          finishIntro();
         }}
         aria-label="Skip cinema intro and enter website"
       >
         Skip Intro →
       </button>
+
+      {/* Offscreen green-screen curtain video decoded for chroma keying */}
+      <video
+        ref={videoRef}
+        src="/theater-curtain.mp4"
+        muted
+        playsInline
+        preload="auto"
+        className="curtain-source-video"
+        aria-hidden="true"
+      />
+
       <style>{`
+        .curtain-source-video {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          opacity: 0;
+          pointer-events: none;
+        }
+
         .theater-screen__skip-btn {
           position: absolute;
           top: 18px;
@@ -209,7 +449,7 @@ export default function TheaterScreen({ onEnter }) {
           position: fixed;
           inset: 0;
           z-index: 99999;
-          background: #000;
+          background: #060307;
           overflow: hidden;
           cursor: pointer;
           user-select: none;
@@ -224,23 +464,16 @@ export default function TheaterScreen({ onEnter }) {
           pointer-events: none;
         }
 
-        /* Ambient Cinema Auditorium Lighting */
         .auditorium-ambient {
           position: absolute;
           inset: 0;
-          background: radial-gradient(circle at 50% 35%, rgba(45, 12, 12, 0.6) 0%, #060408 100%);
+          background: radial-gradient(circle at 50% 42%, rgba(65, 16, 18, 0.65) 0%, #060408 72%);
           pointer-events: none;
         }
 
-        /* -------------------------------------------------------------
-           STAGE REVEAL SCREEN: BEHIND THE CURTAINS (REELIST IN BOLD)
-           ------------------------------------------------------------- */
         .stage-reveal-screen {
           position: absolute;
-          top: 0;
-          bottom: 120px;
-          left: 0;
-          right: 0;
+          inset: 0;
           display: flex;
           flex-direction: column;
           align-items: center;
@@ -250,22 +483,21 @@ export default function TheaterScreen({ onEnter }) {
           overflow: hidden;
         }
 
-        /* Projector Beam pouring onto the center screen */
         .stage-projector-glow {
           position: absolute;
-          top: -100px;
+          top: -80px;
           left: 50%;
           transform: translateX(-50%);
-          width: 80vw;
+          width: 85vw;
           height: 100vh;
           background: radial-gradient(
-            ellipse at 50% 25%,
-            rgba(255, 235, 170, 0.25) 0%,
-            rgba(255, 180, 50, 0.08) 50%,
-            transparent 70%
+            ellipse at 50% 35%,
+            rgba(255, 225, 145, 0.28) 0%,
+            rgba(255, 165, 45, 0.09) 48%,
+            transparent 72%
           );
           opacity: 0;
-          transition: opacity 1.2s ease 0.3s;
+          transition: opacity 1s ease 0.25s;
           mix-blend-mode: screen;
           pointer-events: none;
         }
@@ -274,67 +506,48 @@ export default function TheaterScreen({ onEnter }) {
           opacity: 1;
         }
 
-        .theater-screen--zooming .stage-projector-glow {
-          opacity: 0;
-          transition: opacity 0.4s ease;
-        }
-
-        /* Center Title Canvas (NO BLACK BOX - PURE CLEAN FLOATING LETTERS) */
         .stage-screen-canvas {
           position: relative;
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          padding: 0;
-          background: transparent;
-          border: none;
-          box-shadow: none;
-          max-width: 95vw;
+          max-width: 94vw;
         }
 
-        /* -------------------------------------------------------------
-           THE BOLD REELIST "TEXT ZOOM" TITLE
-           (Matching "TEXT ZOOM TUTORIAL" GIF reference)
-           ------------------------------------------------------------- */
         .reelist-text-zoom-title {
           display: flex;
           align-items: center;
           justify-content: center;
           gap: clamp(0.2rem, 1vw, 1.2rem);
-          margin-bottom: 0;
           transform-origin: center center;
           will-change: transform, opacity;
         }
 
-        /* PURE ZOOM IN ANIMATION FOR EACH LETTER (Matching User GIF) */
         .reelist-char {
           display: inline-block;
           font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
-          font-size: clamp(4.5rem, 12vw, 9.5rem);
+          font-size: clamp(3rem, 12vw, 9.5rem);
           font-weight: 900;
           line-height: 0.95;
           letter-spacing: -0.02em;
           opacity: 0;
           transform: scale(0);
-          filter: blur(20px) brightness(0.2);
-          /* Text Zoom Mask: Video/Cinema Texture masked inside the bold letters */
           background:
             linear-gradient(
               135deg,
-              rgba(255, 215, 0, 0.4) 0%,
+              rgba(255, 215, 0, 0.45) 0%,
               rgba(255, 100, 0, 0.3) 50%,
               rgba(180, 20, 50, 0.4) 100%
             ),
-            url('https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?q=80&w=1600&auto=format&fit=crop') center center / cover no-repeat,
-            linear-gradient(135deg, #12080b 0%, #6b1111 20%, #c2410c 40%, #ffd700 70%, #ffffff 90%, #f59e0b 100%);
-          background-size: cover, cover, 250% 250%;
+            linear-gradient(135deg, #2a0a0e 0%, #991b1b 25%, #f59e0b 55%, #ffffff 80%, #ffd700 100%);
+          background-size: cover, 250% 250%;
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
-          -webkit-text-stroke: 1.5px rgba(255, 215, 0, 0.45);
+          -webkit-text-stroke: 1.5px rgba(255, 215, 0, 0.55);
+          filter: drop-shadow(0 0 24px rgba(232, 181, 77, 0.45));
         }
 
-        /* PURE ZOOM IN: Letter launches from depth and zooms straight into view! */
         .theater-screen--open .reelist-char {
           animation:
             letterPureZoomIn 0.55s cubic-bezier(0.16, 0.9, 0.28, 1) forwards,
@@ -344,166 +557,83 @@ export default function TheaterScreen({ onEnter }) {
         @keyframes letterPureZoomIn {
           0% {
             opacity: 0;
-            transform: scale(0) translateZ(-400px);
-            filter: blur(20px) brightness(0.2);
+            transform: scale(0) translateZ(-320px);
           }
           55% {
             opacity: 1;
-            transform: scale(1.25) translateZ(50px);
-            filter: blur(0px) brightness(1.8);
-            text-shadow: 0 0 45px #ffd700, 0 0 80px #ff5500;
+            transform: scale(1.2) translateZ(40px);
           }
           75% {
-            transform: scale(0.96) translateZ(-10px);
+            transform: scale(0.96);
           }
           100% {
             opacity: 1;
             transform: scale(1) translateZ(0);
-            filter: blur(0px) brightness(1.15);
-            text-shadow: 0 0 25px rgba(255, 215, 0, 0.85), 0 0 50px rgba(255, 120, 0, 0.5);
           }
         }
 
         @keyframes moviePanInsideText {
-          0% { background-position: center, 0% 50%, 0% 50%; }
-          50% { background-position: center, 100% 50%, 100% 50%; }
-          100% { background-position: center, 0% 50%, 0% 50%; }
+          0% { background-position: center, 0% 50%; }
+          50% { background-position: center, 100% 50%; }
+          100% { background-position: center, 0% 50%; }
         }
 
-        /* -------------------------------------------------------------
-           THE "TEXT ZOOM" CLIMAX ANIMATION (Smoothly into website)
-           ------------------------------------------------------------- */
         .theater-screen--zooming .reelist-text-zoom-title {
-          /* Smooth text zoom right through the screen into the website */
-          transform: scale(25);
+          transform: scale(20);
           opacity: 0;
           filter: blur(4px);
           transition: transform 0.55s cubic-bezier(0.2, 0, 0.2, 1), opacity 0.45s ease;
         }
 
-        .theater-screen--zooming .theater-stage-and-seats {
-          transform: translateY(120%);
-          opacity: 0;
-          transition: transform 0.5s ease, opacity 0.4s ease;
+        /* Chroma-keyed real video curtain layer */
+        .curtain-video-canvas {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          z-index: 25;
+          pointer-events: none;
         }
 
-        .theater-screen--zooming .theater-top-pelmet {
-          transform: translateY(-150%);
-          opacity: 0;
-          transition: transform 0.5s ease, opacity 0.4s ease;
-        }
-
-        /* -------------------------------------------------------------
-           RED VELVET CURTAINS: SLOW 0.50x OPENING (2.2s Duration)
-           ------------------------------------------------------------- */
-        .curtain-panel {
+        /* Fallback red velvet panels only used when canvas/video playback is unavailable */
+        .curtain-fallback-panel {
           position: absolute;
           top: 0;
-          bottom: 120px;
-          width: 50%;
+          bottom: 0;
+          width: 50.5%;
+          z-index: 24;
+          pointer-events: none;
           background:
             repeating-linear-gradient(
               90deg,
-              #4a0606 0px,
-              #781010 12px,
-              #b01c1c 24px,
-              #5c0a0a 36px,
-              #841212 48px
+              #46070c 0px,
+              #7a0e18 18px,
+              #9d1825 32px,
+              #5a0a11 52px
             );
-          box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.85);
-          transition: transform 2.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 2.2s ease;
-          will-change: transform;
-          z-index: 20;
-          overflow: hidden;
+          transition: transform 2s cubic-bezier(0.22, 0.61, 0.36, 1);
         }
+        .curtain-fallback-panel--left { left: 0; }
+        .curtain-fallback-panel--right { right: 0; }
+        .theater-screen--open .curtain-fallback-panel--left { transform: translateX(-100%); }
+        .theater-screen--open .curtain-fallback-panel--right { transform: translateX(100%); }
 
-        .curtain-panel::before {
-          content: '';
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(
-            180deg,
-            rgba(255, 255, 255, 0.12) 0%,
-            transparent 30%,
-            rgba(0, 0, 0, 0.3) 70%,
-            rgba(0, 0, 0, 0.85) 100%
-          );
-          pointer-events: none;
-        }
-
-        .curtain-panel--left {
-          left: 0;
-          transform-origin: left center;
-          border-right: 2px solid rgba(0, 0, 0, 0.7);
-        }
-
-        .curtain-panel--right {
-          right: 0;
-          transform-origin: right center;
-          border-left: 2px solid rgba(0, 0, 0, 0.7);
-        }
-
-        .theater-screen--open .curtain-panel--left {
-          transform: scaleX(0.06) translateX(-20%);
-          opacity: 0.85;
-        }
-
-        .theater-screen--open .curtain-panel--right {
-          transform: scaleX(0.06) translateX(20%);
-          opacity: 0.85;
-        }
-
-        .theater-screen--zooming .curtain-panel--left {
-          transform: scaleX(0.02) translateX(-120%);
-          opacity: 0;
-          transition: transform 0.7s ease, opacity 0.5s ease;
-        }
-
-        .theater-screen--zooming .curtain-panel--right {
-          transform: scaleX(0.02) translateX(120%);
-          opacity: 0;
-          transition: transform 0.7s ease, opacity 0.5s ease;
-        }
-
-        /* Side Drapery Pillars */
-        .curtain-side-leg {
-          position: absolute;
-          top: 0;
-          bottom: 120px;
-          width: 5vw;
-          min-width: 45px;
-          background: repeating-linear-gradient(
-            90deg,
-            #300404 0px,
-            #630c0c 10px,
-            #8c1414 20px,
-            #400606 30px
-          );
-          box-shadow: 0 0 35px rgba(0, 0, 0, 0.95);
-          z-index: 22;
-          pointer-events: none;
-        }
-        .curtain-side-leg--left { left: 0; }
-        .curtain-side-leg--right { right: 0; }
-
-        /* -------------------------------------------------------------
-           TOP VALANCE PELMET & GOLDEN TASSEL FRINGE (Like GIF)
-           ------------------------------------------------------------- */
         .theater-top-pelmet {
           position: absolute;
           top: 0;
           left: 0;
           right: 0;
-          z-index: 30;
+          z-index: 35;
           pointer-events: none;
-          transition: transform 1.5s ease 1.2s, opacity 1.5s ease 1.2s;
+          transition: transform 1.2s ease 1.1s, opacity 1.2s ease 1.1s;
         }
 
         .pelmet-red-header {
-          height: 38px;
-          background: linear-gradient(180deg, #500707 0%, #851212 65%, #630c0c 100%);
+          height: 36px;
+          background: linear-gradient(180deg, #4b0709 0%, #831116 65%, #5c0c10 100%);
           border-bottom: 2px solid #b8860b;
-          box-shadow: 0 6px 25px rgba(0, 0, 0, 0.9);
+          box-shadow: 0 6px 25px rgba(0, 0, 0, 0.85);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -512,16 +642,16 @@ export default function TheaterScreen({ onEnter }) {
         .pelmet-title-text {
           color: #ffd700;
           font-family: 'IBM Plex Mono', monospace;
-          font-size: clamp(0.68rem, 1.6vw, 0.82rem);
+          font-size: clamp(0.66rem, 1.6vw, 0.82rem);
           font-weight: 700;
-          letter-spacing: 0.25em;
+          letter-spacing: 0.24em;
           text-transform: uppercase;
           text-shadow: 0 0 10px rgba(255, 215, 0, 0.75);
         }
 
         .gold-fringe-svg {
           width: 100%;
-          height: 28px;
+          height: 24px;
           display: block;
           filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.7));
         }
@@ -531,97 +661,28 @@ export default function TheaterScreen({ onEnter }) {
           opacity: 0;
         }
 
-
-        /* -------------------------------------------------------------
-           STAGE FLOOR & AUDIENCE CINEMA SEATS
-           ------------------------------------------------------------- */
-        .theater-stage-and-seats {
-          position: absolute;
-          bottom: 0;
-          left: 0;
-          right: 0;
-          height: 140px;
-          z-index: 25;
-          pointer-events: none;
-          display: flex;
-          flex-direction: column;
-          justify-content: flex-end;
-          transition: transform 1.5s ease 1.2s, opacity 1.5s ease 1.2s;
-        }
-
-        .theater-screen--open .theater-stage-and-seats {
-          transform: translateY(100%);
-          opacity: 0;
-        }
-
-        .theater-stage-lip {
-          height: 18px;
-          background: linear-gradient(180deg, #613b1f 0%, #3d2412 60%, #1f1107 100%);
-          border-top: 2px solid #a8723b;
-          box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.9);
-          position: relative;
-        }
-
-        .stage-footlight-strip {
-          position: absolute;
-          top: 3px;
-          left: 0;
-          right: 0;
-          display: flex;
-          justify-content: space-around;
-          padding: 0 5vw;
-        }
-
-        .stage-bulb {
-          width: 6px;
-          height: 6px;
-          border-radius: 50%;
-          background: #ffe399;
-          box-shadow: 0 0 8px #ffc107, 0 -4px 10px rgba(255, 193, 7, 0.6);
-        }
-
-        .theater-seats-container {
-          background: #080608;
-          height: 122px;
-          position: relative;
-          overflow: hidden;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .seats-svg-graphic {
-          width: 100%;
-          height: 100%;
-          display: block;
-        }
-
         @media (max-width: 600px) {
-          .theater-stage-and-seats { height: 95px; }
-          .curtain-panel { bottom: 80px; }
-          .curtain-side-leg { bottom: 80px; min-width: 16px; width: 3vw; }
-          .stage-reveal-screen { bottom: 80px; }
-          .reelist-char { font-size: clamp(2.2rem, 11.5vw, 3.4rem); letter-spacing: 0.02em; }
+          .reelist-char { font-size: clamp(2.3rem, 12vw, 3.6rem); letter-spacing: 0.02em; }
           .reelist-text-zoom-title { gap: clamp(2px, 1vw, 6px); }
           .pelmet-red-header { height: 30px; }
-          .gold-fringe-svg { height: 20px; }
+          .gold-fringe-svg { height: 18px; }
         }
       `}</style>
 
-      {/* Auditorium Background Atmosphere */}
+      {/* Auditorium Dark Glow */}
       <div className="auditorium-ambient" />
 
-      {/* STAGE SCREEN (BEHIND CURTAINS): REELIST BOLD "TEXT ZOOM" TITLE */}
+      {/* Stage Reveal Screen behind the transparent parted curtains: REELIST */}
       <div className="stage-reveal-screen">
         <div className="stage-projector-glow" />
         <div className="stage-screen-canvas">
-          <div className="reelist-text-zoom-title">
+          <div className="reelist-text-zoom-title" aria-label="REELIST">
             {REELIST_LETTERS.map((char, i) => (
               <span
                 key={i}
                 className="reelist-char"
                 style={{
-                  animationDelay: `${0.25 + i * 0.18}s`,
+                  animationDelay: `${0.3 + i * 0.18}s`,
                 }}
               >
                 {char}
@@ -631,17 +692,18 @@ export default function TheaterScreen({ onEnter }) {
         </div>
       </div>
 
-      {/* Left Velvet Curtain Panel (Opens at 0.50x speed: 2.2s) */}
-      <div className="curtain-panel curtain-panel--left" />
+      {/* Chroma-keyed real curtain opening canvas */}
+      <canvas ref={canvasRef} className="curtain-video-canvas" aria-hidden="true" />
 
-      {/* Right Velvet Curtain Panel (Opens at 0.50x speed: 2.2s) */}
-      <div className="curtain-panel curtain-panel--right" />
+      {/* Instant cover before video frame 0 draws, or full CSS fallback when canvas/video isn't supported */}
+      {(useCssFallback || !videoFrameReady) && (
+        <>
+          <div className="curtain-fallback-panel curtain-fallback-panel--left" />
+          <div className="curtain-fallback-panel curtain-fallback-panel--right" />
+        </>
+      )}
 
-      {/* Permanent Side Legs / Drapery Columns */}
-      <div className="curtain-side-leg curtain-side-leg--left" />
-      <div className="curtain-side-leg curtain-side-leg--right" />
-
-      {/* Top Valance with Dangling Gold Tassel Fringe */}
+      {/* Top Cinema Pelmet */}
       <div className="theater-top-pelmet">
         <div className="pelmet-red-header">
           <span className="pelmet-title-text">★ ★ ★ REELIST PREMIERE CINEMA ★ ★ ★</span>
@@ -660,66 +722,6 @@ export default function TheaterScreen({ onEnter }) {
           </defs>
           <rect width="1200" height="28" fill="url(#tassel-unit)" />
         </svg>
-      </div>
-
-
-      {/* Stage Floor & Audience Cinema Seats */}
-      <div className="theater-stage-and-seats">
-        <div className="theater-stage-lip">
-          <div className="stage-footlight-strip">
-            {Array.from({ length: 24 }).map((_, i) => (
-              <span key={i} className="stage-bulb" />
-            ))}
-          </div>
-        </div>
-
-        <div className="theater-seats-container">
-          <svg className="seats-svg-graphic" viewBox="0 0 1200 120" preserveAspectRatio="none">
-            {/* Row 3 */}
-            <g fill="#1f1814" stroke="#120e0b" strokeWidth="1.5">
-              {Array.from({ length: 18 }).map((_, i) => {
-                const x = 30 + i * 64;
-                return (
-                  <g key={`r3-${i}`}>
-                    <rect x={x} y="8" width="56" height="32" rx="7" />
-                    <rect x={x + 4} y="4" width="48" height="12" rx="4" fill="#29201a" />
-                  </g>
-                );
-              })}
-            </g>
-
-            {/* Row 2 */}
-            <g fill="#2e231d" stroke="#17110e" strokeWidth="2">
-              {Array.from({ length: 16 }).map((_, i) => {
-                const x = 20 + i * 74;
-                return (
-                  <g key={`r2-${i}`}>
-                    <rect x={x} y="38" width="66" height="42" rx="9" />
-                    <rect x={x + 5} y="32" width="56" height="15" rx="5" fill="#3d2f27" />
-                    <rect x={x + 2} y="74" width="8" height="10" rx="3" fill="#17110e" />
-                    <rect x={x + 56} y="74" width="8" height="10" rx="3" fill="#17110e" />
-                  </g>
-                );
-              })}
-            </g>
-
-            {/* Row 1 */}
-            <g fill="#3e3027" stroke="#1c1410" strokeWidth="2.5">
-              {Array.from({ length: 14 }).map((_, i) => {
-                const x = 12 + i * 85;
-                return (
-                  <g key={`r1-${i}`}>
-                    <rect x={x + 7} y="70" width="64" height="18" rx="6" fill="#4d3c31" />
-                    <rect x={x} y="78" width="78" height="42" rx="10" />
-                    <line x1={x + 39} y1="84" x2={x + 39} y2="114" stroke="#2b2019" strokeWidth="2" />
-                    <rect x={x - 3} y="94" width="8" height="26" rx="4" fill="#251a13" />
-                    <rect x={x + 73} y="94" width="8" height="26" rx="4" fill="#251a13" />
-                  </g>
-                );
-              })}
-            </g>
-          </svg>
-        </div>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
-const CACHE_NAME = 'reelist-shell-v4';
+const CACHE_NAME = 'reelist-shell-v5';
 const STATIC_ASSETS = [
   '/',
+  '/theater-curtain.mp4',
   '/site.webmanifest',
   '/android-chrome-192x192.png',
   '/android-chrome-512x512.png',

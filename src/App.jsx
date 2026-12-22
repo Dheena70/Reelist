@@ -449,6 +449,9 @@ export default function App() {
                 name: data.session.user.user_metadata?.name || data.session.user.user_metadata?.full_name || data.session.user.email?.split('@')[0] || 'Viewer',
                 role: 'user',
               });
+              if (hasOAuthCallback) {
+                setShowCurtain(true);
+              }
             }
           }).catch(() => {}).finally(() => {
             setAuthHydrating(false);
@@ -459,6 +462,9 @@ export default function App() {
         unsubscribe = analytics.onAuthStateChange((event, _session, user) => {
           setCurrentUser(user);
           setAuthHydrating(false);
+          if (hasOAuthCallback && event === 'SIGNED_IN' && user) {
+            setShowCurtain(true);
+          }
           if (event === 'PASSWORD_RECOVERY') {
             setAuthInitialMode('recovery');
             setAuthModalReason('Password Recovery');

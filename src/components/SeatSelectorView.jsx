@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ArrowLeft,
   Ticket,
@@ -35,6 +35,7 @@ import {
   isBestViewZoneSeat,
   findBestSeats,
   getSeatTierSummary,
+  sortSeatIds,
 } from '../utils/seatLayout.js';
 import { getOccupiedSeats, createReservation, cancelReservation } from '../api/bookings.js';
 import { PROMO_OFFERS, evaluatePromoCode } from '../utils/offers.js';
@@ -86,6 +87,15 @@ export default function SeatSelectorView({
   const [promoMsg, setPromoMsg] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('counter'); // 'counter' | 'upi_preview'
   const [upiHandle, setUpiHandle] = useState('');
+  const [passFeedback, setPassFeedback] = useState('');
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    const container = rootRef.current?.closest('.showtimes-modal, .showtimes-modal-container');
+    if (container && typeof container.scrollTo === 'function') {
+      container.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [checkoutStep, confirmedBooking]);
 
   const selectedLanguage = showSlot?.language || getLanguageLabel(movie?.original_language || 'ta');
   const activeFormatLabel = getSlotFormatLabel(showSlot, movieDimension);
@@ -132,13 +142,13 @@ export default function SeatSelectorView({
         setErrorMsg(`You can book up to ${MAX_SEATS_PER_BOOKING} seats at one time.`);
         return prev;
       }
-      return [...prev, seatId];
+      return sortSeatIds([...prev, seatId]);
     });
   };
 
   const handlePickBestSeats = () => {
     setErrorMsg('');
-    const best = findBestSeats(ticketCount, occupiedSeats);
+    const best = sortSeatIds(findBestSeats(ticketCount, occupiedSeats));
     if (best.length === 0) {
       setErrorMsg(`No ${ticketCount} seats together are free right now. Please pick seats one by one.`);
       return;
@@ -270,7 +280,11 @@ export default function SeatSelectorView({
       languageLabel: selectedLanguage,
     });
     setDownloadingPass(false);
-    if (saved) return;
+    if (saved) {
+      setPassFeedback('M-Ticket PNG saved to your downloads.');
+      setTimeout(() => setPassFeedback(''), 3500);
+      return;
+    }
 
     // Fallback text export only if Canvas 2D is unavailable
     const snackLines = (confirmedBooking.snacks || [])
@@ -330,7 +344,7 @@ export default function SeatSelectorView({
     const qrMatrix = buildQrMatrix(confirmedBooking.booking_code, 21);
 
     return (
-      <div style={{ padding: '0.25rem 0' }}>
+      <div ref={rootRef} style={{ padding: '0.25rem 0' }}>
         <div className="reelist-booking-steps" aria-label="Booking progress">
           <span className="booking-step-pill">1. Showtimes</span>
           <span className="booking-step-sep">→</span>
@@ -342,15 +356,15 @@ export default function SeatSelectorView({
         </div>
         <div className="mticket-card">
           {/* Top Header */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.9rem', gap: '10px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <CheckCircle2 size={22} color="#34d399" />
-              <div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.9rem', gap: '10px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: '1 1 auto' }}>
+              <CheckCircle2 size={22} color="#34d399" style={{ flexShrink: 0 }} />
+              <div style={{ minWidth: 0 }}>
                 <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#f3f1ea' }}>
                   Your Ticket
                 </h3>
-                <span style={{ fontSize: '11.5px', color: '#e8b54d', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                  <Smartphone size={11} />
+                <span style={{ fontSize: '11.5px', color: '#e8b54d', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
+                  <Smartphone size={11} style={{ flexShrink: 0 }} />
                   <span>Reelist M-Ticket • ₹0 Charged Online</span>
                 </span>
               </div>
@@ -479,6 +493,24 @@ export default function SeatSelectorView({
               <strong>₹{Number(confirmedBooking.total_inr || 0).toFixed(2)}</strong>
             </div>
           </div>
+
+          {passFeedback && (
+            <div
+              role="status"
+              style={{
+                marginTop: '0.75rem',
+                padding: '7px 11px',
+                borderRadius: '8px',
+                background: 'rgba(16, 185, 129, 0.14)',
+                border: '1px solid rgba(16, 185, 129, 0.38)',
+                color: '#6ee7b7',
+                fontSize: '12px',
+                fontWeight: 700,
+              }}
+            >
+              {passFeedback}
+            </div>
+          )}
 
       {/* Footer Actions */}
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '1rem' }}>
@@ -1410,7 +1442,7 @@ export default function SeatSelectorView({
               </div>
             )}
 
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', marginTop: '0.85rem', fontSize: '11px', color: '#94a3b8', flexWrap: 'wrap' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, max-content))', justifyContent: 'center', gap: '8px 14px', marginTop: '0.85rem', fontSize: '11px', color: '#cbd5e1' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                 <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: '#16161c', border: '1px solid rgba(232, 181, 77, 0.4)' }} />
                 Available

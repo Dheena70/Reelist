@@ -255,9 +255,9 @@ export default function UserProfileModal({ currentUser, onClose, onLogout, onSel
             </div>
             <div>
               <h2 id="user-profile-title" className="legal-modal-title">
-                Cinephile Account & Security
+                Account &amp; Security
               </h2>
-              <p className="legal-modal-subtitle">Manage your profile, backups, and privacy isolation</p>
+              <p className="legal-modal-subtitle">Manage your profile, backups, and privacy</p>
             </div>
           </div>
           <button
@@ -295,16 +295,16 @@ export default function UserProfileModal({ currentUser, onClose, onLogout, onSel
                     title="Edit profile & username"
                   >
                     <Edit2 size={12} />
-                    <span>{profile?.username ? 'Edit Handle' : 'Set Handle'}</span>
+                    <span>{profile?.username ? 'Edit Username' : 'Set Username'}</span>
                   </button>
                 )}
               </div>
               <p className="user-profile__email">{currentUser?.email}</p>
               
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '4px 0 8px' }}>
-                <span style={{ fontSize: '13px', color: '#f5c518', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                <span style={{ fontSize: '13px', color: '#f5c518', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                   <AtSign size={13} />
-                  <span>{profile?.username ? profile.username : 'no_handle_set'}</span>
+                  <span>{profile?.username ? profile.username : 'username_not_set'}</span>
                 </span>
                 {profile?.bio && (
                   <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontStyle: 'italic' }}>
@@ -314,12 +314,12 @@ export default function UserProfileModal({ currentUser, onClose, onLogout, onSel
               </div>
 
               <div className="user-profile__badges">
-                <span className="badge badge--verified" title="Email format verified">
+                <span className="badge badge--verified" title="Signed-in account verified">
                   <ShieldCheck size={13} />
-                  <span>Verified Cinephile</span>
+                  <span>Verified Member</span>
                 </span>
-                <span className="badge badge--rls" title="Data stored in user-isolated namespace">
-                  <span>RLS Isolated Namespace</span>
+                <span className="badge badge--rls" title="Your saved data is private to your account">
+                  <span>Private Account Data</span>
                 </span>
               </div>
             </div>
@@ -330,7 +330,7 @@ export default function UserProfileModal({ currentUser, onClose, onLogout, onSel
             <form onSubmit={handleSaveProfile} className="user-profile__section" style={{ background: 'rgba(245, 197, 24, 0.05)', border: '1px solid rgba(245, 197, 24, 0.25)', borderRadius: '8px', padding: '14px' }}>
               <h4 className="user-profile__section-title" style={{ color: '#f5c518', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <AtSign size={16} />
-                <span>Choose Public Cinephile Handle</span>
+                <span>Choose Public Username</span>
               </h4>
               <p className="user-profile__section-desc" style={{ marginBottom: '10px' }}>
                 Your username is displayed on your movie reviews, helpful votes, and shared custom lists. 3-20 characters (letters, numbers, underscores).

@@ -383,10 +383,10 @@ export default function App() {
     setCurrentUser(user);
   };
 
-  const handleLogout = useCallback(async () => {
-    await getSupabase();
-    await analytics.logout();
+  const handleLogout = useCallback(() => {
+    // Clear UI auth & protected views immediately so private grids never linger while sign-out completes
     setCurrentUser(null);
+    setMovies([]);
     setShowProfileModal(false);
     setShowMyTicketsModal(false);
     setShowCityPickerModal(false);
@@ -405,6 +405,7 @@ export default function App() {
     setMediaType('movie');
     setShowCurtain(false);
     pushPathRoute('/');
+    analytics.logout().catch(() => {});
   }, [pushPathRoute]);
 
   // Listen for Supabase session changes and password recovery events

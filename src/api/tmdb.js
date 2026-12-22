@@ -299,6 +299,7 @@ function filterCurrentTrending(items, { minDate, maxDate, minVotes = 5, mediaTyp
         : Math.max(minVotes, 15);
       if ((item.vote_count || 0) < effectiveMinVotes) return false;
       if (!(item.vote_average > 0)) return false;
+      if (Number(item.vote_average) >= 9.9 && (item.vote_count || 0) < 25) return false;
       return true;
     });
 }
@@ -464,8 +465,8 @@ export const tmdb = {
 
   catalogInTheaters: async (lang = 'all', signal) => {
     const todayISO = toLocalIsoDate(new Date());
-    const minISO = getRollingDateRange(35, 0).gte;
-    const strictPastISO = getRollingDateRange(45, 0).gte;
+    const minISO = getRollingDateRange(25, 0).gte;
+    const strictPastISO = getRollingDateRange(32, 0).gte;
 
     const filterReleasedInTheaters = (items, minVotes = 1) =>
       sortByMomentum(

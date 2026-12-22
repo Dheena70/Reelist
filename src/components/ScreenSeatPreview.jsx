@@ -5,7 +5,6 @@ import {
   Maximize2,
   Sparkles,
   Play,
-  X,
   RotateCcw,
   Building2,
 } from 'lucide-react';
@@ -83,7 +82,7 @@ function pickTrailerEmbedInfo(details, fallbackTitle) {
   if (trailer?.key) {
     return {
       hasDirectKey: true,
-      embedUrl: `https://www.youtube-nocookie.com/embed/${trailer.key}?autoplay=1&rel=0&playsinline=1`,
+      embedUrl: `https://www.youtube.com/embed/${trailer.key}?autoplay=1&mute=1&rel=0&playsinline=1`,
       watchUrl: `https://www.youtube.com/watch?v=${trailer.key}`,
       searchUrl,
     };
@@ -128,6 +127,8 @@ export default function ScreenSeatPreview({
   const [playingTrailer, setPlayingTrailer] = useState(false);
   const [trailerInfo, setTrailerInfo] = useState(null);
   const [loadingTrailer, setLoadingTrailer] = useState(false);
+  const [trailerLoaded, setTrailerLoaded] = useState(false);
+  const [trailerSlowFallback, setTrailerSlowFallback] = useState(false);
 
   const canvasRef = useRef(null);
   const imageRef = useRef(null);
@@ -139,10 +140,18 @@ export default function ScreenSeatPreview({
   const [imageVersion, setImageVersion] = useState(0);
 
   useEffect(() => {
-    if (cameraMode === 'hall') {
-      setPlayingTrailer(false);
+    if (!playingTrailer) {
+      setTrailerLoaded(false);
+      setTrailerSlowFallback(false);
+      return undefined;
     }
-  }, [cameraMode]);
+    setTrailerLoaded(false);
+    setTrailerSlowFallback(false);
+    const t = setTimeout(() => {
+      setTrailerSlowFallback(true);
+    }, 3500);
+    return () => clearTimeout(t);
+  }, [playingTrailer, trailerInfo?.embedUrl]);
 
   useEffect(() => {
     // Reset head look offset gently when changing active seat
@@ -768,14 +777,45 @@ export default function ScreenSeatPreview({
               background: '#08090e',
             }}
           >
-            {trailerInfo.hasDirectKey && trailerInfo.embedUrl ? (
-              <iframe
-                src={trailerInfo.embedUrl}
-                title={`${movie?.title || 'Movie'} trailer from seat ${metrics.seatId}`}
-                allow="autoplay; encrypted-media; picture-in-picture"
-                allowFullScreen
-                style={{ width: '100%', height: '100%', border: 'none' }}
-              />
+            {trailerInfo.hasDirectKey && trailerInfo.embedUrl && !trailerSlowFallback ? (
+              <>
+                {!trailerLoaded && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '6px',
+                      background: 'radial-gradient(circle at center, rgba(232,181,77,0.14), rgba(8,9,14,0.96))',
+                      color: '#f3f1ea',
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    <span>Loading trailer...</span>
+                    <a
+                      href={trailerInfo.watchUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: '#e8b54d', fontSize: '10.5px', textDecoration: 'underline', pointerEvents: 'auto' }}
+                    >
+                      Open on YouTube ↗
+                    </a>
+                  </div>
+                )}
+                <iframe
+                  src={trailerInfo.embedUrl}
+                  title={`${movie?.title || 'Movie'} trailer from seat ${metrics.seatId}`}
+                  allow="autoplay; encrypted-media; picture-in-picture"
+                  allowFullScreen
+                  onLoad={() => setTrailerLoaded(true)}
+                  style={{ width: '100%', height: '100%', border: 'none', position: 'relative', zIndex: 1 }}
+                />
+              </>
             ) : (
               <div
                 style={{
@@ -792,7 +832,7 @@ export default function ScreenSeatPreview({
                 }}
               >
                 <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#f3f1ea' }}>
-                  {movie?.title || 'Trailer'} — Inline embed not listed on TMDB
+                  {movie?.title || 'Trailer'} — {trailerInfo.hasDirectKey ? 'Play on YouTube' : 'Inline embed unavailable'}
                 </span>
                 <a
                   href={trailerInfo.watchUrl}
@@ -816,28 +856,6 @@ export default function ScreenSeatPreview({
                 </a>
               </div>
             )}
-            <button
-              type="button"
-              onClick={() => setPlayingTrailer(false)}
-              aria-label="Close screen trailer"
-              style={{
-                position: 'absolute',
-                top: '6px',
-                right: '6px',
-                background: 'rgba(11,11,15,0.85)',
-                color: '#ffffff',
-                border: '1px solid rgba(255,255,255,0.25)',
-                borderRadius: '999px',
-                width: '26px',
-                height: '26px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-              }}
-            >
-              <X size={13} />
-            </button>
           </div>
         )}
 
@@ -930,13 +948,17 @@ export default function ScreenSeatPreview({
             bottom: '8px',
             left: '50%',
             transform: 'translateX(-50%)',
+            maxWidth: 'calc(100% - 16px)',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
             background: 'rgba(11,11,15,0.78)',
             border: '1px solid rgba(255,255,255,0.1)',
             borderRadius: '999px',
-            padding: '3px 11px',
+            padding: '3px 10px',
             fontSize: '10.5px',
             color: '#cbd5e1',
-            whiteSpace: 'nowrap',
+            whiteSpace: 'normal',
+            textAlign: 'center',
             pointerEvents: 'none',
             zIndex: 5,
             backdropFilter: 'blur(6px)',
@@ -945,8 +967,8 @@ export default function ScreenSeatPreview({
           {cameraMode === 'hall'
             ? '3D Theatre • Drag to turn view, tap any seat to pick'
             : is2DSeatView
-            ? `Your view from ${metrics.seatId} (2D Simple View) — tap any seat dot`
-            : `Your view from ${metrics.seatId} (3D Hall View) — drag or scroll to look around`}
+            ? `Your view from ${metrics.seatId} (2D Simple View)`
+            : `Your view from ${metrics.seatId} (3D Hall View) — drag to look`}
         </div>
       </div>
 

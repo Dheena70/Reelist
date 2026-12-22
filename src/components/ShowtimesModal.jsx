@@ -342,7 +342,7 @@ export default function ShowtimesModal({
                         fontSize: '12px',
                       }}
                     >
-                      <option value="">All Cities (India)</option>
+                      <option value="">Filter by State (All India)</option>
                       {INDIAN_STATES.map((st) => (
                         <option key={st.id} value={st.id}>{st.name}</option>
                       ))}
@@ -395,7 +395,7 @@ export default function ShowtimesModal({
                 onClick={() => setViewMode('by_movie')}
               >
                 <Film size={14} />
-                <span>By Movie ({currentMovie.title})</span>
+                <span>By Movie</span>
               </button>
               <button
                 type="button"
@@ -404,7 +404,7 @@ export default function ShowtimesModal({
               >
                 <Building2 size={14} />
                 <span>
-                  Browse {cityDetails?.name || 'District'} Theaters ({theaters.length})
+                  {cityDetails ? `${cityDetails.name} Cinemas (${theaters.length})` : 'Browse Cinemas'}
                 </span>
               </button>
             </div>
@@ -440,7 +440,7 @@ export default function ShowtimesModal({
                     <span className="showtimes-modal__tag">
                       <Sparkles size={12} />
                       <span>
-                        REELIST BOX OFFICE • {(cityDetails?.name || 'Select District').toUpperCase()}
+                        {cityDetails ? `BOX OFFICE • ${cityDetails.name.toUpperCase()}` : 'PICK YOUR CITY ABOVE'}
                       </span>
                     </span>
                     <h2 id="showtimes-modal-title" className="showtimes-modal__title">
@@ -605,38 +605,39 @@ export default function ShowtimesModal({
 
                 {/* Theaters List */}
                 <div className="showtimes-theaters-list">
-                  <div className="theaters-list-heading">
-                    <h3>
-                      {cityDetails
-                        ? `Cinemas in ${cityDetails.name} (${filteredTheaters.length}${filteredTheaters.length !== theaters.length ? ` of ${theaters.length}` : ''})`
-                        : 'Choose Your District Above'}
-                    </h3>
-                    <span className="theaters-price-note">
-                      Tickets {dynamicPriceRangeLabel}{selectedDimension === '3D' ? ' (incl. 3D Glass)' : ''}
-                    </span>
-                  </div>
-
                   {!cityDetails ? (
                     <div className="theaters-empty-filter">
-                      <p>Please select your city or district from the bar above to view active local cinemas and showtimes.</p>
-                    </div>
-                  ) : filteredTheaters.length === 0 ? (
-                    <div className="theaters-empty-filter">
-                      <p>No cinemas match those filters in {cityDetails.name}.</p>
-                      <button
-                        type="button"
-                        className="btn-outline"
-                        onClick={() => {
-                          setCinemaSearch('');
-                          setFormatFilter('all');
-                          setTimeFilter('All Shows');
-                        }}
-                      >
-                        Reset Filters
-                      </button>
+                      <p>Select your city or district above to see active local cinemas, showtimes, and ticket prices ({dynamicPriceRangeLabel}).</p>
                     </div>
                   ) : (
-                    filteredTheaters.map((theater) => (
+                    <>
+                      <div className="theaters-list-heading">
+                        <h3>
+                          Cinemas in {cityDetails.name} ({filteredTheaters.length}
+                          {filteredTheaters.length !== theaters.length ? ` of ${theaters.length}` : ''})
+                        </h3>
+                        <span className="theaters-price-note">
+                          Tickets {dynamicPriceRangeLabel}{selectedDimension === '3D' ? ' (incl. 3D Glass)' : ''}
+                        </span>
+                      </div>
+
+                      {filteredTheaters.length === 0 ? (
+                        <div className="theaters-empty-filter">
+                          <p>No cinemas match those filters in {cityDetails.name}.</p>
+                          <button
+                            type="button"
+                            className="btn-outline"
+                            onClick={() => {
+                              setCinemaSearch('');
+                              setFormatFilter('all');
+                              setTimeFilter('All Shows');
+                            }}
+                          >
+                            Reset Filters
+                          </button>
+                        </div>
+                      ) : (
+                        filteredTheaters.map((theater) => (
                       <div key={theater.id} className="theater-schedule-card">
                         <div className="theater-schedule-card__info">
                           <div className="theater-schedule-card__name-row">
@@ -767,6 +768,8 @@ export default function ShowtimesModal({
                         </div>
                       </div>
                     ))
+                      )}
+                    </>
                   )}
                 </div>
               </>

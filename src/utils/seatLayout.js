@@ -373,6 +373,17 @@ export function getUpcomingShowDates(baseDate = new Date(), count = 5) {
   return days;
 }
 
+export function sortSeatIds(seatIds = []) {
+  return [...(Array.isArray(seatIds) ? seatIds : [])].sort((a, b) => {
+    const rowA = String(a).charAt(0);
+    const rowB = String(b).charAt(0);
+    if (rowA !== rowB) return rowA.localeCompare(rowB);
+    const numA = parseInt(String(a).slice(1), 10) || 0;
+    const numB = parseInt(String(b).slice(1), 10) || 0;
+    return numA - numB;
+  });
+}
+
 export function buildShowtimeKey({ tmdbId, theaterId, showDate, slotId, dimension = '2D', language = '' }) {
   const base = `${Number(tmdbId)}:${String(theaterId)}:${String(showDate)}:${String(slotId)}`;
   const cleanDim = dimension === '3D' ? '3d' : '';

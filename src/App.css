@@ -7670,11 +7670,12 @@ body {
 .tmdb-pill {
   display: inline-block;
   font-family: var(--mono);
-  font-size: 0.65rem;
+  font-size: 0.68rem;
   font-weight: 800;
-  background: #01b4e4;
-  color: #fff;
-  padding: 0.2rem 0.5rem;
+  background: rgba(232, 181, 77, 0.14);
+  color: #e8b54d;
+  border: 1px solid rgba(232, 181, 77, 0.35);
+  padding: 0.22rem 0.58rem;
   border-radius: var(--radius-sm);
   margin-bottom: 0.5rem;
   letter-spacing: 0.04em;
@@ -9092,22 +9093,29 @@ body {
 }
 
 .date-pill-btn__day {
-  font-size: 9.5px;
-  font-weight: 700;
+  font-size: 10px;
+  font-weight: 800;
   letter-spacing: 0.05em;
-  opacity: 0.85;
+  color: #e2e8f0;
 }
 
 .date-pill-btn__num {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 800;
   line-height: 1.1;
+  color: #f8fafc;
 }
 
 .date-pill-btn__mon {
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 700;
-  opacity: 0.8;
+  color: #cbd5e1;
+}
+
+.date-pill-btn.is-active .date-pill-btn__day,
+.date-pill-btn.is-active .date-pill-btn__num,
+.date-pill-btn.is-active .date-pill-btn__mon {
+  color: #e8b54d;
 }
 
 .showtime-filter-bar {
@@ -9595,22 +9603,16 @@ body {
 
   .top-nav__actions {
     width: 100%;
-    justify-content: flex-end;
-    gap: 4px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .top-nav__actions::-webkit-scrollbar {
-    display: none;
+    justify-content: flex-start;
+    gap: 5px;
+    flex-wrap: wrap;
+    overflow: visible;
   }
 
   .top-nav__btn {
-    padding: 0.26rem 0.5rem;
-    min-height: 28px;
-    font-size: 0.68rem;
+    padding: 0.28rem 0.54rem;
+    min-height: 29px;
+    font-size: 0.7rem;
     white-space: nowrap;
     flex-shrink: 0;
   }
@@ -9629,15 +9631,12 @@ body {
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    padding: 4px 16px 4px 4px;
-    gap: 4px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 20px), transparent 100%);
-    mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 20px), transparent 100%);
+    flex-wrap: wrap;
+    overflow: visible;
+    padding: 4px;
+    gap: 5px;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   .media-format-switcher::-webkit-scrollbar {
@@ -9686,18 +9685,34 @@ body {
   }
 
   .top-nav__actions {
-    gap: 4px;
-    justify-content: flex-end;
+    gap: 5px;
+    justify-content: flex-start;
   }
 
   .top-nav__btn {
-    padding: 0.24rem 0.45rem;
-    min-height: 27px;
-    font-size: 0.67rem;
-    gap: 0.24rem;
+    padding: 0.26rem 0.5rem;
+    min-height: 28px;
+    font-size: 0.69rem;
+    gap: 0.26rem;
   }
 
   .top-nav__btn--logout span {
+    display: inline;
+  }
+
+  .reelist-booking-steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .booking-step-pill {
+    text-align: center;
+    font-size: 10.5px;
+    padding: 4px 6px;
+  }
+
+  .booking-step-sep {
     display: none;
   }
 
@@ -9862,7 +9877,7 @@ body {
 
 @media (max-width: 430px) {
   .top-nav__btn--logout span {
-    display: none;
+    display: inline;
   }
 }
 
@@ -10132,11 +10147,26 @@ body {
 }
 
 .seat-slot-switcher {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto repeat(4, minmax(0, 1fr));
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
   margin-bottom: 0.85rem;
+}
+
+@media (max-width: 560px) {
+  .seat-slot-switcher {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .seat-slot-switcher > span:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .seat-slot-pill-btn {
+    text-align: center;
+    padding: 6px 8px;
+  }
 }
 
 .seat-slot-pill-btn {
@@ -10859,7 +10889,8 @@ body {
   border: none;
   padding: 0;
   font-size: 11.5px;
-  color: #64748b;
+  font-style: normal;
+  color: #94a3b8;
   cursor: pointer;
 }
 

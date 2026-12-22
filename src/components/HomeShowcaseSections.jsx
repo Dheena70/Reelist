@@ -18,8 +18,12 @@ import MovieCard from './MovieCard.jsx';
 
 function pickRecommendedMovies(theaterMovies, trendingMovies, cityDetails, stateDetails) {
   const pool = [...(theaterMovies || []), ...(trendingMovies || [])];
+  if (!cityDetails?.id) {
+    // When no city is picked yet, show current top Indian theatrical releases instead of older general feed items
+    return resolveCityRunningMovies({ id: 'chennai', name: 'Chennai' }, stateDetails, pool).slice(0, 5);
+  }
   const resolved = resolveCityRunningMovies(cityDetails, stateDetails, pool);
-  return resolved.slice(0, cityDetails?.id ? 6 : 5);
+  return resolved.slice(0, 6);
 }
 
 export default function HomeShowcaseSections({

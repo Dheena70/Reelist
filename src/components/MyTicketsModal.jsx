@@ -322,7 +322,15 @@ export default function MyTicketsModal({ onClose }) {
                         <button
                           type="button"
                           className="btn-outline"
-                          onClick={() => downloadTicketImage(resItem)}
+                          onClick={async () => {
+                            const ok = await downloadTicketImage(resItem);
+                            setFeedback({
+                              type: ok ? 'success' : 'error',
+                              text: ok
+                                ? `M-Ticket PNG saved for ${resItem.booking_code}.`
+                                : 'Could not create ticket image on this device.',
+                            });
+                          }}
                           style={{ padding: '6px 12px', fontSize: '12px', borderRadius: '7px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                         >
                           <Download size={13} />

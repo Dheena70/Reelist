@@ -1044,54 +1044,49 @@ export default function App() {
         </Suspense>
       ) : (
         <>
-          <header className={`hero hero--compact`}>
-            {currentUser ? (
-              <>
-                <p className="hero__eyebrow">Now screening &amp; live</p>
-                <h1 className="hero__title">Explore Entertainment</h1>
-                <p className="hero__subtitle">
-                  Movies, theatre tickets, OTT streaming &amp; live events with 2D/3D seat view.
-                </p>
-                <SearchBar
-                  value={query}
-                  onChange={setQuery}
-                  onSubmit={handleSearchSubmit}
-                  onSelectMovie={handleSelectMovie}
-                  onSelectArtist={handleSelectArtist}
-                  currentUser={currentUser}
-                  onRequireAuth={requireAuth}
-                />
-              </>
-            ) : (
-              <>
-                <h1 className="hero__title hero__title--landing">Explore Entertainment</h1>
-                <p className="hero__subtitle">
-                  Movies, cinema showtimes, seat booking, OTT streaming, live events &amp; reviews.
-                </p>
-                {authHydrating && (
-                  <div style={{ marginTop: '0.65rem', display: 'flex', justifyContent: 'center', color: '#e8b54d', fontSize: '0.88rem', fontWeight: 600 }}>
-                    <span>Signing you in to Reelist...</span>
-                  </div>
-                )}
-              </>
-            )}
-            {activeQuery && (
-              <div className="hero__actions">
-                <button
-                  type="button"
-                  className="hero__action-btn"
-                  onClick={() => {
-                    setQuery('');
-                    setActiveQuery('');
-                    setMatchedArtist(null);
-                    setSimilarArtists([]);
-                  }}
-                >
-                  ← Back to trending
-                </button>
-              </div>
-            )}
-          </header>
+          {currentUser ? (
+            <header className="hero hero--compact">
+              <p className="hero__eyebrow">Now screening &amp; live</p>
+              <h1 className="hero__title">Explore Entertainment</h1>
+              <p className="hero__subtitle">
+                Movies, theatre tickets, OTT streaming &amp; live events with 2D/3D seat view.
+              </p>
+              <SearchBar
+                value={query}
+                onChange={setQuery}
+                onSubmit={handleSearchSubmit}
+                onSelectMovie={handleSelectMovie}
+                onSelectArtist={handleSelectArtist}
+                currentUser={currentUser}
+                onRequireAuth={requireAuth}
+              />
+              {activeQuery && (
+                <div className="hero__actions">
+                  <button
+                    type="button"
+                    className="hero__action-btn"
+                    onClick={() => {
+                      setQuery('');
+                      setActiveQuery('');
+                      setMatchedArtist(null);
+                      setSimilarArtists([]);
+                    }}
+                  >
+                    ← Back to trending
+                  </button>
+                </div>
+              )}
+            </header>
+          ) : (
+            <>
+              <h1 className="sr-only">Explore Entertainment — Reelist Movies, Showtimes &amp; Tickets</h1>
+              {authHydrating && (
+                <div style={{ padding: '0.65rem 1rem', display: 'flex', justifyContent: 'center', color: '#e8b54d', fontSize: '0.88rem', fontWeight: 600 }}>
+                  <span>Signing you in to Reelist...</span>
+                </div>
+              )}
+            </>
+          )}
 
           <main className="container">
             {matchedArtist ? (

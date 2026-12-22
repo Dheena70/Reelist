@@ -173,13 +173,13 @@ export default function Footer({
             </ul>
           </div>
 
-          {/* Column 4: TMDB Attribution */}
+          {/* Column 4: Reelist Experience */}
           <div className="footer-col footer-col--tmdb">
-            <h4 className="footer-heading">Data Attribution</h4>
+            <h4 className="footer-heading">Reelist Experience</h4>
             <div className="footer-tmdb-card">
-              <span className="tmdb-pill">Powered by TMDB</span>
+              <span className="tmdb-pill">2D &amp; 3D Seat View • M-Tickets</span>
               <p className="footer-tmdb-text">
-                This product uses the TMDB API but is not endorsed or certified by TMDB. Film artwork, posters, and trailers remain copyright of their respective studios.
+                Check real movies running in your city, preview every seat in 2D or 3D before booking, and download instant M-Tickets.
               </p>
             </div>
           </div>
@@ -243,7 +243,7 @@ export default function Footer({
 
         <div className="site-footer__bottom">
           <p className="footer-copy">
-            © {new Date().getFullYear()} Reelist. All rights reserved.
+            © {new Date().getFullYear()} Reelist. All rights reserved. • Movie info via TMDB
           </p>
           <div className="footer-bottom-links">
             <button type="button" className="footer-bottom-btn" onClick={onOpenPrivacy}>Privacy</button>

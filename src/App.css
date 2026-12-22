@@ -559,10 +559,14 @@ body {
 
 .hero {
   position: relative;
-  padding: 0.75rem 1.5rem 0.75rem;
+  padding: 1.05rem 1.5rem 0.85rem;
   text-align: center;
   background: radial-gradient(120% 140% at 50% -10%, #241b12 0%, var(--ink) 60%);
   border-bottom: 1px solid #2a2a33;
+}
+
+.hero__title--landing {
+  font-size: clamp(1.35rem, 3vw, 1.85rem);
 }
 
 .hero__sprockets {

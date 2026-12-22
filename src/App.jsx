@@ -1044,40 +1044,36 @@ export default function App() {
         </Suspense>
       ) : (
         <>
-          <header className={`hero ${currentUser ? 'hero--compact' : ''}`}>
-            <p className="hero__eyebrow">{currentUser ? 'Now screening & live' : 'Entertainment Marquee'}</p>
-            <h1 className="hero__title">Explore Entertainment</h1>
-            <p className="hero__subtitle">
-              {currentUser
-                ? 'Discover trending movies, TV series, OTT streams, live events, and book seats with live screen preview.'
-                : 'Sign in with Email or Google to explore movies, series, OTT streams, live events, ticket booking & reviews.'}
-            </p>
+          <header className={`hero hero--compact`}>
             {currentUser ? (
-              <SearchBar
-                value={query}
-                onChange={setQuery}
-                onSubmit={handleSearchSubmit}
-                onSelectMovie={handleSelectMovie}
-                onSelectArtist={handleSelectArtist}
-                currentUser={currentUser}
-                onRequireAuth={requireAuth}
-              />
-            ) : authHydrating ? (
-              <div style={{ marginTop: '1.25rem', display: 'flex', justifyContent: 'center', color: '#e8b54d', fontSize: '0.88rem', fontWeight: 600 }}>
-                <span>Signing you in to Reelist...</span>
-              </div>
+              <>
+                <p className="hero__eyebrow">Now screening &amp; live</p>
+                <h1 className="hero__title">Explore Entertainment</h1>
+                <p className="hero__subtitle">
+                  Movies, theatre tickets, OTT streaming &amp; live events with 2D/3D seat view.
+                </p>
+                <SearchBar
+                  value={query}
+                  onChange={setQuery}
+                  onSubmit={handleSearchSubmit}
+                  onSelectMovie={handleSelectMovie}
+                  onSelectArtist={handleSelectArtist}
+                  currentUser={currentUser}
+                  onRequireAuth={requireAuth}
+                />
+              </>
             ) : (
-              <div style={{ marginTop: '1.25rem', display: 'flex', justifyContent: 'center' }}>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={() => requireAuth('Sign in or continue with Google to unlock full access')}
-                  style={{ padding: '0 1.75rem', fontWeight: 700 }}
-                >
-                  <Sparkles size={15} />
-                  <span>Sign In / Continue with Google</span>
-                </button>
-              </div>
+              <>
+                <h1 className="hero__title hero__title--landing">Explore Entertainment</h1>
+                <p className="hero__subtitle">
+                  Movies, cinema showtimes, seat booking, OTT streaming, live events &amp; reviews.
+                </p>
+                {authHydrating && (
+                  <div style={{ marginTop: '0.65rem', display: 'flex', justifyContent: 'center', color: '#e8b54d', fontSize: '0.88rem', fontWeight: 600 }}>
+                    <span>Signing you in to Reelist...</span>
+                  </div>
+                )}
+              </>
             )}
             {activeQuery && (
               <div className="hero__actions">

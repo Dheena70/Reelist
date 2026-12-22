@@ -245,6 +245,11 @@ export default function MovieModal({
   }, [activeId, currentUser, isTv]);
 
   const handleRateMovie = async (score) => {
+    if (isUpcomingRelease) {
+      setShowRatingPicker(false);
+      showToast('Ratings unlock after this title releases.');
+      return;
+    }
     const mediaType = isTv ? 'tv' : 'movie';
     if (!currentUser && onRequireAuth) {
       setShowRatingPicker(false);
@@ -860,28 +865,41 @@ export default function MovieModal({
                   {/* 2. Your Rating */}
                   <div className="imdb-triplet__col imdb-triplet__col--interactive">
                     <span className="imdb-triplet__label">YOUR RATING</span>
-                    <button
-                      type="button"
-                      className={`imdb-rate-btn ${userRating ? 'is-rated' : ''}`}
-                      onClick={() => {
-                        if (!currentUser && onRequireAuth) {
-                          onRequireAuth('Sign in to rate this title', {
-                            type: 'rate',
-                            mediaType: isTv ? 'tv' : 'movie',
-                            movieId: activeId,
-                          });
-                          return;
-                        }
-                        setShowRatingPicker((prev) => !prev);
-                      }}
-                      title={userRating ? `You rated this ${userRating}/10. Click to change` : 'Click to rate this movie'}
-                    >
-                      <span className="rate-star-icon">{userRating ? '★' : '☆'}</span>
-                      <span className="rate-btn-text">{userRating ? `${userRating}/10` : 'Rate'}</span>
-                    </button>
+                    {isUpcomingRelease ? (
+                      <button
+                        type="button"
+                        className="imdb-rate-btn is-locked"
+                        disabled
+                        title={`Ratings unlock after release${fullReleaseDate ? ` (${fullReleaseDate})` : ''}`}
+                        style={{ opacity: 0.65, cursor: 'not-allowed' }}
+                      >
+                        <span className="rate-star-icon">🔒</span>
+                        <span className="rate-btn-text">On Release</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className={`imdb-rate-btn ${userRating ? 'is-rated' : ''}`}
+                        onClick={() => {
+                          if (!currentUser && onRequireAuth) {
+                            onRequireAuth('Sign in to rate this title', {
+                              type: 'rate',
+                              mediaType: isTv ? 'tv' : 'movie',
+                              movieId: activeId,
+                            });
+                            return;
+                          }
+                          setShowRatingPicker((prev) => !prev);
+                        }}
+                        title={userRating ? `You rated this ${userRating}/10. Click to change` : 'Click to rate this movie'}
+                      >
+                        <span className="rate-star-icon">{userRating ? '★' : '☆'}</span>
+                        <span className="rate-btn-text">{userRating ? `${userRating}/10` : 'Rate'}</span>
+                      </button>
+                    )}
 
                     {/* Interactive 10-Star Rating Picker Popover */}
-                    {showRatingPicker && (
+                    {showRatingPicker && !isUpcomingRelease && (
                       <div className="imdb-rating-popover" role="dialog" aria-label="Rate this title">
                         <div className="popover-header">
                           <span className="popover-title">RATE THIS</span>
@@ -963,7 +981,11 @@ export default function MovieModal({
                 >
                   <span style={{ color: '#f5c518', fontWeight: 700 }}>REELIST AUDIENCE</span>
                   <span style={{ color: 'rgba(255,255,255,0.3)' }}>•</span>
-                  {communityRating && communityRating.votes > 0 ? (
+                  {isUpcomingRelease ? (
+                    <span style={{ color: '#cbd5e1', fontWeight: 600 }}>
+                      Ratings &amp; reviews open on release{fullReleaseDate ? ` (${fullReleaseDate})` : ''}
+                    </span>
+                  ) : communityRating && communityRating.votes > 0 ? (
                     <span style={{ color: '#f8fafc', fontWeight: 600 }}>
                       ⭐ {communityRating.avg_score}/10 ({communityRating.votes} {communityRating.votes === 1 ? 'vote' : 'votes'})
                     </span>
@@ -1436,13 +1458,17 @@ export default function MovieModal({
                       <div className="prime-status-badge">
                         <span className="prime-check">★</span>
                         <span>
-                          {communityRating && communityRating.votes > 0
+                          {isUpcomingRelease
+                            ? 'Opens on release'
+                            : communityRating && communityRating.votes > 0
                             ? `${communityRating.avg_score} / 10`
                             : 'No ratings yet'}
                         </span>
                       </div>
                       <p className="prime-subtext">
-                        {communityRating && communityRating.votes > 0
+                        {isUpcomingRelease
+                          ? `Star ratings and full reviews stay locked until ${fullReleaseDate || 'release day'} so scores only reflect watched viewers.`
+                          : communityRating && communityRating.votes > 0
                           ? `Verified score from ${communityRating.votes} Reelist ${communityRating.votes === 1 ? 'member' : 'members'}`
                           : 'Be the first Reelist member to rate and review this title'}
                       </p>
@@ -1841,6 +1867,8 @@ export default function MovieModal({
                   mediaType={isTv ? 'tv' : 'movie'}
                   tmdbId={activeId}
                   movieTitle={details?.title || 'this title'}
+                  isUpcomingRelease={isUpcomingRelease}
+                  releaseDateLabel={fullReleaseDate}
                   onRequireAuth={onRequireAuth}
                 />
 

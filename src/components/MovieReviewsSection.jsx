@@ -12,6 +12,7 @@ import {
   Eye,
   EyeOff,
   User,
+  Lock,
 } from 'lucide-react';
 import { getSupabase } from '../lib/supabase.js';
 import {
@@ -27,6 +28,8 @@ export default function MovieReviewsSection({
   mediaType = 'movie',
   tmdbId,
   movieTitle = 'this title',
+  isUpcomingRelease = false,
+  releaseDateLabel = '',
   onRequireAuth,
 }) {
   const [reviews, setReviews] = useState([]);
@@ -72,6 +75,7 @@ export default function MovieReviewsSection({
   }, [loadReviews]);
 
   const handleOpenNewReview = () => {
+    if (isUpcomingRelease) return;
     if (!sessionUser) {
       if (onRequireAuth) onRequireAuth();
       return;
@@ -100,6 +104,11 @@ export default function MovieReviewsSection({
     setFormError('');
     setSuccessToast('');
     setWarningToast('');
+
+    if (isUpcomingRelease) {
+      setFormError('Reviews unlock after this title is released. You cannot review an unreleased movie from its trailer alone.');
+      return;
+    }
 
     if (!headlineInput.trim()) {
       setFormError('Please enter a review headline.');
@@ -281,23 +290,43 @@ export default function MovieReviewsSection({
           </div>
         </div>
 
-        {!isFormOpen && !userHasReview && (
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={handleOpenNewReview}
+        {isUpcomingRelease ? (
+          <span
             style={{
-              padding: '6px 14px',
-              fontSize: '13px',
+              padding: '6px 12px',
+              borderRadius: '999px',
+              fontSize: '12px',
               fontWeight: 700,
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
+              background: 'rgba(232, 181, 77, 0.12)',
+              border: '1px solid rgba(232, 181, 77, 0.35)',
+              color: '#e8b54d',
             }}
           >
-            <Star size={14} fill="currentColor" />
-            <span>Write a Review</span>
-          </button>
+            <Lock size={13} />
+            <span>Unlocks After Release</span>
+          </span>
+        ) : (
+          !isFormOpen && !userHasReview && (
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={handleOpenNewReview}
+              style={{
+                padding: '6px 14px',
+                fontSize: '13px',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <Star size={14} fill="currentColor" />
+              <span>Write a Review</span>
+            </button>
+          )
         )}
       </div>
 
@@ -508,6 +537,23 @@ export default function MovieReviewsSection({
         {loading ? (
           <div style={{ padding: '1.5rem', textAlign: 'center', color: '#94a3b8', fontSize: '13px' }}>
             Loading cinephile reviews...
+          </div>
+        ) : isUpcomingRelease ? (
+          <div
+            style={{
+              padding: '1.75rem 1.25rem',
+              textAlign: 'center',
+              background: 'rgba(232, 181, 77, 0.05)',
+              borderRadius: '10px',
+              border: '1px dashed rgba(232, 181, 77, 0.3)',
+            }}
+          >
+            <p style={{ margin: '0 0 6px', color: '#e8b54d', fontSize: '14px', fontWeight: 700 }}>
+              Reviews Open After Release
+            </p>
+            <p style={{ margin: 0, color: '#cbd5e1', fontSize: '12.5px', lineHeight: 1.5 }}>
+              Only trailers and promos are out right now{releaseDateLabel ? ` (releases ${releaseDateLabel})` : ''}. Star ratings and user reviews are locked until the movie actually releases so nobody can review it before watching.
+            </p>
           </div>
         ) : reviews.length === 0 ? (
           <div

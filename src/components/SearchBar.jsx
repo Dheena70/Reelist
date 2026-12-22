@@ -1,6 +1,7 @@
-import { useState, useEffect, useRef } from 'react';
-import { Search, AlertCircle, Film, User, Loader2, X } from 'lucide-react';
+import { useState, useEffect, useRef, useMemo } from 'react';
+import { Search, AlertCircle, Film, Tv, Sparkles, User, Loader2, X } from 'lucide-react';
 import { tmdb, posterUrl, profileUrl } from '../api/tmdb.js';
+import { LIVE_EVENTS } from '../data/events.js';
 
 export default function SearchBar({
   value,
@@ -8,6 +9,7 @@ export default function SearchBar({
   onSubmit,
   onSelectMovie,
   onSelectArtist,
+  onSelectEvent,
   currentUser,
   onRequireAuth,
 }) {
@@ -73,8 +75,29 @@ export default function SearchBar({
     };
   }, [trimmedValue, currentUser]);
 
+  const movieSuggestions = useMemo(
+    () => suggestions.movies.filter((m) => m?.media_type !== 'tv').slice(0, 5),
+    [suggestions.movies]
+  );
+
+  const seriesSuggestions = useMemo(
+    () => suggestions.movies.filter((m) => m?.media_type === 'tv').slice(0, 4),
+    [suggestions.movies]
+  );
+
+  const eventSuggestions = useMemo(() => {
+    if (!currentUser || trimmedValue.length < 2) return [];
+    const q = trimmedValue.toLowerCase();
+    return LIVE_EVENTS.filter((evt) => {
+      const hay = `${evt.title} ${evt.category} ${evt.cityName} ${evt.venue} ${evt.language || ''}`.toLowerCase();
+      return hay.includes(q);
+    }).slice(0, 4);
+  }, [currentUser, trimmedValue]);
+
   const flatSuggestions = [
-    ...suggestions.movies.map((m) => ({ kind: 'movie', item: m })),
+    ...movieSuggestions.map((m) => ({ kind: 'movie', item: m })),
+    ...seriesSuggestions.map((s) => ({ kind: 'movie', item: s })),
+    ...eventSuggestions.map((ev) => ({ kind: 'event', item: ev })),
     ...suggestions.artists.map((a) => ({ kind: 'artist', item: a })),
   ];
 
@@ -89,6 +112,13 @@ export default function SearchBar({
         onSelectMovie(entry.item);
       } else {
         onSubmit(entry.item.title || trimmedValue);
+      }
+      return;
+    }
+    if (entry.kind === 'event') {
+      onChange('');
+      if (onSelectEvent) {
+        onSelectEvent(entry.item);
       }
       return;
     }
@@ -195,8 +225,8 @@ export default function SearchBar({
           onClick={handleInputInteraction}
           onFocus={handleInputInteraction}
           onKeyDown={handleKeyDown}
-          placeholder="Search movies, series & actors..."
-          aria-label="Search movies, series, and cast"
+          placeholder="Search movies, series, events, stars..."
+          aria-label="Search movies, series, events, and stars"
           aria-expanded={showDropdown}
           aria-autocomplete="list"
           aria-invalid={!!error}
@@ -238,21 +268,21 @@ export default function SearchBar({
           {loadingSuggestions && flatSuggestions.length === 0 && (
             <div className="search-suggestions-status">
               <Loader2 size={14} className="spin-icon" />
-              <span>Finding movies &amp; actors...</span>
+              <span>Finding movies, series, events &amp; stars...</span>
             </div>
           )}
 
-          {suggestions.movies.length > 0 && (
+          {movieSuggestions.length > 0 && (
             <div>
-              <div className="search-suggestions-group-label">Movies &amp; Series</div>
-              {suggestions.movies.map((m, idx) => {
+              <div className="search-suggestions-group-label">Movies</div>
+              {movieSuggestions.map((m, idx) => {
                 const thumb = posterUrl(m.poster_path, 'w92');
                 const yr = m.release_date ? String(m.release_date).slice(0, 4) : 'TBA';
                 const lang = m.original_language ? m.original_language.toUpperCase() : 'IN';
                 const isSelected = activeIndex === idx;
                 return (
                   <button
-                    key={`${m.media_type}:${m.id}`}
+                    key={`movie:${m.id}`}
                     type="button"
                     role="option"
                     aria-selected={isSelected}
@@ -260,12 +290,7 @@ export default function SearchBar({
                     onClick={() => selectSuggestion({ kind: 'movie', item: m })}
                   >
                     {thumb ? (
-                      <img
-                        src={thumb}
-                        alt=""
-                        className="search-suggestion-thumb"
-                        loading="lazy"
-                      />
+                      <img src={thumb} alt="" className="search-suggestion-thumb" loading="lazy" />
                     ) : (
                       <div className="search-suggestion-thumb search-suggestion-thumb-fallback">
                         <Film size={15} />
@@ -274,7 +299,7 @@ export default function SearchBar({
                     <div className="search-suggestion-meta">
                       <span className="search-suggestion-title">{m.title}</span>
                       <span className="search-suggestion-sub">
-                        {m.media_type === 'tv' ? 'Series' : 'Movie'} • {yr} • {lang}
+                        Movie • {yr} • {lang}
                       </span>
                     </div>
                     {m.isUpcoming ? (
@@ -282,10 +307,77 @@ export default function SearchBar({
                         Coming Soon
                       </span>
                     ) : (
-                      <span className="search-suggestion-badge">
-                        {m.media_type === 'tv' ? 'TV' : 'Film'}
-                      </span>
+                      <span className="search-suggestion-badge">Movie</span>
                     )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {seriesSuggestions.length > 0 && (
+            <div>
+              <div className="search-suggestions-group-label">Series &amp; TV Shows</div>
+              {seriesSuggestions.map((m, idx) => {
+                const flatIdx = movieSuggestions.length + idx;
+                const thumb = posterUrl(m.poster_path, 'w92');
+                const yr = m.release_date ? String(m.release_date).slice(0, 4) : 'TBA';
+                const lang = m.original_language ? m.original_language.toUpperCase() : 'IN';
+                const isSelected = activeIndex === flatIdx;
+                return (
+                  <button
+                    key={`tv:${m.id}`}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    className={`search-suggestion-item ${isSelected ? 'is-active' : ''}`}
+                    onClick={() => selectSuggestion({ kind: 'movie', item: m })}
+                  >
+                    {thumb ? (
+                      <img src={thumb} alt="" className="search-suggestion-thumb" loading="lazy" />
+                    ) : (
+                      <div className="search-suggestion-thumb search-suggestion-thumb-fallback">
+                        <Tv size={15} />
+                      </div>
+                    )}
+                    <div className="search-suggestion-meta">
+                      <span className="search-suggestion-title">{m.title}</span>
+                      <span className="search-suggestion-sub">
+                        Series • {yr} • {lang}
+                      </span>
+                    </div>
+                    <span className="search-suggestion-badge">Series</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {eventSuggestions.length > 0 && (
+            <div>
+              <div className="search-suggestions-group-label">Live Events &amp; Shows</div>
+              {eventSuggestions.map((evt, eIdx) => {
+                const flatIdx = movieSuggestions.length + seriesSuggestions.length + eIdx;
+                const isSelected = activeIndex === flatIdx;
+                return (
+                  <button
+                    key={`event:${evt.id}`}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    className={`search-suggestion-item ${isSelected ? 'is-active' : ''}`}
+                    onClick={() => selectSuggestion({ kind: 'event', item: evt })}
+                  >
+                    <div className="search-suggestion-thumb search-suggestion-thumb-fallback" style={{ color: '#e8b54d' }}>
+                      <Sparkles size={15} />
+                    </div>
+                    <div className="search-suggestion-meta">
+                      <span className="search-suggestion-title">{evt.title}</span>
+                      <span className="search-suggestion-sub">
+                        {evt.cityName} • {evt.venue} • {evt.dateLabel}
+                      </span>
+                    </div>
+                    <span className="search-suggestion-badge">Event</span>
                   </button>
                 );
               })}
@@ -294,9 +386,9 @@ export default function SearchBar({
 
           {suggestions.artists.length > 0 && (
             <div>
-              <div className="search-suggestions-group-label">Actors &amp; Filmmakers</div>
+              <div className="search-suggestions-group-label">Stars (Actors, Actresses &amp; Crew)</div>
               {suggestions.artists.map((person, pIdx) => {
-                const flatIdx = suggestions.movies.length + pIdx;
+                const flatIdx = movieSuggestions.length + seriesSuggestions.length + eventSuggestions.length + pIdx;
                 const photo = profileUrl(person.profile_path, 'w185');
                 const knownForText = (person.known_for || [])
                   .map((k) => k.title || k.name)

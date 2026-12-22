@@ -1057,6 +1057,17 @@ export default function App() {
                 onSubmit={handleSearchSubmit}
                 onSelectMovie={handleSelectMovie}
                 onSelectArtist={handleSelectArtist}
+                onSelectEvent={(evt) => {
+                  setQuery('');
+                  setActiveQuery('');
+                  setMatchedArtist(null);
+                  setSimilarArtists([]);
+                  setEventsFilterCategory(evt?.category || 'all');
+                  setEventsPreselectId(evt?.id || null);
+                  setActiveSection('events');
+                  setMediaType('movie');
+                  pushPathRoute('/events');
+                }}
                 currentUser={currentUser}
                 onRequireAuth={requireAuth}
               />

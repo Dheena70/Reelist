@@ -27,6 +27,15 @@ describe('SearchBar Live Movie & Actor Suggestions + Date Classification', () =>
           poster_path: '/doom.jpg',
           isUpcoming: false,
         },
+        {
+          id: 245703,
+          media_type: 'tv',
+          title: 'Stranger Things',
+          original_language: 'en',
+          release_date: '2016-07-15',
+          poster_path: '/st.jpg',
+          isUpcoming: false,
+        },
       ],
       artists: [
         {
@@ -49,6 +58,7 @@ describe('SearchBar Live Movie & Actor Suggestions + Date Classification', () =>
   it('shows movie and actor suggestions when typing and opens movie or artist directly on click', async () => {
     const onSelectMovie = vi.fn();
     const onSelectArtist = vi.fn();
+    const onSelectEvent = vi.fn();
     const onSubmit = vi.fn();
 
     function ControlledWrapper() {
@@ -60,27 +70,45 @@ describe('SearchBar Live Movie & Actor Suggestions + Date Classification', () =>
           onSubmit={onSubmit}
           onSelectMovie={onSelectMovie}
           onSelectArtist={onSelectArtist}
+          onSelectEvent={onSelectEvent}
           currentUser={{ id: 'u1' }}
         />
       );
     }
 
     render(<ControlledWrapper />);
-    const input = screen.getByPlaceholderText(/Search movies, series & actors/i);
+    const input = screen.getByPlaceholderText(/Search movies, series, events, stars/i);
 
-    fireEvent.change(input, { target: { value: 'King' } });
+    fireEvent.change(input, { target: { value: 'Chennai' } });
     await act(async () => {
       vi.advanceTimersByTime(300);
     });
 
     await waitFor(() => {
-      expect(screen.getByText('Movies & Series')).toBeDefined();
-      expect(screen.getByText('Actors & Filmmakers')).toBeDefined();
+      expect(screen.getByText('Movies')).toBeDefined();
+      expect(screen.getByText('Series & TV Shows')).toBeDefined();
+      expect(screen.getByText('Live Events & Shows')).toBeDefined();
+      expect(screen.getByText('Stars (Actors, Actresses & Crew)')).toBeDefined();
     });
 
     expect(screen.getByText('King')).toBeDefined();
     expect(screen.getByText('Coming Soon')).toBeDefined();
+    expect(screen.getByText('Stranger Things')).toBeDefined();
     expect(screen.getByText('Shah Rukh Khan')).toBeDefined();
+    expect(screen.getByText(/Isai Live in Concert/i)).toBeDefined();
+
+    // Clicking an event triggers onSelectEvent directly
+    fireEvent.click(screen.getByRole('option', { name: /Isai Live in Concert/i }));
+    expect(onSelectEvent).toHaveBeenCalledWith(expect.objectContaining({ id: 'evt_isai_chennai' }));
+
+    // Re-open and test clicking a star
+    fireEvent.change(input, { target: { value: 'King' } });
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('option', { name: /Shah Rukh Khan/i })).toBeDefined();
+    });
 
     // Clicking an actor opens artist filmography callback directly
     fireEvent.click(screen.getByRole('option', { name: /Shah Rukh Khan/i }));

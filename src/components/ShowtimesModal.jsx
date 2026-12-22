@@ -24,8 +24,6 @@ import {
   ALL_CITIES,
   getTheatersForCity,
   getCityDetails,
-  getStateForCity,
-  getCitiesForState,
   getSavedCity,
   saveCity,
 } from '../data/theaters.js';
@@ -66,10 +64,6 @@ export default function ShowtimesModal({
 }) {
   const [viewMode, setViewMode] = useState(() => (initialTheaterId && !initialSlot ? 'by_theater' : 'by_movie')); // 'by_movie' | 'by_theater'
   const [selectedCityId, setSelectedCityId] = useState(() => initialCityId || getSavedCity());
-  const [selectedStateId, setSelectedStateId] = useState(() => {
-    const initCity = initialCityId || getSavedCity();
-    return initCity ? (getStateForCity(initCity)?.id || '') : '';
-  });
   const [districtSearch, setDistrictSearch] = useState('');
   const [cinemaSearch, setCinemaSearch] = useState('');
   const [formatFilter, setFormatFilter] = useState('all');
@@ -109,18 +103,42 @@ export default function ShowtimesModal({
 
   const dynamicPriceRangeLabel = useMemo(() => getPriceRangeLabel(selectedDimension), [selectedDimension]);
 
-  const filteredDistricts = useMemo(() => {
-    if (districtSearch.trim()) {
-      const q = districtSearch.toLowerCase().trim();
-      return ALL_CITIES.filter(
-        (c) => c.name.toLowerCase().includes(q) || c.tamilName.includes(q)
-      );
-    }
-    if (selectedStateId) {
-      return getCitiesForState(selectedStateId);
-    }
-    return ALL_CITIES;
-  }, [districtSearch, selectedStateId]);
+  const stateNameById = useMemo(
+    () => Object.fromEntries(INDIAN_STATES.map((st) => [st.id, st.name])),
+    []
+  );
+
+  const citySuggestions = useMemo(() => {
+    const q = districtSearch.toLowerCase().trim();
+    if (!q) return [];
+    const aliases = {
+      puducherry: 'pondicherry pondy',
+      trichy: 'tiruchirappalli',
+      coimbatore: 'kovai',
+      nilgiris: 'ooty udhagamandalam',
+      krishnagiri: 'hosur',
+      bengaluru: 'bangalore',
+      'delhi-ncr': 'delhi new delhi noida gurgaon',
+      chennai: 'madras',
+      kolkata: 'calcutta',
+      mumbai: 'bombay',
+      kochi: 'cochin ernakulam',
+    };
+    return ALL_CITIES.filter((c) => {
+      const stateName = stateNameById[c.stateId] || '';
+      const alias = aliases[c.id] || '';
+      const hay = `${c.name} ${c.id} ${stateName} ${alias}`.toLowerCase();
+      return hay.includes(q);
+    }).slice(0, 10);
+  }, [districtSearch, stateNameById]);
+
+  const popularQuickCities = useMemo(
+    () =>
+      ['chennai', 'mumbai', 'bengaluru', 'delhi-ncr', 'hyderabad', 'kochi']
+        .map((id) => ALL_CITIES.find((c) => c.id === id))
+        .filter(Boolean),
+    []
+  );
 
   const filteredTheaters = useMemo(() => {
     return theaters.filter((t) => {
@@ -164,7 +182,6 @@ export default function ShowtimesModal({
     if (initialCityId && initialCityId !== prevInitialCityRef.current) {
       prevInitialCityRef.current = initialCityId;
       setSelectedCityId(initialCityId);
-      setSelectedStateId(getStateForCity(initialCityId)?.id || '');
       setActiveSeatSession(null);
     } else {
       prevInitialCityRef.current = initialCityId;
@@ -219,7 +236,6 @@ export default function ShowtimesModal({
     setActiveSeatSession(null);
     if (cityId) {
       prevInitialCityRef.current = cityId;
-      setSelectedStateId(getStateForCity(cityId)?.id || '');
       saveCity(cityId);
       if (onCityChange) onCityChange(cityId);
       setShowCityPicker(false);
@@ -316,7 +332,7 @@ export default function ShowtimesModal({
                   <span>
                     {cityDetails
                       ? `${cityDetails.name} • ${theaters.length} Active ${theaters.length === 1 ? 'Cinema' : 'Cinemas'}`
-                      : `Choose Your City (${ALL_CITIES.length} Cities)`}
+                      : 'Search your city or district'}
                   </span>
                 </span>
                 <button
@@ -326,73 +342,78 @@ export default function ShowtimesModal({
                   style={{ cursor: 'pointer' }}
                   aria-expanded={showCityPicker}
                 >
-                  {showCityPicker ? 'Hide Cities ▲' : cityDetails ? 'Change City ▾' : 'Pick City ▾'}
+                  {showCityPicker ? 'Hide Search ▲' : cityDetails ? 'Change City ▾' : 'Search City ▾'}
                 </button>
               </div>
 
               {(showCityPicker || !cityDetails) && (
-                <>
-                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px', marginBottom: '8px' }}>
-                    <select
-                      aria-label="Filter showtime states"
-                      value={selectedStateId}
-                      onChange={(e) => {
-                        const nextState = e.target.value;
-                        setSelectedStateId(nextState);
-                        setSelectedCityId('');
-                      }}
-                      style={{
-                        flex: '1 1 160px',
-                        padding: '6px 10px',
-                        borderRadius: '8px',
-                        background: '#0b0b0f',
-                        border: '1px solid rgba(255,255,255,0.14)',
-                        color: '#f3f1ea',
-                        fontSize: '12px',
-                      }}
-                    >
-                      <option value="">Filter by State (All India)</option>
-                      {INDIAN_STATES.map((st) => (
-                        <option key={st.id} value={st.id}>{st.name}</option>
-                      ))}
-                    </select>
-                    <div className="city-search-input-wrap" style={{ flex: '2 1 180px' }}>
-                      <Search size={13} className="city-search-icon" />
-                      <input
-                        type="text"
-                        className="city-search-input"
-                        aria-label="Search district or city"
-                        placeholder="Search city or district..."
-                        value={districtSearch}
-                        onChange={(e) => setDistrictSearch(e.target.value)}
-                      />
-                      {districtSearch && (
-                        <button
-                          type="button"
-                          className="city-search-clear"
-                          onClick={() => setDistrictSearch('')}
-                          title="Clear district search"
-                        >
-                          <X size={12} />
-                        </button>
-                      )}
-                    </div>
+                <div className="showtime-city-search-box">
+                  <div className="city-search-input-wrap" style={{ marginTop: '8px' }}>
+                    <Search size={13} className="city-search-icon" />
+                    <input
+                      type="text"
+                      className="city-search-input"
+                      aria-label="Search district or city"
+                      placeholder="Search city or district (e.g. Chennai, Mumbai, Karaikal)..."
+                      value={districtSearch}
+                      onChange={(e) => setDistrictSearch(e.target.value)}
+                      autoComplete="off"
+                    />
+                    {districtSearch && (
+                      <button
+                        type="button"
+                        className="city-search-clear"
+                        onClick={() => setDistrictSearch('')}
+                        title="Clear district search"
+                      >
+                        <X size={12} />
+                      </button>
+                    )}
                   </div>
 
-                  <div className="city-chips-carousel" role="radiogroup" aria-label="Select City or District">
-                    {filteredDistricts.map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        className={`city-select-chip ${selectedCityId === c.id ? 'is-selected' : ''}`}
-                        onClick={() => handleCityChange(c.id)}
-                        title={`View theaters in ${c.name}`}
-                      >
-                        <span className="city-chip-en">{c.name}</span>
-                      </button>
-                    ))}
-                  </div>
-                </>
+                  {districtSearch.trim() ? (
+                    <div className="showtime-city-suggestions" role="listbox" aria-label="City suggestions">
+                      {citySuggestions.length === 0 ? (
+                        <div className="showtime-city-suggestion-empty">
+                          No matching city found for &ldquo;{districtSearch.trim()}&rdquo;.
+                        </div>
+                      ) : (
+                        citySuggestions.map((c) => {
+                          const stateName = stateNameById[c.stateId] || '';
+                          const tCount = getTheatersForCity(c.id).length;
+                          return (
+                            <button
+                              key={c.id}
+                              type="button"
+                              role="option"
+                              aria-selected={selectedCityId === c.id}
+                              className={`showtime-city-suggestion-item ${selectedCityId === c.id ? 'is-selected' : ''}`}
+                              onClick={() => handleCityChange(c.id)}
+                            >
+                              <span className="showtime-city-suggestion-name">{c.name}</span>
+                              <span className="showtime-city-suggestion-meta">
+                                {stateName} • {tCount} {tCount === 1 ? 'Cinema' : 'Cinemas'}
+                              </span>
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  ) : (
+                    <div className="showtime-city-quick-picks" aria-label="Popular Cities">
+                      {popularQuickCities.map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          className={`city-select-chip ${selectedCityId === c.id ? 'is-selected' : ''}`}
+                          onClick={() => handleCityChange(c.id)}
+                        >
+                          <span className="city-chip-en">{c.name.replace(/\s*\([^)]*\)/, '')}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               )}
             </div>
 

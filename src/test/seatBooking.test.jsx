@@ -865,9 +865,13 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
         expect(screen.getByLabelText(/Booking progress/i)).toBeDefined();
         expect(screen.getByRole('button', { name: /Change City/i })).toBeDefined();
         expect(screen.queryByPlaceholderText(/Search city or district/i)).toBeNull();
+        expect(screen.queryByLabelText(/Filter showtime states/i)).toBeNull();
 
         fireEvent.click(screen.getByRole('button', { name: /Change City/i }));
-        expect(screen.getByPlaceholderText(/Search city or district/i)).toBeDefined();
+        const citySearchInp = screen.getByPlaceholderText(/Search city or district/i);
+        expect(citySearchInp).toBeDefined();
+        fireEvent.change(citySearchInp, { target: { value: 'karaikal' } });
+        expect(screen.getByRole('option', { name: /Karaikal/i })).toBeDefined();
       } finally {
         if (unmountShowtimes) unmountShowtimes();
         vi.useRealTimers();

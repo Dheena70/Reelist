@@ -29,6 +29,7 @@ import { hasPersistedSession, getSupabase } from './lib/supabase.js';
 import { updatePageMeta } from './utils/meta.js';
 import { lazyWithRetry } from './utils/lazyWithRetry.js';
 import { parseAppRoute } from './utils/cityRoutes.js';
+import { consumeLoginIntro, clearLoginIntroPlayed } from './utils/introPlayback.js';
 import {
   INDIAN_STATES,
   getStateForCity,
@@ -115,6 +116,14 @@ export default function App() {
     return hasPersistedSession();
   });
   const [showCurtain, setShowCurtain] = useState(false);
+  const introPlayedRef = useRef(false);
+  const triggerIntroOnce = useCallback((userId) => {
+    if (!userId || introPlayedRef.current) return;
+    if (consumeLoginIntro(userId)) {
+      introPlayedRef.current = true;
+      setShowCurtain(true);
+    }
+  }, []);
   const [query, setQuery] = useState('');
   const [activeQuery, setActiveQuery] = useState('');
   const [matchedArtist, setMatchedArtist] = useState(null);
@@ -429,6 +438,8 @@ export default function App() {
     setCatalogLanguage('all');
     setMediaType('movie');
     setShowCurtain(false);
+    introPlayedRef.current = false;
+    clearLoginIntroPlayed();
     pushPathRoute('/');
     analytics.logout().catch(() => {});
   }, [pushPathRoute]);
@@ -463,6 +474,7 @@ export default function App() {
     }
 
     if (hasOAuthCallback || hasPersistedSession()) {
+      let oauthPending = hasOAuthCallback;
       safetyTimer = setTimeout(() => setAuthHydrating(false), 2500);
       getSupabase().then((client) => {
         if (client) {
@@ -474,8 +486,12 @@ export default function App() {
                 name: data.session.user.user_metadata?.name || data.session.user.user_metadata?.full_name || data.session.user.email?.split('@')[0] || 'Viewer',
                 role: 'user',
               });
-              if (hasOAuthCallback) {
-                setShowCurtain(true);
+              if (oauthPending) {
+                oauthPending = false;
+                triggerIntroOnce(data.session.user.id);
+                if (typeof window !== 'undefined' && window.history?.replaceState) {
+                  window.history.replaceState(null, '', window.location.pathname || '/');
+                }
               }
             }
           }).catch(() => {}).finally(() => {
@@ -487,8 +503,12 @@ export default function App() {
         unsubscribe = analytics.onAuthStateChange((event, _session, user) => {
           setCurrentUser(user);
           setAuthHydrating(false);
-          if (hasOAuthCallback && event === 'SIGNED_IN' && user) {
-            setShowCurtain(true);
+          if (oauthPending && event === 'SIGNED_IN' && user) {
+            oauthPending = false;
+            triggerIntroOnce(user.id);
+            if (typeof window !== 'undefined' && window.history?.replaceState) {
+              window.history.replaceState(null, '', window.location.pathname || '/');
+            }
           }
           if (event === 'PASSWORD_RECOVERY') {
             setAuthInitialMode('recovery');
@@ -506,11 +526,11 @@ export default function App() {
     }
     syncUserState();
 
-    return () => {
+      return () => {
       if (safetyTimer) clearTimeout(safetyTimer);
       if (unsubscribe) unsubscribe();
     };
-  }, []);
+  }, [triggerIntroOnce]);
 
   // When auth modal opens for guest, ensure Supabase client and auth listener are active
   useEffect(() => {
@@ -642,7 +662,7 @@ export default function App() {
     await getSupabase();
     setCurrentUser(user);
     setShowAuthModal(false);
-    setShowCurtain(true);
+    triggerIntroOnce(user?.id);
     clearLegacyLocalUserData();
 
     if (pendingAction) {
@@ -666,7 +686,7 @@ export default function App() {
       }
       setPendingAction(null);
     }
-  }, [pendingAction]);
+  }, [pendingAction, triggerIntroOnce]);
 
   const handleSearchSubmit = useCallback((val) => {
     const trimmed = val.trim();

@@ -1,4 +1,4 @@
-import { MapPin, Mail, Headphones, Ticket, Film, Sparkles } from 'lucide-react';
+import { MapPin, Mail, Headphones, Ticket, Film } from 'lucide-react';
 import { CONTACT_EMAIL } from '../config/constants.js';
 import { TOP_SEO_CITIES } from '../utils/cityRoutes.js';
 
@@ -41,27 +41,12 @@ export default function Footer({
 }) {
   return (
     <footer className="site-footer" role="contentinfo" aria-label="Reelist Entertainment footer">
-      {/* Top Partner / Support CTA Strip */}
-      <div className="footer-cta-strip">
-        <div className="site-footer__container footer-cta-strip__inner">
-          <div className="footer-cta-strip__text">
-            <Sparkles size={16} color="#e8b54d" />
-            <span>
-              <strong>List your Show</strong> — Host a concert, comedy night, sports event or theatre show on Reelist.
-            </span>
-          </div>
-          <button type="button" className="btn-primary footer-cta-btn" onClick={onOpenContact}>
-            Contact today!
-          </button>
-        </div>
-      </div>
-
       {/* 3-Icon Trust Strip */}
       <div className="footer-trust-strip">
         <div className="site-footer__container footer-trust-grid">
           <button type="button" className="footer-trust-item" onClick={onOpenContact}>
             <Headphones size={22} />
-            <span>24/7 SUPPORT</span>
+            <span>HELP &amp; SUPPORT</span>
           </button>
           <button
             type="button"

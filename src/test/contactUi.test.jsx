@@ -43,6 +43,9 @@ describe('Contact Email & Explore Entertainment Branding', () => {
     );
     expect(screen.getByText('ENTERTAINMENT')).toBeDefined();
     expect(screen.getByText('Reelist Experience')).toBeDefined();
+    expect(screen.getByText(/HELP & SUPPORT/i)).toBeDefined();
+    expect(screen.queryByText(/24\/7 SUPPORT/i)).toBeNull();
+    expect(screen.queryByText(/List your Show/i)).toBeNull();
     expect(screen.queryByText(/not endorsed or certified/i)).toBeNull();
     expect(screen.getByRole('button', { name: /Contact Support/i })).toBeDefined();
     const mailLinks = screen.getAllByRole('link', { name: 'alonethilsh@gmail.com' });

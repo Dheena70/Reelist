@@ -1,34 +1,29 @@
-import { SEAT_ROWS, COLS_PER_ROW, parseSeatId, isBestViewZoneSeat } from './seatLayout.js';
+import {
+  DEFAULT_SEAT_LAYOUT,
+  parseSeatId,
+  isBestViewZoneSeat,
+  getHallDimensionsForLayout,
+  getSeatWorldPosForLayout,
+} from './seatLayout.js';
 
 /**
- * Returns 3D auditorium world coordinates (in meters) for a given seat.
- * Screen sits at z = 0.35; rows step back and upward toward the Royal Balcony.
+ * Returns 3D auditorium world coordinates (in meters) for a given seat in `layout`.
  */
-export function getSeatWorldPos(rowIndex, colNumber) {
-  const isRightWing = colNumber >= 7;
-  const colOffset = isRightWing ? colNumber - 7 : colNumber - 1;
-  // Center aisle gap of 1.6m between Col 6 and Col 7
-  const x = isRightWing ? 1.05 + colOffset * 0.86 : -5.35 + colOffset * 0.86;
-
-  // Tier gangway gaps: slight break after row B (idx 1) and row F (idx 5)
-  const frontGap = rowIndex >= 2 ? 0.55 : 0;
-  const balconyGap = rowIndex >= 6 ? 0.75 : 0;
-  const z = 5.0 + rowIndex * 1.42 + frontGap + balconyGap;
-
-  const balconyRise = rowIndex >= 6 ? 0.56 : 0;
-  const y = 0.38 + rowIndex * 0.38 + balconyRise;
-
-  return { x, y, z };
+export function getSeatWorldPos(rowIndex, colNumber, layout = DEFAULT_SEAT_LAYOUT) {
+  return getSeatWorldPosForLayout(rowIndex, colNumber, layout);
 }
 
 /**
  * Computes elevated 3D Hall orbit camera pose looking across all rows toward the screen.
  */
-export function getHallCameraPose(orbitYaw = -0.44, orbitPitch = 0.42, zoom = 1) {
-  const target = { x: 0, y: 2.35, z: 9.2 };
-  const clampedZoom = Math.max(0.65, Math.min(2.1, zoom));
+export function getHallCameraPose(orbitYaw = -0.44, orbitPitch = 0.42, zoom = 1, layout = DEFAULT_SEAT_LAYOUT) {
+  const dims = getHallDimensionsForLayout(layout);
+  const midZ = (dims.frontRowZ + dims.lastRowZ) / 2;
+  const target = { x: 0, y: Math.max(2.35, dims.ceilingY * 0.25), z: Math.max(8.8, midZ * 0.92) };
+  const clampedZoom = Math.max(0.55, Math.min(2.1, zoom));
   const clampedPitch = Math.max(0.12, Math.min(1.05, orbitPitch));
-  const radius = 16.2 / clampedZoom;
+  const baseRadius = Math.max(16.2, dims.hallHalfW * 1.48, dims.hallDepth * 0.72);
+  const radius = baseRadius / clampedZoom;
 
   const horizontalDist = radius * Math.cos(clampedPitch);
   const eye = {
@@ -52,9 +47,12 @@ export function getHallCameraPose(orbitYaw = -0.44, orbitPitch = 0.42, zoom = 1)
  * Blends forward chair orientation with natural gaze toward the screen so
  * side angles, front-row upward tilt, and elevated balcony depth feel authentic.
  */
-export function getSeatCameraPose(seatId = 'E6', headYaw = 0, headPitch = 0, zoom = 1) {
-  const parsed = parseSeatId(seatId) || parseSeatId('E6');
-  const seatPos = getSeatWorldPos(parsed.rowIndex, parsed.colNumber);
+export function getSeatCameraPose(seatId = 'E6', headYaw = 0, headPitch = 0, zoom = 1, layout = DEFAULT_SEAT_LAYOUT) {
+  const activeLayout = layout?.rows?.length ? layout : DEFAULT_SEAT_LAYOUT;
+  const fallbackSeat = activeLayout.seats[Math.floor(activeLayout.seats.length / 2)]?.seatId || 'E6';
+  const parsed = parseSeatId(seatId, activeLayout) || parseSeatId(fallbackSeat, activeLayout) || parseSeatId('E6');
+  const dims = getHallDimensionsForLayout(activeLayout);
+  const seatPos = getSeatWorldPos(parsed.rowIndex, parsed.colNumber, activeLayout);
   const clampedHeadYaw = Math.max(-0.95, Math.min(0.95, headYaw));
   const clampedHeadPitch = Math.max(-0.45, Math.min(0.55, headPitch));
   const clampedZoom = Math.max(0.45, Math.min(1.8, zoom));
@@ -69,9 +67,9 @@ export function getSeatCameraPose(seatId = 'E6', headYaw = 0, headPitch = 0, zoo
     z: seatPos.z - 0.1 + pullBackT * 2.85,
   };
 
-  // Screen center sits at (0, 4.45, 0.35)
+  // Aim toward auditorium screen center (0, dims.screenCenterY, 0.35)
   const dx = 0 - eye.x;
-  const dy = 4.45 - eye.y;
+  const dy = dims.screenCenterY - eye.y;
   const dz = 0.35 - eye.z;
   const screenYaw = Math.atan2(dx, -dz);
   const flatDist = Math.hypot(dx, dz) || 0.001;
@@ -201,15 +199,16 @@ function drawRoundedChairPolygon(ctx, pts, fillStyle, strokeStyle, lineWidth = 1
  * Draws realistic cinema side walls (acoustic rib columns + warm wall sconces + EXIT signs),
  * sloped acoustic ceiling beams, and front stage plinth.
  */
-function drawAuditoriumShell(ctx, cam, width, height, mode) {
-  const wallX = 7.75;
+function drawAuditoriumShell(ctx, cam, width, height, mode, dims, lightingMode = 'dark') {
+  const isLight = lightingMode === 'light';
+  const wallX = dims.hallHalfW;
   const zFront = 0.2;
-  const zBack = 19.6;
-  const ceilYFront = 8.4;
-  const ceilYBack = 9.5;
+  const zBack = dims.hallDepth;
+  const ceilYFront = Math.max(8.4, dims.ceilingY - 1.1);
+  const ceilYBack = dims.ceilingY;
 
-  // Left & Right Main Wall Surfaces (visible mainly in Seat POV & angled Hall view)
-  if (mode === 'seat') {
+  // Left & Right Main Wall Surfaces
+  if (mode === 'seat' || isLight) {
     const leftWall = [
       projectPoint({ x: -wallX, y: ceilYFront, z: zFront }, cam, width, height),
       projectPoint({ x: -wallX, y: ceilYBack, z: zBack }, cam, width, height),
@@ -222,17 +221,19 @@ function drawAuditoriumShell(ctx, cam, width, height, mode) {
       projectPoint({ x: wallX, y: 0, z: zFront }, cam, width, height),
       projectPoint({ x: wallX, y: 3.9, z: zBack }, cam, width, height),
     ];
-    drawPolygon(ctx, leftWall, '#0c0d14', 'rgba(255,255,255,0.03)', 1);
-    drawPolygon(ctx, rightWall, '#0c0d14', 'rgba(255,255,255,0.03)', 1);
+    const wallFill = isLight ? '#1c2030' : '#0c0d14';
+    const wallStroke = isLight ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.03)';
+    drawPolygon(ctx, leftWall, wallFill, wallStroke, 1);
+    drawPolygon(ctx, rightWall, wallFill, wallStroke, 1);
 
-    // Ceiling dark canopy
+    // Ceiling canopy
     const ceiling = [
       projectPoint({ x: -wallX, y: ceilYFront, z: zFront }, cam, width, height),
       projectPoint({ x: wallX, y: ceilYFront, z: zFront }, cam, width, height),
       projectPoint({ x: wallX, y: ceilYBack, z: zBack }, cam, width, height),
       projectPoint({ x: -wallX, y: ceilYBack, z: zBack }, cam, width, height),
     ];
-    drawPolygon(ctx, ceiling, '#07070b', null);
+    drawPolygon(ctx, ceiling, isLight ? '#151826' : '#07070b', null);
   }
 
   // Acoustic wall ribs + warm sconce glow lamps along left & right walls
@@ -486,10 +487,11 @@ function drawCurvedScreen(ctx, cam, width, height, movieTitle, screenImageEl, mo
   return null;
 }
 
-function getSeatColors(seatId, { isOccupied, isSelected, isPreview, inBestZone, mode = 'hall' }) {
-  // In first-person Seat POV, render surrounding front seats in dark cinema leather silhouette
-  // catching soft screen light along their headrests (matching realistic darkened auditorium POV)
-  if (mode === 'seat') {
+function getSeatColors(seatId, { isOccupied, isSelected, isPreview, inBestZone, mode = 'hall', lightingMode = 'dark' }) {
+  const isLight = lightingMode === 'light';
+  // In darkened first-person Seat POV, render surrounding front seats in dark cinema leather silhouette
+  // unless auditorium house lights are ON (`lightingMode === 'light'`).
+  if (mode === 'seat' && !isLight) {
     if (isSelected) {
       return {
         back: '#143322',
@@ -532,11 +534,11 @@ function getSeatColors(seatId, { isOccupied, isSelected, isPreview, inBestZone, 
   }
   if (isOccupied) {
     return {
-      back: '#1c1d24',
-      top: '#272933',
+      back: isLight ? '#334155' : '#1c1d24',
+      top: isLight ? '#475569' : '#272933',
       base: '#111217',
       arm: '#15161d',
-      stroke: 'rgba(255,255,255,0.05)',
+      stroke: 'rgba(255,255,255,0.08)',
       rim: null,
     };
   }
@@ -551,7 +553,7 @@ function getSeatColors(seatId, { isOccupied, isSelected, isPreview, inBestZone, 
     };
   }
   return {
-    back: '#e2e8f0',
+    back: isLight ? '#f1f5f9' : '#e2e8f0',
     top: '#ffffff',
     base: '#64748b',
     arm: '#475569',
@@ -562,39 +564,46 @@ function getSeatColors(seatId, { isOccupied, isSelected, isPreview, inBestZone, 
 
 /**
  * Draws stadium tier concrete risers, glowing step LED strips, balcony divider rail,
- * and bold row letters along both sides of the center aisle.
+ * and bold row letters along the center aisle.
  */
-function drawTierRisers(ctx, cam, width, height, mode) {
-  for (let rIdx = 0; rIdx < SEAT_ROWS.length; rIdx++) {
-    const rowMeta = SEAT_ROWS[rIdx];
-    const rowCenter = getSeatWorldPos(rIdx, 6);
-    const prevY = rIdx === 0 ? 0 : getSeatWorldPos(rIdx - 1, 6).y;
-    const zFrontEdge = rowCenter.z - 0.64;
-    const zBackEdge = rowCenter.z + 0.68;
+function drawTierRisers(ctx, cam, width, height, mode, layout, dims, lightingMode = 'dark') {
+  const isLight = lightingMode === 'light';
+  const rows = layout?.rows || [];
+  const deckW = dims.hallHalfW - 0.35;
+  for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+    const rowMeta = rows[rIdx];
+    const sampleCol = rowMeta.cols[Math.min(5, Math.floor(rowMeta.cols.length / 2))] || 1;
+    const rowCenter = getSeatWorldPos(rIdx, sampleCol, layout);
+    const prevY = rIdx === 0 ? 0 : getSeatWorldPos(rIdx - 1, rows[rIdx - 1].cols[0] || 1, layout).y;
+    const zFrontEdge = rowCenter.z - 0.56;
+    const zBackEdge = rowCenter.z + 0.62;
 
-    // Stepped deck floor for this row (darker in Seat POV)
     const deckQuad = [
-      projectPoint({ x: -7.5, y: rowCenter.y, z: zFrontEdge }, cam, width, height),
-      projectPoint({ x: 7.5, y: rowCenter.y, z: zFrontEdge }, cam, width, height),
-      projectPoint({ x: 7.5, y: rowCenter.y, z: zBackEdge }, cam, width, height),
-      projectPoint({ x: -7.5, y: rowCenter.y, z: zBackEdge }, cam, width, height),
+      projectPoint({ x: -deckW, y: rowCenter.y, z: zFrontEdge }, cam, width, height),
+      projectPoint({ x: deckW, y: rowCenter.y, z: zFrontEdge }, cam, width, height),
+      projectPoint({ x: deckW, y: rowCenter.y, z: zBackEdge }, cam, width, height),
+      projectPoint({ x: -deckW, y: rowCenter.y, z: zBackEdge }, cam, width, height),
     ];
-    drawPolygon(ctx, deckQuad, mode === 'seat' ? '#060609' : '#11121c', 'rgba(255,255,255,0.025)', 0.6);
+    drawPolygon(
+      ctx,
+      deckQuad,
+      isLight ? '#1e2230' : mode === 'seat' ? '#060609' : '#11121c',
+      isLight ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.025)',
+      0.6
+    );
 
-    // Vertical riser face
     const riserFace = [
-      projectPoint({ x: -7.5, y: rowCenter.y, z: zFrontEdge }, cam, width, height),
-      projectPoint({ x: 7.5, y: rowCenter.y, z: zFrontEdge }, cam, width, height),
-      projectPoint({ x: 7.5, y: prevY, z: zFrontEdge }, cam, width, height),
-      projectPoint({ x: -7.5, y: prevY, z: zFrontEdge }, cam, width, height),
+      projectPoint({ x: -deckW, y: rowCenter.y, z: zFrontEdge }, cam, width, height),
+      projectPoint({ x: deckW, y: rowCenter.y, z: zFrontEdge }, cam, width, height),
+      projectPoint({ x: deckW, y: prevY, z: zFrontEdge }, cam, width, height),
+      projectPoint({ x: -deckW, y: prevY, z: zFrontEdge }, cam, width, height),
     ];
-    drawPolygon(ctx, riserFace, mode === 'seat' ? '#040406' : '#090a10', null);
+    drawPolygon(ctx, riserFace, isLight ? '#131622' : mode === 'seat' ? '#040406' : '#090a10', null);
 
-    // Glowing amber aisle step strip
     const leftEdge = projectPoint({ x: -0.58, y: rowCenter.y + 0.03, z: zFrontEdge + 0.05 }, cam, width, height);
     const rightEdge = projectPoint({ x: 0.58, y: rowCenter.y + 0.03, z: zFrontEdge + 0.05 }, cam, width, height);
     if (leftEdge && rightEdge) {
-      ctx.strokeStyle = mode === 'seat' ? 'rgba(232, 181, 77, 0.2)' : 'rgba(232, 181, 77, 0.45)';
+      ctx.strokeStyle = isLight || mode === 'hall' ? 'rgba(232, 181, 77, 0.52)' : 'rgba(232, 181, 77, 0.2)';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(leftEdge.x, leftEdge.y);
@@ -602,13 +611,12 @@ function drawTierRisers(ctx, cam, width, height, mode) {
       ctx.stroke();
     }
 
-    // Bold aisle row letters on BOTH sides of center aisle when orbiting in Hall view
-    if (mode === 'hall') {
-      const leftAisleMarker = projectPoint({ x: -0.62, y: rowCenter.y + 0.06, z: rowCenter.z - 0.1 }, cam, width, height);
-      const rightAisleMarker = projectPoint({ x: 0.62, y: rowCenter.y + 0.06, z: rowCenter.z - 0.1 }, cam, width, height);
+    if (mode === 'hall' || isLight) {
+      const leftAisleMarker = projectPoint({ x: -deckW + 0.45, y: rowCenter.y + 0.06, z: rowCenter.z - 0.1 }, cam, width, height);
+      const rightAisleMarker = projectPoint({ x: deckW - 0.45, y: rowCenter.y + 0.06, z: rowCenter.z - 0.1 }, cam, width, height);
       [leftAisleMarker, rightAisleMarker].forEach((pt) => {
-        if (!pt || pt.depth > 22) return;
-        const fontPx = Math.max(9, Math.min(14, Math.round(135 / pt.depth)));
+        if (!pt || pt.depth > 34) return;
+        const fontPx = Math.max(8, Math.min(13, Math.round(135 / pt.depth)));
         ctx.save();
         ctx.fillStyle = 'rgba(248, 250, 252, 0.94)';
         ctx.font = `800 ${fontPx}px "IBM Plex Mono", monospace`;
@@ -619,16 +627,15 @@ function drawTierRisers(ctx, cam, width, height, mode) {
       });
     }
 
-    // Balcony glass parapet railing in front of Row G (idx 6)
-    if (rIdx === 6) {
-      const railTop = rowCenter.y + 0.85;
+    if (rowMeta.tierType === 'balcony' && (rIdx === 0 || rows[rIdx - 1]?.tierType !== 'balcony')) {
+      const railTop = rowCenter.y + 0.78;
       const railQuad = [
-        projectPoint({ x: -7.2, y: railTop, z: zFrontEdge - 0.1 }, cam, width, height),
-        projectPoint({ x: 7.2, y: railTop, z: zFrontEdge - 0.1 }, cam, width, height),
-        projectPoint({ x: 7.2, y: rowCenter.y, z: zFrontEdge - 0.1 }, cam, width, height),
-        projectPoint({ x: -7.2, y: rowCenter.y, z: zFrontEdge - 0.1 }, cam, width, height),
+        projectPoint({ x: -deckW + 0.2, y: railTop, z: zFrontEdge - 0.1 }, cam, width, height),
+        projectPoint({ x: deckW - 0.2, y: railTop, z: zFrontEdge - 0.1 }, cam, width, height),
+        projectPoint({ x: deckW - 0.2, y: rowCenter.y, z: zFrontEdge - 0.1 }, cam, width, height),
+        projectPoint({ x: -deckW + 0.2, y: rowCenter.y, z: zFrontEdge - 0.1 }, cam, width, height),
       ];
-      drawPolygon(ctx, railQuad, 'rgba(56, 189, 248, 0.07)', 'rgba(232, 181, 77, 0.35)', 1.2);
+      drawPolygon(ctx, railQuad, 'rgba(56, 189, 248, 0.08)', 'rgba(232, 181, 77, 0.38)', 1.2);
     }
   }
 }
@@ -777,6 +784,8 @@ export function renderAuditoriumScene({
   height,
   cam,
   mode = 'seat',
+  lightingMode = 'dark',
+  layout = DEFAULT_SEAT_LAYOUT,
   movieTitle = '',
   movieDimension = '2D',
   screenImageEl = null,
@@ -787,9 +796,16 @@ export function renderAuditoriumScene({
 }) {
   if (!ctx || width <= 0 || height <= 0) return { screenRect: null, seatHitboxes: [] };
 
-  // Background atmosphere (Seat POV stays deep pitch-dark like a real darkened theatre)
+  const activeLayout = layout?.rows?.length ? layout : DEFAULT_SEAT_LAYOUT;
+  const dims = getHallDimensionsForLayout(activeLayout);
+  const isLight = lightingMode === 'light';
+
   const bg = ctx.createLinearGradient(0, 0, 0, height);
-  if (mode === 'seat') {
+  if (isLight) {
+    bg.addColorStop(0, '#0f1320');
+    bg.addColorStop(0.55, '#192033');
+    bg.addColorStop(1, '#0c101a');
+  } else if (mode === 'seat') {
     bg.addColorStop(0, '#010102');
     bg.addColorStop(0.55, '#040407');
     bg.addColorStop(1, '#020203');
@@ -801,49 +817,41 @@ export function renderAuditoriumScene({
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
 
-  // Draw walls, sconces, ceiling, stage plinth & EXIT signs
-  drawAuditoriumShell(ctx, cam, width, height, mode);
-
-  // Draw curved cinema screen + red velvet curtains
+  drawAuditoriumShell(ctx, cam, width, height, mode, dims, lightingMode);
   const screenRect = drawCurvedScreen(ctx, cam, width, height, movieTitle, screenImageEl, movieDimension);
+  drawTierRisers(ctx, cam, width, height, mode, activeLayout, dims, lightingMode);
 
-  // Draw stepped risers, glowing aisle steps & balcony parapet
-  drawTierRisers(ctx, cam, width, height, mode);
-
-  // Build seat descriptors and depth-sort back-to-front
   const occupiedSet = new Set(occupiedSeats);
   const selectedSet = new Set(selectedSeats);
-  const activeParsed = parseSeatId(previewSeat);
+  const activeParsed = parseSeatId(previewSeat, activeLayout);
 
   const seatQueue = [];
-  for (let rIdx = 0; rIdx < SEAT_ROWS.length; rIdx++) {
-    const rowLetter = SEAT_ROWS[rIdx].row;
-    for (let col = 1; col <= COLS_PER_ROW; col++) {
-      const pos = getSeatWorldPos(rIdx, col);
-      // In Seat POV mode, hide own seat AND seats strictly behind the viewer's head
-      if (hideOwnSeat && activeParsed) {
-        if (rIdx === activeParsed.rowIndex && col === activeParsed.colNumber) continue;
-        if (pos.z > cam.eye.z + 0.35) continue;
-      }
-
-      const dx = pos.x - cam.eye.x;
-      const dy = pos.y + 0.45 - cam.eye.y;
-      const dz = pos.z - cam.eye.z;
-      const distSq = dx * dx + dy * dy + dz * dz;
-      seatQueue.push({
-        seatId: `${rowLetter}${col}`,
-        rIdx,
-        col,
-        pos,
-        distSq,
-      });
+  for (let i = 0; i < activeLayout.seats.length; i++) {
+    const s = activeLayout.seats[i];
+    const pos = getSeatWorldPos(s.rowIndex, s.colNumber, activeLayout);
+    if (hideOwnSeat && activeParsed) {
+      if (s.rowIndex === activeParsed.rowIndex && s.colNumber === activeParsed.colNumber) continue;
+      if (pos.z > cam.eye.z + 0.35) continue;
+    } else if (mode === 'seat' && pos.z > cam.eye.z - 0.35) {
+      continue;
     }
+
+    const dx = pos.x - cam.eye.x;
+    const dy = pos.y + 0.45 - cam.eye.y;
+    const dz = pos.z - cam.eye.z;
+    seatQueue.push({
+      seatId: s.seatId,
+      rIdx: s.rowIndex,
+      col: s.colNumber,
+      pos,
+      distSq: dx * dx + dy * dy + dz * dz,
+    });
   }
 
   seatQueue.sort((a, b) => b.distSq - a.distSq);
 
   const seatHitboxes = [];
-  const seatW = 0.31;
+  const seatW = activeLayout.maxUnits > 26 ? 0.25 : 0.31;
 
   for (let i = 0; i < seatQueue.length; i++) {
     const item = seatQueue[i];
@@ -856,8 +864,9 @@ export function renderAuditoriumScene({
       isOccupied,
       isSelected: selectedSet.has(seatId),
       isPreview: seatId === previewSeat,
-      inBestZone: isBestViewZoneSeat(seatId),
+      inBestZone: isBestViewZoneSeat(seatId, activeLayout),
       mode,
+      lightingMode,
     });
 
     // Seat cushion base
@@ -923,7 +932,7 @@ export function renderAuditoriumScene({
 
   // Draw person sightlines in 3D Hall mode or pulled-back Seat View, or armrests in 1st-person POV
   if ((mode === 'hall' || !hideOwnSeat) && activeParsed) {
-    const viewerPos = getSeatWorldPos(activeParsed.rowIndex, activeParsed.colNumber);
+    const viewerPos = getSeatWorldPos(activeParsed.rowIndex, activeParsed.colNumber, activeLayout);
     drawViewerSightlines(ctx, viewerPos, cam, width, height);
   } else if (hideOwnSeat) {
     drawFirstPersonArmrests(ctx, width, height);

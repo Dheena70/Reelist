@@ -22,12 +22,11 @@ import {
   Share2,
 } from 'lucide-react';
 import {
-  SEAT_ROWS,
-  COLS_PER_ROW,
   MAX_SEATS_PER_BOOKING,
   GLASS_3D_SURCHARGE_INR,
   MOVIE_EXPERIENCE_FORMATS,
   SNACK_COMBOS,
+  getTheaterScreens,
   getSeatTierPrice,
   getSlotFormatLabel,
   calculateSeatsTotal,
@@ -71,10 +70,34 @@ export default function SeatSelectorView({
   onBack,
   onClose,
 }) {
+  const screens = useMemo(() => getTheaterScreens(theater), [theater]);
+  const [selectedScreenIdx, setSelectedScreenIdx] = useState(0);
+  useEffect(() => {
+    setSelectedScreenIdx(0);
+  }, [theater?.id]);
+
+  const seatLayout = screens[selectedScreenIdx] || screens[0];
+
   const [occupiedSeats, setOccupiedSeats] = useState([]);
   const [loadingSeats, setLoadingSeats] = useState(true);
   const [selectedSeats, setSelectedSeats] = useState([]);
-  const [previewSeat, setPreviewSeat] = useState('E6');
+  const [previewSeat, setPreviewSeat] = useState(() => {
+    if (seatLayout?.seatById?.has('E6')) return 'E6';
+    const bestDefault = findBestSeats(1, [], seatLayout);
+    return bestDefault[0] || seatLayout?.seats?.[0]?.seatId || 'E6';
+  });
+
+  useEffect(() => {
+    if (!seatLayout?.seatById?.has(previewSeat)) {
+      const bestDefault = findBestSeats(1, [], seatLayout);
+      setPreviewSeat(
+        seatLayout?.seatById?.has('E6')
+          ? 'E6'
+          : bestDefault[0] || seatLayout?.seats?.[0]?.seatId || 'E6'
+      );
+    }
+  }, [seatLayout, previewSeat]);
+
   const [viewMode, setViewMode] = useState('2d'); // '2d' | 'hall' | 'seat'
   const [seatViewDim, setSeatViewDim] = useState('3d'); // '2d' | '3d' inside Seat View
   const [movieDimension, setMovieDimension] = useState(() =>
@@ -118,6 +141,7 @@ export default function SeatSelectorView({
     slotId: showSlot?.id || '1845',
     dimension: movieDimension,
     language: showSlot?.language || '',
+    screenId: selectedScreenIdx > 0 ? seatLayout?.id || '' : '',
   });
 
   const handleSwitchMovieDimension = (nextDim) => {
@@ -159,7 +183,7 @@ export default function SeatSelectorView({
 
   const handlePickBestSeats = () => {
     setErrorMsg('');
-    const best = sortSeatIds(findBestSeats(ticketCount, occupiedSeats));
+    const best = sortSeatIds(findBestSeats(ticketCount, occupiedSeats, seatLayout));
     if (best.length === 0) {
       setErrorMsg(`No ${ticketCount} seats together are free right now. Please pick seats one by one.`);
       return;
@@ -191,7 +215,7 @@ export default function SeatSelectorView({
     [snackQty]
   );
 
-  const seatsTotal = calculateSeatsTotal(selectedSeats, movieDimension);
+  const seatsTotal = calculateSeatsTotal(selectedSeats, movieDimension, seatLayout);
   const snacksTotal = selectedSnacks.reduce((sum, s) => sum + s.subtotal, 0);
   const grossTotal = seatsTotal + snacksTotal;
   const promoResult = useMemo(() => {
@@ -200,7 +224,10 @@ export default function SeatSelectorView({
   }, [appliedOffer, seatsTotal, snacksTotal]);
   const discountInr = promoResult?.valid ? promoResult.discountInr : 0;
   const grandTotal = Math.max(0, grossTotal - discountInr);
-  const tierGroups = useMemo(() => getSeatTierSummary(selectedSeats, movieDimension), [selectedSeats, movieDimension]);
+  const tierGroups = useMemo(
+    () => getSeatTierSummary(selectedSeats, movieDimension, seatLayout),
+    [selectedSeats, movieDimension, seatLayout]
+  );
   const moviePoster = posterUrl(movie?.poster_path, 'w185');
 
   const handleApplyPromo = (codeOverride) => {
@@ -1207,6 +1234,77 @@ export default function SeatSelectorView({
         </div>
       )}
 
+      {/* Auditorium Screen & Verified Capacity Info + Multi-Screen Selector */}
+      {seatLayout && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '8px',
+            flexWrap: 'wrap',
+            marginBottom: '0.85rem',
+            padding: '7px 10px',
+            borderRadius: '9px',
+            background: 'rgba(255,255,255,0.03)',
+            border: '1px solid rgba(255,255,255,0.08)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '11.5px' }}>
+            <span
+              style={{
+                padding: '2px 8px',
+                borderRadius: '999px',
+                fontWeight: 800,
+                fontSize: '10.5px',
+                background: seatLayout.isVerifiedVenueSpec ? 'rgba(16,185,129,0.16)' : 'rgba(232,181,77,0.14)',
+                border: seatLayout.isVerifiedVenueSpec ? '1px solid rgba(16,185,129,0.4)' : '1px solid rgba(232,181,77,0.35)',
+                color: seatLayout.isVerifiedVenueSpec ? '#34d399' : '#e8b54d',
+              }}
+            >
+              {seatLayout.isVerifiedVenueSpec ? 'Verified Auditorium' : 'Auditorium'}
+            </span>
+            <strong style={{ color: '#f3f1ea' }}>{seatLayout.name}</strong>
+            <span style={{ color: '#cbd5e1' }}>
+              • {seatLayout.totalSeats} Seats ({seatLayout.rowCount} rows)
+            </span>
+          </div>
+
+          {screens.length > 1 && (
+            <div role="group" aria-label="Select auditorium screen" style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
+              {screens.map((scr, idx) => {
+                const isAct = idx === selectedScreenIdx;
+                return (
+                  <button
+                    key={scr.id}
+                    type="button"
+                    aria-pressed={isAct}
+                    onClick={() => {
+                      if (isAct) return;
+                      setSelectedScreenIdx(idx);
+                      setSelectedSeats([]);
+                      setErrorMsg('');
+                    }}
+                    style={{
+                      padding: '3px 9px',
+                      borderRadius: '999px',
+                      fontSize: '10.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      border: isAct ? '1px solid #e8b54d' : '1px solid rgba(255,255,255,0.14)',
+                      background: isAct ? 'rgba(232,181,77,0.18)' : 'transparent',
+                      color: isAct ? '#e8b54d' : '#cbd5e1',
+                    }}
+                  >
+                    {scr.name} ({scr.totalSeats})
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Mode Switcher Bar: 2D Map | 3D Hall | Seat View + Best Seats Finder */}
       <div
         style={{
@@ -1372,6 +1470,7 @@ export default function SeatSelectorView({
         <ScreenSeatPreview
           seatId={previewSeat}
           movie={movie}
+          seatLayout={seatLayout}
           selectedSeats={selectedSeats}
           occupiedSeats={occupiedSeats}
           onSelectSeat={(sid) => setPreviewSeat(sid)}
@@ -1403,7 +1502,7 @@ export default function SeatSelectorView({
                 }}
               />
               <span style={{ fontSize: '10px', letterSpacing: '0.16em', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase' }}>
-                All Eyes This Way — {movieDimension} Screen
+                All Eyes This Way — {movieDimension} Screen ({seatLayout.totalSeats} Seats)
               </span>
             </div>
 
@@ -1413,10 +1512,11 @@ export default function SeatSelectorView({
                 <span>Checking seat availability...</span>
               </div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', overflowX: 'auto', paddingBottom: '6px' }}>
-                {SEAT_ROWS.map((rowMeta, rIdx) => {
-                  const showTierHeader = rIdx === 0 || SEAT_ROWS[rIdx - 1].tierId !== rowMeta.tierId;
+              <div style={{ display: 'flex', flexDirection: 'column', gap: seatLayout.rowCount > 14 ? '4px' : '6px', overflowX: 'auto', paddingBottom: '6px' }}>
+                {seatLayout.rows.map((rowMeta, rIdx) => {
+                  const showTierHeader = rIdx === 0 || seatLayout.rows[rIdx - 1].tierId !== rowMeta.tierId;
                   const effectiveTierPrice = getSeatTierPrice(rowMeta.priceInr, movieDimension);
+                  const compactCols = seatLayout.maxCols > 18;
                   return (
                     <React.Fragment key={rowMeta.row}>
                       {showTierHeader && (
@@ -1444,19 +1544,21 @@ export default function SeatSelectorView({
                         <span className="seat-map-row-label">
                           {rowMeta.row}
                         </span>
-                        <div className="seat-map-seats">
-                          {Array.from({ length: COLS_PER_ROW }).map((_, cIdx) => {
-                            const colNum = cIdx + 1;
-                            const seatId = `${rowMeta.row}${colNum}`;
-                            const isOccupied = occupiedSeats.includes(seatId);
-                            const isSelected = selectedSeats.includes(seatId);
-                            const isPreviewing = previewSeat === seatId;
-                            const inBestZone = isBestViewZoneSeat(seatId);
+                        <div className="seat-map-seats" style={compactCols ? { gap: '3px' } : undefined}>
+                          {rowMeta.segments.map((seg, segIdx) => {
+                            if (seg === null) {
+                              return <span key={`aisle-${segIdx}`} className="seat-map-aisle" aria-hidden="true" style={compactCols ? { width: '10px' } : undefined} />;
+                            }
+                            return seg.map((colNum) => {
+                              const seatId = `${rowMeta.row}${colNum}`;
+                              const isOccupied = occupiedSeats.includes(seatId);
+                              const isSelected = selectedSeats.includes(seatId);
+                              const isPreviewing = previewSeat === seatId;
+                              const inBestZone = isBestViewZoneSeat(seatId, seatLayout);
 
-                            return (
-                              <React.Fragment key={seatId}>
-                                {colNum === 7 && <span className="seat-map-aisle" aria-hidden="true" />}
+                              return (
                                 <button
+                                  key={seatId}
                                   type="button"
                                   className="seat-map-btn"
                                   disabled={isOccupied}
@@ -1465,6 +1567,7 @@ export default function SeatSelectorView({
                                   aria-label={`Seat ${seatId} ${rowMeta.tier} ₹${effectiveTierPrice} ${isOccupied ? 'Reserved' : isSelected ? 'Selected' : 'Available'}`}
                                   title={`${seatId} • ${rowMeta.tier} (₹${effectiveTierPrice}${movieDimension === '3D' ? ' incl. 3D Glass' : ''})${inBestZone ? ' • Best View Zone' : ''}`}
                                   style={{
+                                    ...(compactCols ? { width: '21px', height: '21px', fontSize: '9px' } : {}),
                                     cursor: isOccupied ? 'not-allowed' : 'pointer',
                                     border: isPreviewing
                                       ? '2px solid #ffffff'
@@ -1491,8 +1594,8 @@ export default function SeatSelectorView({
                                 >
                                   {colNum}
                                 </button>
-                              </React.Fragment>
-                            );
+                              );
+                            });
                           })}
                         </div>
                       </div>
@@ -1525,6 +1628,7 @@ export default function SeatSelectorView({
           <ScreenSeatPreview
             seatId={previewSeat}
             movie={movie}
+            seatLayout={seatLayout}
             selectedSeats={selectedSeats}
             occupiedSeats={occupiedSeats}
             onSelectSeat={(sid) => setPreviewSeat(sid)}
@@ -1533,6 +1637,8 @@ export default function SeatSelectorView({
             movieDimension={movieDimension}
             seatViewDimension={seatViewDim}
             onSeatViewDimensionChange={setSeatViewDim}
+            onRequestSeatView={() => setViewMode('seat')}
+            onRequestHallView={() => setViewMode('hall')}
           />
         </div>
       )}
@@ -1686,12 +1792,13 @@ export default function SeatSelectorView({
                 </button>
               ))}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginBottom: '14px', fontSize: '11px' }}>
-              {[
-                { label: 'Front Row', base: 130 },
-                { label: 'Executive', base: 190 },
-                { label: 'Royal Balcony', base: 260 },
-              ].map((t) => (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(90px, 1fr))', gap: '8px', marginBottom: '14px', fontSize: '11px' }}>
+              {Array.from(
+                (seatLayout?.rows || []).reduce((acc, r) => {
+                  if (!acc.has(r.tierId)) acc.set(r.tierId, { label: r.tier, base: r.priceInr });
+                  return acc;
+                }, new Map()).values()
+              ).map((t) => (
                 <div key={t.label} style={{ background: 'rgba(255,255,255,0.03)', padding: '7px 6px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.08)' }}>
                   <div style={{ color: '#94a3b8', fontWeight: 700, fontSize: '10px', textTransform: 'uppercase' }}>
                     {t.label}{movieDimension === '3D' ? ' +3D' : ''}
@@ -1707,7 +1814,7 @@ export default function SeatSelectorView({
               className="btn-primary"
               onClick={() => {
                 setShowSeatCountModal(false);
-                const best = findBestSeats(ticketCount, occupiedSeats);
+                const best = findBestSeats(ticketCount, occupiedSeats, seatLayout);
                 if (best.length > 0) {
                   setSelectedSeats(best);
                   setPreviewSeat(best[0]);

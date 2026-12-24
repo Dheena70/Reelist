@@ -1,16 +1,16 @@
 import { getSupabase } from '../lib/supabase.js';
 import { sanitizeId, sanitizeMediaType } from './userData.js';
-import { MAX_SEATS_PER_BOOKING, parseSeatId } from '../utils/seatLayout.js';
+import { MAX_SEATS_PER_BOOKING, normalizeBookableSeatId, parseSeatId } from '../utils/seatLayout.js';
 
-export function sanitizeSeatIds(rawSeats) {
+export function sanitizeSeatIds(rawSeats, layout = null) {
   if (!Array.isArray(rawSeats)) return [];
   const valid = [];
   const seen = new Set();
   for (const s of rawSeats) {
-    const parsed = parseSeatId(s);
-    if (parsed && !seen.has(parsed.seatId)) {
-      seen.add(parsed.seatId);
-      valid.push(parsed.seatId);
+    const cleanId = layout ? parseSeatId(s, layout)?.seatId : normalizeBookableSeatId(s);
+    if (cleanId && !seen.has(cleanId)) {
+      seen.add(cleanId);
+      valid.push(cleanId);
     }
     if (valid.length >= MAX_SEATS_PER_BOOKING) break;
   }

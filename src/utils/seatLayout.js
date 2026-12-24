@@ -1,3 +1,5 @@
+import { buildScreenSpec, resolveTheaterScreens } from '../data/theaterLayouts.js';
+
 // Seat Grid Layout & Screen View Perspective Math
 
 export const SEAT_ROWS = [
@@ -12,6 +14,33 @@ export const SEAT_ROWS = [
 ];
 
 export const COLS_PER_ROW = 12; // Seats 1..6 (Left), aisle, Seats 7..12 (Right)
+
+export const DEFAULT_SEAT_LAYOUT = buildScreenSpec({
+  id: 'default-screen-1',
+  name: 'Screen 1',
+  formatTag: '4K Laser • Dolby Atmos',
+  isVerifiedVenueSpec: false,
+  specNote: 'Standard auditorium layout (96 seats)',
+  screenWidthMeters: 12.2,
+  blocks: [
+    { rows: ['A', 'B'], tier: 'Front Row', tierId: 'front', tierType: 'standard', priceInr: 130, segments: [6, null, 6] },
+    { rows: ['C', 'D', 'E', 'F'], tier: 'Executive', tierId: 'executive', tierType: 'executive', priceInr: 190, segments: [6, null, 6] },
+    { rows: ['G', 'H'], tier: 'Royal Balcony', tierId: 'balcony', tierType: 'balcony', priceInr: 260, segments: [6, null, 6] },
+  ],
+});
+
+export function getTheaterScreens(theater) {
+  return resolveTheaterScreens(theater, DEFAULT_SEAT_LAYOUT);
+}
+
+export function getTheaterSeatLayout(theater, screenIdOrIndex = 0) {
+  const screens = getTheaterScreens(theater);
+  if (typeof screenIdOrIndex === 'number') {
+    return screens[screenIdOrIndex] || screens[0] || DEFAULT_SEAT_LAYOUT;
+  }
+  const found = screens.find((s) => s.id === screenIdOrIndex);
+  return found || screens[0] || DEFAULT_SEAT_LAYOUT;
+}
 export const MAX_SEATS_PER_BOOKING = 12;
 export const GLASS_3D_SURCHARGE_INR = 30;
 export const MOVIE_EXPERIENCE_FORMATS = ['2D', '3D'];
@@ -118,17 +147,18 @@ export const SNACK_COMBOS = [
   },
 ];
 
-export function getPriceRangeLabel(dimension = '2D') {
-  const prices = SEAT_ROWS.map((r) => getSeatTierPrice(r.priceInr, dimension));
+export function getPriceRangeLabel(dimension = '2D', layout = DEFAULT_SEAT_LAYOUT) {
+  const rows = layout?.rows?.length ? layout.rows : SEAT_ROWS;
+  const prices = rows.map((r) => getSeatTierPrice(r.priceInr, dimension));
   const min = Math.min(...prices);
   const max = Math.max(...prices);
   return `₹${min} – ₹${max}`;
 }
 
-export function getSeatTierSummary(seatIds = [], dimension = '2D') {
+export function getSeatTierSummary(seatIds = [], dimension = '2D', layout = DEFAULT_SEAT_LAYOUT) {
   const groups = new Map();
   for (const id of seatIds) {
-    const parsed = parseSeatId(id);
+    const parsed = parseSeatId(id, layout);
     if (!parsed) continue;
     const key = parsed.tier.tierId;
     const unitPrice = getSeatTierPrice(parsed.tier.priceInr, dimension);
@@ -150,78 +180,112 @@ export function getSeatTierSummary(seatIds = [], dimension = '2D') {
   return Array.from(groups.values());
 }
 
-export function parseSeatId(seatId) {
+/**
+ * Normalizes a seat ID string for persistence across varying auditorium sizes (rows A-Z, cols 1-45).
+ */
+export function normalizeBookableSeatId(seatId) {
   if (typeof seatId !== 'string') return null;
-  const match = seatId.trim().toUpperCase().match(/^([A-H])(\d{1,2})$/);
+  const match = seatId.trim().toUpperCase().match(/^([A-Z])(\d{1,2})$/);
   if (!match) return null;
   const rowLetter = match[1];
   const colNumber = Number(match[2]);
-  if (colNumber < 1 || colNumber > COLS_PER_ROW) return null;
-  const rowIndex = SEAT_ROWS.findIndex((r) => r.row === rowLetter);
-  if (rowIndex === -1) return null;
+  if (rowLetter > 'Y' || colNumber < 1 || colNumber > 45) return null;
+  return `${rowLetter}${colNumber}`;
+}
+
+export function parseSeatId(seatId, layout = DEFAULT_SEAT_LAYOUT) {
+  if (typeof seatId !== 'string') return null;
+  const clean = seatId.trim().toUpperCase();
+  const activeLayout = layout?.seatById ? layout : DEFAULT_SEAT_LAYOUT;
+  const entry = activeLayout.seatById.get(clean);
+  if (!entry) return null;
+  const rowObj = activeLayout.rows[entry.rowIndex];
   return {
-    seatId: `${rowLetter}${colNumber}`,
-    rowLetter,
-    rowIndex,
-    colNumber,
-    tier: SEAT_ROWS[rowIndex],
+    seatId: entry.seatId,
+    rowLetter: entry.rowLetter,
+    rowIndex: entry.rowIndex,
+    colNumber: entry.colNumber,
+    unitX: entry.unitX,
+    tier: rowObj,
   };
 }
 
-export function getSeatPrice(seatId, dimension = '2D') {
-  const parsed = parseSeatId(seatId);
+export function getSeatPrice(seatId, dimension = '2D', layout = DEFAULT_SEAT_LAYOUT) {
+  const parsed = parseSeatId(seatId, layout);
   return parsed ? getSeatTierPrice(parsed.tier.priceInr, dimension) : 0;
 }
 
-export function calculateSeatsTotal(seatIds = [], dimension = '2D') {
-  return seatIds.reduce((sum, id) => sum + getSeatPrice(id, dimension), 0);
+export function calculateSeatsTotal(seatIds = [], dimension = '2D', layout = DEFAULT_SEAT_LAYOUT) {
+  return seatIds.reduce((sum, id) => sum + getSeatPrice(id, dimension, layout), 0);
 }
 
 /**
- * Returns true if the seat falls within the auditorium's central Best View Zone
- * (Executive rows D–F, center-aligned columns 4–9).
+ * Returns true if the seat falls within the auditorium's central Best View Zone.
  */
-export function isBestViewZoneSeat(seatId) {
-  const parsed = parseSeatId(seatId);
+export function isBestViewZoneSeat(seatId, layout = DEFAULT_SEAT_LAYOUT) {
+  const activeLayout = layout?.seatById ? layout : DEFAULT_SEAT_LAYOUT;
+  const parsed = parseSeatId(seatId, activeLayout);
   if (!parsed) return false;
-  const dx = Math.abs(parsed.colNumber - 6.5);
-  return parsed.rowIndex >= 3 && parsed.rowIndex <= 5 && dx <= 2.5;
+  if (activeLayout === DEFAULT_SEAT_LAYOUT) {
+    const dx = Math.abs(parsed.colNumber - 6.5);
+    return parsed.rowIndex >= 3 && parsed.rowIndex <= 5 && dx <= 2.5;
+  }
+  const minBestRow = Math.floor(activeLayout.rowCount * 0.35);
+  const maxBestRow = Math.ceil(activeLayout.rowCount * 0.68);
+  const centerUnit = activeLayout.maxUnits / 2;
+  const distFromCenter = Math.abs(parsed.unitX - centerUnit);
+  return parsed.rowIndex >= minBestRow && parsed.rowIndex <= maxBestRow && distFromCenter <= activeLayout.maxUnits * 0.24;
 }
 
 /**
  * Picks up to `count` contiguous available seats closest to the Best View Zone center.
  */
-export function findBestSeats(count = 2, occupiedSeats = []) {
+export function findBestSeats(count = 2, occupiedSeats = [], layout = DEFAULT_SEAT_LAYOUT) {
+  const activeLayout = layout?.rows?.length ? layout : DEFAULT_SEAT_LAYOUT;
   const targetCount = Math.max(1, Math.min(MAX_SEATS_PER_BOOKING, Number(count) || 1));
   const occupied = new Set(occupiedSeats);
-  // Row priority: E, D, F, C, G, B, H, A (indices 4, 3, 5, 2, 6, 1, 7, 0)
-  const rowPriority = [4, 3, 5, 2, 6, 1, 7, 0];
+  const rowCount = activeLayout.rowCount || activeLayout.rows.length;
+  const idealRow = Math.round(rowCount * 0.5);
+  const centerUnit = (activeLayout.maxUnits || 13.25) / 2;
+
+  const rowOrder = [...activeLayout.rows]
+    .map((r) => r.rowIndex)
+    .sort((a, b) => {
+      const da = Math.abs(a - idealRow);
+      const db = Math.abs(b - idealRow);
+      if (da !== db) return da - db;
+      return b - a;
+    });
 
   let bestBlock = null;
   let bestPenalty = Infinity;
 
-  for (let p = 0; p < rowPriority.length; p++) {
-    const rIdx = rowPriority[p];
-    const rowLetter = SEAT_ROWS[rIdx].row;
+  for (let p = 0; p < rowOrder.length; p++) {
+    const rIdx = rowOrder[p];
+    const rowObj = activeLayout.rows[rIdx];
+    const rowSeats = rowObj.seats || [];
 
-    for (let startCol = 1; startCol <= COLS_PER_ROW - targetCount + 1; startCol++) {
+    for (let startIdx = 0; startIdx <= rowSeats.length - targetCount; startIdx++) {
       const candidate = [];
       let blocked = false;
+      let aisleSplits = 0;
       for (let offset = 0; offset < targetCount; offset++) {
-        const id = `${rowLetter}${startCol + offset}`;
-        if (occupied.has(id)) {
+        const s = rowSeats[startIdx + offset];
+        if (occupied.has(s.seatId)) {
           blocked = true;
           break;
         }
-        candidate.push(id);
+        if (offset > 0) {
+          const prev = rowSeats[startIdx + offset - 1];
+          if (Math.abs(s.unitX - prev.unitX) > 1.3) aisleSplits += 1;
+        }
+        candidate.push(s.seatId);
       }
       if (blocked) continue;
 
-      const blockCenter = startCol + (targetCount - 1) / 2;
-      const distFromCenter = Math.abs(blockCenter - 6.5);
-      // Slight preference against splitting the center aisle (between 6 and 7) only when equal
-      const splitsAisle = startCol <= 6 && startCol + targetCount - 1 >= 7 ? 0.35 : 0;
-      const penalty = p * 3.5 + distFromCenter + splitsAisle;
+      const blockCenterUnit = (rowSeats[startIdx].unitX + rowSeats[startIdx + targetCount - 1].unitX) / 2;
+      const distFromCenter = Math.abs(blockCenterUnit - centerUnit);
+      const penalty = p * 3.5 + distFromCenter + aisleSplits * 1.4;
       if (penalty < bestPenalty) {
         bestPenalty = penalty;
         bestBlock = candidate;
@@ -233,53 +297,125 @@ export function findBestSeats(count = 2, occupiedSeats = []) {
 }
 
 /**
- * Computes realistic 3D viewing geometry from a given seat to the cinema screen.
- * Row A (index 0) is closest to the screen; Row H (index 7) is elevated Royal Balcony.
- * Columns 1..12 center around 6.5.
+ * Computes geometry dimensions for an auditorium layout shared between 2D & 3D renderers.
  */
-export function computeSeatViewMetrics(seatId) {
-  const parsed = parseSeatId(seatId) || parseSeatId('E6');
-  const { rowIndex, colNumber, tier } = parsed;
+export function getHallDimensionsForLayout(layout = DEFAULT_SEAT_LAYOUT) {
+  const activeLayout = layout?.rows?.length ? layout : DEFAULT_SEAT_LAYOUT;
+  const rowCount = activeLayout.rowCount || 8;
+  const maxUnits = activeLayout.maxUnits || 13.25;
+  const seatPitchX = maxUnits > 28 ? 0.66 : maxUnits > 20 ? 0.74 : 0.85;
+  const rowPitchZ = rowCount > 18 ? 1.18 : rowCount > 12 ? 1.3 : 1.48;
+  const riserStepY = rowCount > 16 ? 0.22 : 0.26;
+  const frontRowZ = rowCount > 14 ? 4.0 : 3.6;
+  const hallHalfW = Math.max(7.95, (maxUnits * seatPitchX) / 2 + 1.85);
+  const lastRowZ = frontRowZ + (rowCount - 1) * rowPitchZ;
+  const maxSeatY = (rowCount - 1) * riserStepY + 0.7;
+  const hallDepth = Math.max(21, lastRowZ + 5.5);
+  const screenW = Math.max(12.2, Math.min(hallHalfW * 1.56, Number(activeLayout.screenWidthMeters) || 14.5));
+  const aspect = Number(activeLayout.aspectRatio) || 2.35;
+  const screenH = Number((screenW / aspect).toFixed(2));
+  const screenCenterY = Math.max(4.45, Math.min(6.4, screenH / 2 + 1.85));
+  const ceilingY = Math.max(9.6, maxSeatY + 4.2, screenCenterY + screenH / 2 + 2.2);
 
-  // Horizontal offset (-5.5 to +5.5 from center aisle)
-  const dx = colNumber - 6.5;
-  // Lateral angle in degrees (negative = sitting left, looking right)
-  const horizontalAngleDeg = Math.round(dx * 4.2);
+  return {
+    seatPitchX,
+    rowPitchZ,
+    riserStepY,
+    frontRowZ,
+    hallHalfW,
+    hallDepth,
+    lastRowZ,
+    screenW,
+    screenH,
+    screenCenterY,
+    ceilingY,
+  };
+}
 
-  // Vertical tilt: front rows tilt chin UP (+deg), mid rows ~0, balcony tilts gently DOWN (-deg)
-  const verticalTiltDeg = Math.round((2.6 - rowIndex) * 4.2);
+/**
+ * Returns world-space 3D seat coordinates {x, y, z} for any seat in a layout.
+ */
+export function getSeatWorldPosForLayout(rowIndex, colNumber, layout = DEFAULT_SEAT_LAYOUT) {
+  const activeLayout = layout?.rows?.length ? layout : DEFAULT_SEAT_LAYOUT;
+  const dims = getHallDimensionsForLayout(activeLayout);
+  const rowObj = activeLayout.rows[rowIndex];
+  const seatEntry = rowObj?.seats?.find((s) => s.colNumber === colNumber);
 
-  // Apparent screen scale factor (front row fills FOV, back row is compact panoramic)
-  const screenScale = Number((1.16 - rowIndex * 0.045 - Math.abs(dx) * 0.012).toFixed(3));
+  const unitCenter = (activeLayout.maxUnits || 13.25) / 2;
+  let worldX;
+  if (seatEntry) {
+    worldX = (seatEntry.unitX - unitCenter) * dims.seatPitchX;
+  } else {
+    const colOffset = colNumber - 6.5;
+    const aisleGap = colNumber >= 7 ? 0.55 : -0.55;
+    worldX = colOffset * dims.seatPitchX + aisleGap;
+  }
 
-  // CSS 3D rotation to simulate looking at the flat screen from that seat's perspective
-  const rotateYDeg = Number((-dx * 2.8).toFixed(1));
-  const rotateXDeg = Number(((2.6 - rowIndex) * 2.4).toFixed(1));
+  const worldZ = dims.frontRowZ + rowIndex * dims.rowPitchZ;
+  const balconyExtra =
+    rowObj?.tierType === 'balcony' || rowObj?.tierType === 'recliner'
+      ? 0.42
+      : rowIndex >= Math.floor(activeLayout.rowCount * 0.72)
+      ? 0.32
+      : 0;
+  const worldY = rowIndex * dims.riserStepY + balconyExtra;
 
-  // Comfort rating
-  const isHorizontalSweet = Math.abs(dx) <= 2.5;
-  const isVerticalSweet = rowIndex >= 3 && rowIndex <= 5;
-  const inBestZone = isHorizontalSweet && isVerticalSweet;
+  return {
+    x: Number(worldX.toFixed(3)),
+    y: Number(worldY.toFixed(3)),
+    z: Number(worldZ.toFixed(3)),
+  };
+}
+
+/**
+ * Computes realistic 3D viewing geometry from a given seat to the cinema screen.
+ */
+export function computeSeatViewMetrics(seatId, layout = DEFAULT_SEAT_LAYOUT) {
+  const activeLayout = layout?.rows?.length ? layout : DEFAULT_SEAT_LAYOUT;
+  const parsed =
+    parseSeatId(seatId, activeLayout) ||
+    parseSeatId(activeLayout.seats[Math.floor(activeLayout.seats.length / 2)]?.seatId || 'E6', activeLayout) ||
+    parseSeatId('E6', DEFAULT_SEAT_LAYOUT);
+
+  const { rowIndex, colNumber, tier, unitX } = parsed;
+  const rowCount = activeLayout.rowCount || 8;
+  const maxUnits = activeLayout.maxUnits || 13.25;
+
+  const dx = unitX - maxUnits / 2;
+  const normRow = rowCount > 1 ? (rowIndex / (rowCount - 1)) * 7 : 4; // map onto ~0..7 scale
+  const normDx = (dx / Math.max(6, maxUnits / 2)) * 5.5;
+
+  const horizontalAngleDeg =
+    activeLayout === DEFAULT_SEAT_LAYOUT
+      ? Math.round((colNumber - 6.5) * 4.2)
+      : Math.round(normDx * 4.2);
+
+  const verticalTiltDeg = Math.round((2.6 - normRow) * 4.2);
+
+  const screenScale = Number((1.16 - normRow * 0.045 - Math.abs(normDx) * 0.012).toFixed(3));
+  const rotateYDeg = Number((-normDx * 2.8).toFixed(1));
+  const rotateXDeg = Number(((2.6 - normRow) * 2.4).toFixed(1));
+
+  const inBestZone = isBestViewZoneSeat(parsed.seatId, activeLayout);
   let comfortLabel = 'Good Clear View';
   let comfortLevel = 'good';
 
   if (inBestZone) {
     comfortLabel = 'Best Center Seat';
     comfortLevel = 'sweet';
-  } else if (rowIndex <= 1) {
+  } else if (normRow <= 1.3) {
     comfortLabel = 'Very Close Front Row (Look Up)';
     comfortLevel = 'close';
-  } else if (rowIndex >= 6) {
+  } else if (normRow >= 5.2 || tier.tierType === 'balcony' || tier.tierType === 'recliner') {
     comfortLabel = 'Balcony Full Screen View';
     comfortLevel = 'balcony';
-  } else if (Math.abs(dx) >= 4.5) {
+  } else if (Math.abs(normDx) >= 4.2) {
     comfortLabel = 'Side Corner View';
     comfortLevel = 'angled';
   }
 
-  // Overall View Score (0-100): ideal row ~4.2 (E), center col 6.5
-  const rowPenalty = Math.abs(rowIndex - 4.2) * (rowIndex < 2 ? 12.5 : 5.5);
-  const colPenalty = Math.abs(dx) * 4.2;
+  const rowPenalty = Math.abs(normRow - 4.2) * (normRow < 2 ? 12.5 : 5.5);
+  const colPenalty = Math.abs(normDx) * 4.2;
   const viewScore = Math.max(32, Math.min(99, Math.round(98 - rowPenalty - colPenalty)));
 
   return {
@@ -291,7 +427,7 @@ export function computeSeatViewMetrics(seatId) {
     screenScale,
     rotateXDeg,
     rotateYDeg,
-    translateXPercent: Number((-dx * 2.4).toFixed(1)),
+    translateXPercent: Number((-normDx * 2.4).toFixed(1)),
     comfortLabel,
     comfortLevel,
     viewScore,
@@ -384,10 +520,11 @@ export function sortSeatIds(seatIds = []) {
   });
 }
 
-export function buildShowtimeKey({ tmdbId, theaterId, showDate, slotId, dimension = '2D', language = '' }) {
+export function buildShowtimeKey({ tmdbId, theaterId, showDate, slotId, dimension = '2D', language = '', screenId = '' }) {
   const base = `${Number(tmdbId)}:${String(theaterId)}:${String(showDate)}:${String(slotId)}`;
   const cleanDim = dimension === '3D' ? '3d' : '';
   const cleanLang = String(language || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12);
-  if (!cleanDim && !cleanLang) return base;
-  return [base, cleanDim || '2d', cleanLang].filter(Boolean).join(':');
+  const cleanScreen = String(screenId || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12);
+  if (!cleanDim && !cleanLang && !cleanScreen) return base;
+  return [base, cleanDim || '2d', cleanLang, cleanScreen].filter(Boolean).join(':');
 }

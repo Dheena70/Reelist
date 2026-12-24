@@ -1,4 +1,4 @@
-const CACHE_NAME = 'reelist-shell-v9';
+const CACHE_NAME = 'reelist-shell-v10';
 const STATIC_ASSETS = [
   '/',
   '/reelist-intro.mp4',

@@ -10,10 +10,11 @@ import {
   Building2,
   ZoomIn,
   ZoomOut,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import {
-  SEAT_ROWS,
-  COLS_PER_ROW,
+  DEFAULT_SEAT_LAYOUT,
   parseSeatId,
   isBestViewZoneSeat,
   computeSeatViewMetrics,
@@ -101,6 +102,7 @@ function pickTrailerEmbedInfo(details, fallbackTitle) {
 export default function ScreenSeatPreview({
   seatId = 'E6',
   movie,
+  seatLayout = DEFAULT_SEAT_LAYOUT,
   selectedSeats = [],
   occupiedSeats = [],
   onSelectSeat,
@@ -113,12 +115,14 @@ export default function ScreenSeatPreview({
   onRequestSeatView,
   onRequestHallView,
 }) {
-  const metrics = computeSeatViewMetrics(seatId);
+  const activeLayout = seatLayout?.rows?.length ? seatLayout : DEFAULT_SEAT_LAYOUT;
+  const metrics = computeSeatViewMetrics(seatId, activeLayout);
   const badgeStyle = COMFORT_COLORS[metrics.comfortLevel] || COMFORT_COLORS.good;
 
   const [internalSeatDim, setInternalSeatDim] = useState('3d');
   const activeSeatDim = seatViewDimension ?? internalSeatDim;
   const is2DSeatView = cameraMode === 'seat' && activeSeatDim === '2d';
+  const [lightingMode, setLightingMode] = useState('dark');
 
   const handleSeatDimChange = (nextDim) => {
     setInternalSeatDim(nextDim);
@@ -143,7 +147,9 @@ export default function ScreenSeatPreview({
   const canvasRef = useRef(null);
   const imageRef = useRef(null);
   const currentCamRef = useRef(
-    cameraMode === 'hall' ? getHallCameraPose(-0.44, 0.44, 1) : getSeatCameraPose(seatId, 0, 0, 1)
+    cameraMode === 'hall'
+      ? getHallCameraPose(-0.44, 0.44, 1, activeLayout)
+      : getSeatCameraPose(seatId, 0, 0, 1, activeLayout)
   );
   const hitboxesRef = useRef([]);
   const dragRef = useRef({ active: false, moved: false, startX: 0, startY: 0, baseYaw: 0, basePitch: 0 });
@@ -221,6 +227,8 @@ export default function ScreenSeatPreview({
         height: cssH,
         cam: camPose,
         mode: cameraMode,
+        lightingMode,
+        layout: activeLayout,
         movieTitle: movie?.title || movie?.name || '4K LASER PROJECTION',
         movieDimension,
         screenImageEl: imageRef.current,
@@ -234,7 +242,7 @@ export default function ScreenSeatPreview({
       hitboxesRef.current = result.seatHitboxes || [];
       setScreenRect(result.screenRect || null);
     },
-    [cameraMode, fullStage, metrics.seatId, movie?.name, movie?.title, movieDimension, occupiedSeats, selectedSeats]
+    [cameraMode, lightingMode, activeLayout, fullStage, metrics.seatId, movie?.name, movie?.title, movieDimension, occupiedSeats, selectedSeats]
   );
 
   // Lazy-mount Three.js WebGL 3D cinema engine when stage is in 3D mode
@@ -261,6 +269,8 @@ export default function ScreenSeatPreview({
         setWebglReady(true);
         ctrl.applySceneState({
           mode: cameraMode,
+          lightingMode,
+          layout: activeLayout,
           movieTitle: movie?.title || movie?.name || '4K LASER PROJECTION',
           movieDimension,
           screenImageUrl: screenImage,
@@ -292,11 +302,13 @@ export default function ScreenSeatPreview({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [is2DSeatView]);
 
-  // Keep WebGL scene materials, lighting & screen synced with active seat/mode/movie
+  // Keep WebGL scene materials, lighting, theater layout & screen synced with active seat/mode/movie
   useEffect(() => {
     if (is2DSeatView || !webglCtrlRef.current) return;
     webglCtrlRef.current.applySceneState({
       mode: cameraMode,
+      lightingMode,
+      layout: activeLayout,
       movieTitle: movie?.title || movie?.name || '4K LASER PROJECTION',
       movieDimension,
       screenImageUrl: screenImage,
@@ -311,15 +323,15 @@ export default function ScreenSeatPreview({
       },
     });
     paintFrame(currentCamRef.current);
-  }, [is2DSeatView, webglReady, cameraMode, movie?.title, movie?.name, movieDimension, screenImage, occupiedSeats, selectedSeats, metrics.seatId, paintFrame]);
+  }, [is2DSeatView, webglReady, cameraMode, lightingMode, activeLayout, movie?.title, movie?.name, movieDimension, screenImage, occupiedSeats, selectedSeats, metrics.seatId, paintFrame]);
 
   // Smooth fly-in animation when switching mode, seat, or orbit angles
   useEffect(() => {
     if (is2DSeatView) return undefined;
     const targetPose =
       cameraMode === 'hall'
-        ? getHallCameraPose(hallOrbit.yaw, hallOrbit.pitch, hallOrbit.zoom)
-        : getSeatCameraPose(metrics.seatId, lookOffset.yaw, lookOffset.pitch, lookOffset.zoom);
+        ? getHallCameraPose(hallOrbit.yaw, hallOrbit.pitch, hallOrbit.zoom, activeLayout)
+        : getSeatCameraPose(metrics.seatId, lookOffset.yaw, lookOffset.pitch, lookOffset.zoom, activeLayout);
 
     const startPose = currentCamRef.current || targetPose;
     const isDragging = dragRef.current.active;
@@ -350,7 +362,7 @@ export default function ScreenSeatPreview({
     return () => {
       if (frameId !== null) window.cancelAnimationFrame(frameId);
     };
-  }, [cameraMode, hallOrbit, lookOffset, metrics.seatId, imageVersion, is2DSeatView, paintFrame]);
+  }, [cameraMode, hallOrbit, lookOffset, metrics.seatId, imageVersion, is2DSeatView, activeLayout, paintFrame]);
 
   useEffect(() => {
     if (typeof document === 'undefined') return undefined;
@@ -392,6 +404,8 @@ export default function ScreenSeatPreview({
 
   const handlePointerDown = (e) => {
     if (playingTrailer) return;
+    // Never capture pointer when clicking any HUD button or interactive control
+    if (e.target instanceof Element && e.target.closest('button, a, iframe, [role="group"]')) return;
     const state = cameraMode === 'hall' ? hallOrbit : lookOffset;
     dragRef.current = {
       active: true,
@@ -519,7 +533,11 @@ export default function ScreenSeatPreview({
       ? 'Look Up Slightly'
       : 'Good Eye Level';
 
-  const activeSeatParsed = parseSeatId(metrics.seatId) || { rowIndex: 4, colNumber: 6 };
+  const activeSeatParsed = parseSeatId(metrics.seatId, activeLayout) || {
+    rowIndex: Math.min(4, Math.max(0, activeLayout.rowCount - 1)),
+    colNumber: 6,
+    unitX: (activeLayout.maxUnits || 13.25) / 2,
+  };
 
   return (
     <div
@@ -627,10 +645,6 @@ export default function ScreenSeatPreview({
           touchAction: is2DSeatView ? 'auto' : 'none',
           cursor: is2DSeatView || playingTrailer ? 'default' : cameraMode === 'hall' ? 'grab' : 'move',
         }}
-        onPointerDown={is2DSeatView ? undefined : handlePointerDown}
-        onPointerMove={is2DSeatView ? undefined : handlePointerMove}
-        onPointerUp={is2DSeatView ? undefined : handlePointerUp}
-        onWheel={is2DSeatView ? undefined : handleWheel}
       >
         {is2DSeatView ? (
           <div
@@ -796,8 +810,13 @@ export default function ScreenSeatPreview({
 
                 {/* Sightline Cone from active seat to screen edges */}
                 {(() => {
-                  const ax = (activeSeatParsed.colNumber >= 7 ? 24 + (activeSeatParsed.colNumber - 1) * 11.2 + 8 : 24 + (activeSeatParsed.colNumber - 1) * 11.2);
-                  const ay = 36 + activeSeatParsed.rowIndex * 13;
+                  const rowCount = Math.max(1, activeLayout.rowCount || 8);
+                  const maxUnits = Math.max(8, activeLayout.maxUnits || 13.25);
+                  const plotW = 144;
+                  const plotLeft = 22;
+                  const ax = plotLeft + (activeSeatParsed.unitX / maxUnits) * plotW;
+                  const rowStep = Math.min(13, 108 / rowCount);
+                  const ay = 34 + activeSeatParsed.rowIndex * rowStep;
                   return (
                     <>
                       <polygon
@@ -810,22 +829,27 @@ export default function ScreenSeatPreview({
                   );
                 })()}
 
-                {/* 2D Rows A..H Interactive Dots */}
-                {SEAT_ROWS.map((rMeta, rIdx) => {
-                  const cy = 36 + rIdx * 13;
+                {/* 2D Dynamic Rows Interactive Dots matching real hall plan */}
+                {activeLayout.rows.map((rMeta, rIdx) => {
+                  const rowCount = Math.max(1, activeLayout.rowCount || 8);
+                  const maxUnits = Math.max(8, activeLayout.maxUnits || 13.25);
+                  const plotW = 144;
+                  const plotLeft = 22;
+                  const rowStep = Math.min(13, 108 / rowCount);
+                  const cy = 34 + rIdx * rowStep;
+                  const dotR = rowCount > 16 || maxUnits > 26 ? 2.0 : 2.8;
                   return (
                     <g key={rMeta.row}>
-                      <text x="11" y={cy + 2.5} fill="#64748b" fontSize="7" fontWeight="700">
+                      <text x="10" y={cy + 2.2} fill="#64748b" fontSize={rowCount > 16 ? '5.5' : '7'} fontWeight="700">
                         {rMeta.row}
                       </text>
-                      {Array.from({ length: COLS_PER_ROW }).map((_, cIdx) => {
-                        const col = cIdx + 1;
-                        const sid = `${rMeta.row}${col}`;
-                        const cx = col >= 7 ? 24 + cIdx * 11.2 + 8 : 24 + cIdx * 11.2;
+                      {rMeta.seats.map((seatObj) => {
+                        const sid = seatObj.seatId;
+                        const cx = plotLeft + (seatObj.unitX / maxUnits) * plotW;
                         const isAct = sid === metrics.seatId;
                         const isSel = selectedSeats.includes(sid);
                         const isOcc = occupiedSeats.includes(sid);
-                        const inZone = isBestViewZoneSeat(sid);
+                        const inZone = isBestViewZoneSeat(sid, activeLayout);
                         const fill = isAct
                           ? '#22c55e'
                           : isSel
@@ -840,10 +864,10 @@ export default function ScreenSeatPreview({
                             key={sid}
                             cx={cx}
                             cy={cy}
-                            r={isAct ? 4.1 : 2.8}
+                            r={isAct ? dotR + 1.3 : dotR}
                             fill={fill}
                             stroke={isAct ? '#ffffff' : 'none'}
-                            strokeWidth={isAct ? 1.2 : 0}
+                            strokeWidth={isAct ? 1.1 : 0}
                             style={{ cursor: 'pointer' }}
                             onClick={() => onSelectSeat?.(sid)}
                           >
@@ -858,7 +882,14 @@ export default function ScreenSeatPreview({
             </div>
           </div>
         ) : (
-          <>
+          <div
+            data-stage-surface="true"
+            style={{ position: 'relative', width: '100%', height: '100%' }}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onWheel={handleWheel}
+          >
             <div
               ref={webglHostRef}
               style={{
@@ -877,7 +908,7 @@ export default function ScreenSeatPreview({
                 display: webglReady ? 'none' : 'block',
               }}
             />
-          </>
+          </div>
         )}
 
         {/* In-screen Trailer Player overlay in 3D Seat POV */}
@@ -979,70 +1010,141 @@ export default function ScreenSeatPreview({
           </div>
         )}
 
-        {/* Top-Left In-Stage Seat | Hall Switcher Pill (seats.movies style) */}
-        {(onRequestSeatView || onRequestHallView) && (
-          <div
-            role="group"
-            aria-label="Stage POV toggle"
-            style={{
-              position: 'absolute',
-              top: '10px',
-              left: '10px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '2px',
-              padding: '3px',
-              borderRadius: '999px',
-              background: 'rgba(11, 11, 16, 0.85)',
-              border: '1px solid rgba(255, 255, 255, 0.14)',
-              backdropFilter: 'blur(8px)',
-              zIndex: 10,
-            }}
-          >
-            <button
-              type="button"
-              aria-pressed={cameraMode === 'seat'}
-              onClick={() => onRequestSeatView?.()}
+        {/* Top-Left In-Stage Seat | Hall & Dark | Light Controls */}
+        <div
+          style={{
+            position: 'absolute',
+            top: '10px',
+            left: '10px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            flexWrap: 'wrap',
+            zIndex: 12,
+          }}
+        >
+          {(onRequestSeatView || onRequestHallView) && (
+            <div
+              role="group"
+              aria-label="Stage POV toggle"
               style={{
-                border: 'none',
-                borderRadius: '999px',
-                padding: '4px 10px',
-                fontSize: '11px',
-                fontWeight: 800,
-                cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '4px',
-                background: cameraMode === 'seat' ? '#f8fafc' : 'transparent',
-                color: cameraMode === 'seat' ? '#090a0f' : '#cbd5e1',
+                gap: '2px',
+                padding: '3px',
+                borderRadius: '999px',
+                background: 'rgba(11, 11, 16, 0.85)',
+                border: '1px solid rgba(255, 255, 255, 0.14)',
+                backdropFilter: 'blur(8px)',
               }}
             >
-              <Eye size={11} />
-              <span>Seat</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={cameraMode === 'hall'}
-              onClick={() => onRequestHallView?.()}
+              <button
+                type="button"
+                aria-pressed={cameraMode === 'seat'}
+                onClick={() => onRequestSeatView?.()}
+                style={{
+                  border: 'none',
+                  borderRadius: '999px',
+                  padding: '4px 10px',
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  background: cameraMode === 'seat' ? '#f8fafc' : 'transparent',
+                  color: cameraMode === 'seat' ? '#090a0f' : '#cbd5e1',
+                }}
+              >
+                <Eye size={11} />
+                <span>Seat</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={cameraMode === 'hall'}
+                onClick={() => onRequestHallView?.()}
+                style={{
+                  border: 'none',
+                  borderRadius: '999px',
+                  padding: '4px 10px',
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  background: cameraMode === 'hall' ? '#f8fafc' : 'transparent',
+                  color: cameraMode === 'hall' ? '#090a0f' : '#cbd5e1',
+                }}
+              >
+                <Building2 size={11} />
+                <span>Hall</span>
+              </button>
+            </div>
+          )}
+
+          {!is2DSeatView && (
+            <div
+              role="group"
+              aria-label="Auditorium lighting mode"
               style={{
-                border: 'none',
-                borderRadius: '999px',
-                padding: '4px 10px',
-                fontSize: '11px',
-                fontWeight: 800,
-                cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '4px',
-                background: cameraMode === 'hall' ? '#f8fafc' : 'transparent',
-                color: cameraMode === 'hall' ? '#090a0f' : '#cbd5e1',
+                gap: '2px',
+                padding: '3px',
+                borderRadius: '999px',
+                background: 'rgba(11, 11, 16, 0.85)',
+                border: '1px solid rgba(255, 255, 255, 0.14)',
+                backdropFilter: 'blur(8px)',
               }}
             >
-              <Building2 size={11} />
-              <span>Hall</span>
-            </button>
-          </div>
-        )}
+              <button
+                type="button"
+                aria-pressed={lightingMode === 'dark'}
+                onClick={() => setLightingMode('dark')}
+                title="Showtime mode (house lights dimmed)"
+                style={{
+                  border: 'none',
+                  borderRadius: '999px',
+                  padding: '4px 9px',
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  background: lightingMode === 'dark' ? '#1e293b' : 'transparent',
+                  color: lightingMode === 'dark' ? '#f8fafc' : '#cbd5e1',
+                }}
+              >
+                <Moon size={11} />
+                <span>Dark</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={lightingMode === 'light'}
+                onClick={() => setLightingMode('light')}
+                title="House lights ON (inspect rows, aisles & seats clearly)"
+                style={{
+                  border: 'none',
+                  borderRadius: '999px',
+                  padding: '4px 9px',
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  background: lightingMode === 'light' ? '#fde68a' : 'transparent',
+                  color: lightingMode === 'light' ? '#090a0f' : '#cbd5e1',
+                }}
+              >
+                <Sun size={11} />
+                <span>Light</span>
+              </button>
+            </div>
+          )}
+        </div>
 
         {/* Top-Right In-Stage Selected Seat Chips + Reset Camera */}
         <div

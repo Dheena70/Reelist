@@ -1,6 +1,12 @@
 import * as THREE from 'three';
-import { SEAT_ROWS, COLS_PER_ROW, parseSeatId, isBestViewZoneSeat } from './seatLayout.js';
-import { getSeatWorldPos, getHallCameraPose, getSeatCameraPose } from './cinema3dRenderer.js';
+import {
+  DEFAULT_SEAT_LAYOUT,
+  parseSeatId,
+  isBestViewZoneSeat,
+  getHallDimensionsForLayout,
+  getSeatWorldPosForLayout,
+} from './seatLayout.js';
+import { getHallCameraPose, getSeatCameraPose } from './cinema3dRenderer.js';
 
 function createRowLetterTexture(letter) {
   const canvas = document.createElement('canvas');
@@ -33,10 +39,9 @@ function createMarqueeScreenTexture(movieTitle = 'NOW SHOWING', movieDimension =
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 1024, 440);
 
-    // Subtle widescreen flare bar
     const flare = ctx.createLinearGradient(120, 220, 904, 220);
     flare.addColorStop(0, 'rgba(232, 181, 77, 0)');
-    flare.addColorStop(0.5, movieDimension === '3D' ? 'rgba(56, 189, 248, 0.14)' : 'rgba(232, 181, 77, 0.14)');
+    flare.addColorStop(0.5, movieDimension === '3D' ? 'rgba(56, 189, 248, 0.16)' : 'rgba(232, 181, 77, 0.16)');
     flare.addColorStop(1, 'rgba(232, 181, 77, 0)');
     ctx.fillStyle = flare;
     ctx.fillRect(0, 150, 1024, 140);
@@ -61,10 +66,9 @@ function createMarqueeScreenTexture(movieTitle = 'NOW SHOWING', movieDimension =
 }
 
 function createRoundedChairGeometry() {
-  // Smooth rounded recliner backrest shape extruded softly
   const shape = new THREE.Shape();
-  const hw = 0.28;
-  const h = 0.72;
+  const hw = 0.27;
+  const h = 0.7;
   const r = 0.08;
   shape.moveTo(-hw, 0);
   shape.lineTo(-hw, h - r);
@@ -112,198 +116,80 @@ export function createCinema3dController(container) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#020204');
-  scene.fog = new THREE.FogExp2('#030306', 0.018);
+  scene.fog = new THREE.FogExp2('#030306', 0.012);
 
-  const camera = new THREE.PerspectiveCamera(48, 16 / 9, 0.2, 60);
+  const camera = new THREE.PerspectiveCamera(48, 16 / 9, 0.2, 110);
 
-  // Lights
+  // Lights (dynamically modulated between Dark Showtime mode & Light House Lights mode)
   const ambientLight = new THREE.AmbientLight('#cbd5e1', 0.55);
   scene.add(ambientLight);
 
   const hallTopLight = new THREE.DirectionalLight('#f8fafc', 1.15);
-  hallTopLight.position.set(2, 13, 12);
+  hallTopLight.position.set(3, 18, 14);
   scene.add(hallTopLight);
 
-  const screenBounceLight = new THREE.PointLight('#ffdca8', 2.4, 24, 1.4);
-  screenBounceLight.position.set(0, 4.6, 1.5);
+  const screenBounceLight = new THREE.PointLight('#ffdca8', 2.4, 34, 1.3);
+  screenBounceLight.position.set(0, 4.8, 1.6);
   scene.add(screenBounceLight);
 
-  const screenSpotLight = new THREE.SpotLight('#e2e8f0', 4.5, 28, Math.PI * 0.42, 0.75, 1.3);
-  screenSpotLight.position.set(0, 4.8, 0.8);
-  screenSpotLight.target.position.set(0, 1.6, 12);
+  const screenSpotLight = new THREE.SpotLight('#e2e8f0', 4.5, 42, Math.PI * 0.45, 0.75, 1.2);
+  screenSpotLight.position.set(0, 5.2, 0.8);
+  screenSpotLight.target.position.set(0, 1.8, 14);
   scene.add(screenSpotLight);
   scene.add(screenSpotLight.target);
 
-  // Auditorium dark walls, ceiling, sloped floor & stage
-  const hallGroup = new THREE.Group();
-  scene.add(hallGroup);
-
+  // Materials shared across hall rebuilds
   const wallMat = new THREE.MeshStandardMaterial({ color: '#0c0d14', roughness: 0.9, metalness: 0.05 });
   const floorMat = new THREE.MeshStandardMaterial({ color: '#08090e', roughness: 0.85, metalness: 0.08 });
   const riserMat = new THREE.MeshStandardMaterial({ color: '#11131d', roughness: 0.82, metalness: 0.1 });
   const darkFloorMat = new THREE.MeshStandardMaterial({ color: '#050508', roughness: 0.92, metalness: 0.04 });
-
-  const stageFloor = new THREE.Mesh(new THREE.BoxGeometry(16.2, 0.3, 21), floorMat);
-  stageFloor.position.set(0, -0.15, 9.8);
-  hallGroup.add(stageFloor);
-
-  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 10, 21), wallMat);
-  leftWall.position.set(-7.95, 4.6, 9.8);
-  hallGroup.add(leftWall);
-
-  const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 10, 21), wallMat);
-  rightWall.position.set(7.95, 4.6, 9.8);
-  hallGroup.add(rightWall);
-
-  const ceilingMesh = new THREE.Mesh(new THREE.BoxGeometry(16.2, 0.25, 21), darkFloorMat);
-  ceilingMesh.position.set(0, 9.6, 9.8);
-  hallGroup.add(ceilingMesh);
-
-  // Warm vertical wall sconces (brighter in Hall mode, dimmed in Seat POV)
   const sconceMat = new THREE.MeshBasicMaterial({ color: '#f59e0b' });
-  const sconceMeshes = [];
-  for (const rz of [4.0, 7.6, 11.2, 14.8]) {
-    for (const side of [-1, 1]) {
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.2, 0.14), sconceMat);
-      const floorY = Math.max(0, (rz - 3.0) * 0.24);
-      strip.position.set(side * 7.75, floorY + 2.8, rz);
-      hallGroup.add(strip);
-      sconceMeshes.push(strip);
-    }
-  }
-
-  // Stepped tier risers + bold aisle floor row letters
-  const rowDeckMeshes = [];
-  const rowLabelMeshes = [];
   const riserStepStripMat = new THREE.MeshBasicMaterial({ color: '#d97706' });
-  const disposableTextures = [];
-
-  for (let rIdx = 0; rIdx < SEAT_ROWS.length; rIdx++) {
-    const rowMeta = SEAT_ROWS[rIdx];
-    const rowPos = getSeatWorldPos(rIdx, 6);
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(15.4, 0.36, 1.38), riserMat);
-    deck.position.set(0, rowPos.y - 0.18, rowPos.z);
-    hallGroup.add(deck);
-    rowDeckMeshes.push(deck);
-
-    // Subtle amber aisle step indicator
-    const stepBar = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.025, 0.05), riserStepStripMat);
-    stepBar.position.set(0, rowPos.y + 0.015, rowPos.z - 0.64);
-    hallGroup.add(stepBar);
-
-    // Crisp floor-painted row letters along BOTH sides of the center aisle
-    const letterTex = createRowLetterTexture(rowMeta.row);
-    disposableTextures.push(letterTex);
-    const letterMat = new THREE.MeshBasicMaterial({
-      map: letterTex,
-      transparent: true,
-      depthWrite: false,
-    });
-    const letterGeo = new THREE.PlaneGeometry(0.55, 0.55);
-    for (const sideX of [-0.66, 0.66]) {
-      const m = new THREE.Mesh(letterGeo, letterMat);
-      m.rotation.x = -Math.PI * 0.5;
-      m.position.set(sideX, rowPos.y + 0.02, rowPos.z);
-      hallGroup.add(m);
-      rowLabelMeshes.push(m);
-    }
-  }
-
-  // Red velvet side curtains framing curved screen
   const curtainMat = new THREE.MeshStandardMaterial({ color: '#58111c', roughness: 0.85, metalness: 0.05 });
-  const curtainGeo = new THREE.BoxGeometry(0.65, 7.6, 0.35);
-  const leftCurtain = new THREE.Mesh(curtainGeo, curtainMat);
-  leftCurtain.position.set(-7.42, 3.8, 0.95);
-  hallGroup.add(leftCurtain);
-
-  const rightCurtain = new THREE.Mesh(curtainGeo, curtainMat);
-  rightCurtain.position.set(7.42, 3.8, 0.95);
-  hallGroup.add(rightCurtain);
-
-  // Curved Cinema Screen Mesh
-  const screenSegments = 24;
-  const screenW = 14.0;
-  const screenH = 5.8;
-  const screenGeo = new THREE.PlaneGeometry(screenW, screenH, screenSegments, 1);
-  const posAttr = screenGeo.attributes.position;
-  for (let i = 0; i < posAttr.count; i++) {
-    const x = posAttr.getX(i);
-    const normX = x / (screenW * 0.5);
-    posAttr.setZ(i, 0.58 * normX * normX);
-  }
-  screenGeo.computeVertexNormals();
 
   let currentScreenTex = createMarqueeScreenTexture('NOW SHOWING', '2D');
   const screenMat = new THREE.MeshBasicMaterial({ map: currentScreenTex });
-  const screenMesh = new THREE.Mesh(screenGeo, screenMat);
-  screenMesh.position.set(0, 4.55, 0.35);
-  scene.add(screenMesh);
 
-  // Shared 3D seat geometries
+  // Shared 3D seat geometries & instanced base material
   const backGeo = createRoundedChairGeometry();
-  const cushionGeo = new THREE.BoxGeometry(0.56, 0.16, 0.44);
-  const headrestGeo = new THREE.CylinderGeometry(0.14, 0.15, 0.44, 14);
+  const cushionGeo = new THREE.BoxGeometry(0.54, 0.16, 0.42);
+  const headrestGeo = new THREE.CylinderGeometry(0.135, 0.145, 0.42, 12);
   headrestGeo.rotateZ(Math.PI * 0.5);
-  const armGeo = new THREE.BoxGeometry(0.08, 0.08, 0.38);
+  const armGeo = new THREE.BoxGeometry(0.07, 0.075, 0.36);
 
-  const seatMeshes = [];
-  const clickableTargets = [];
-  const seatMaterialMap = {
-    availableHall: new THREE.MeshStandardMaterial({ color: '#eef2f6', roughness: 0.55, metalness: 0.08 }),
-    bestHall: new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.5, metalness: 0.12 }),
-    occupiedHall: new THREE.MeshStandardMaterial({ color: '#1b1d26', roughness: 0.75, metalness: 0.05 }),
-    selectedHall: new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.45, metalness: 0.12 }),
-    previewHall: new THREE.MeshStandardMaterial({ color: '#22c55e', roughness: 0.42, metalness: 0.15 }),
-    seatPovFront: new THREE.MeshStandardMaterial({ color: '#291015', roughness: 0.52, metalness: 0.15 }),
-    seatPovFrontSelected: new THREE.MeshStandardMaterial({ color: '#164e32', roughness: 0.48, metalness: 0.16 }),
-    armDark: new THREE.MeshStandardMaterial({ color: '#0f1016', roughness: 0.85, metalness: 0.05 }),
-  };
+  const chairInstMat = new THREE.MeshStandardMaterial({
+    color: '#ffffff',
+    roughness: 0.52,
+    metalness: 0.1,
+  });
+  const armInstMat = new THREE.MeshStandardMaterial({
+    color: '#0f1016',
+    roughness: 0.85,
+    metalness: 0.05,
+  });
 
-  for (let rIdx = 0; rIdx < SEAT_ROWS.length; rIdx++) {
-    const rowLetter = SEAT_ROWS[rIdx].row;
-    for (let col = 1; col <= COLS_PER_ROW; col++) {
-      const seatId = `${rowLetter}${col}`;
-      const pos = getSeatWorldPos(rIdx, col);
+  // Dynamic layout containers
+  const hallGroup = new THREE.Group();
+  scene.add(hallGroup);
+  const seatsGroup = new THREE.Group();
+  scene.add(seatsGroup);
 
-      const group = new THREE.Group();
-      group.position.set(pos.x, pos.y, pos.z);
+  let rowLabelMeshes = [];
+  let layoutDisposableGeos = [];
+  let layoutDisposableMats = [];
+  let layoutDisposableTextures = [];
+  let screenMesh = null;
 
-      const cushion = new THREE.Mesh(cushionGeo, seatMaterialMap.availableHall);
-      cushion.position.set(0, 0.24, -0.06);
-      group.add(cushion);
-
-      const back = new THREE.Mesh(backGeo, seatMaterialMap.availableHall);
-      back.position.set(0, 0.58, 0.15);
-      back.rotation.x = 0.1;
-      back.userData = { seatId };
-      group.add(back);
-
-      const headrest = new THREE.Mesh(headrestGeo, seatMaterialMap.availableHall);
-      headrest.position.set(0, 0.92, 0.13);
-      headrest.userData = { seatId };
-      group.add(headrest);
-
-      const leftArm = new THREE.Mesh(armGeo, seatMaterialMap.armDark);
-      leftArm.position.set(-0.31, 0.42, -0.02);
-      group.add(leftArm);
-
-      const rightArm = new THREE.Mesh(armGeo, seatMaterialMap.armDark);
-      rightArm.position.set(0.31, 0.42, -0.02);
-      group.add(rightArm);
-
-      scene.add(group);
-      seatMeshes.push({
-        seatId,
-        rIdx,
-        col,
-        group,
-        cushion,
-        back,
-        headrest,
-      });
-      clickableTargets.push(back, headrest);
-    }
-  }
+  let activeLayout = DEFAULT_SEAT_LAYOUT;
+  let activeHallDims = getHallDimensionsForLayout(DEFAULT_SEAT_LAYOUT);
+  let activeLayoutKey = '';
+  let seatEntries = [];
+  let seatVisible = [];
+  let cushionInst = null;
+  let backInst = null;
+  let headrestInst = null;
+  let armLeftInst = null;
+  let armRightInst = null;
 
   // Seated 3D viewer silhouette ("YOU") + golden sightlines to cinema screen
   const viewerPersonGroup = new THREE.Group();
@@ -318,11 +204,7 @@ export function createCinema3dController(container) {
   const viewerArmGeo = new THREE.CylinderGeometry(0.045, 0.042, 0.28, 10);
   const viewerHaloGeo = new THREE.TorusGeometry(0.19, 0.016, 8, 28);
 
-  const viewerTrouserMat = new THREE.MeshStandardMaterial({
-    color: '#1e293b',
-    roughness: 0.75,
-    metalness: 0.08,
-  });
+  const viewerTrouserMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.75, metalness: 0.08 });
   const viewerJacketMat = new THREE.MeshStandardMaterial({
     color: '#f59e0b',
     emissive: '#78350f',
@@ -337,11 +219,7 @@ export function createCinema3dController(container) {
     roughness: 0.55,
     metalness: 0.05,
   });
-  const viewerHaloMat = new THREE.MeshBasicMaterial({
-    color: '#fde68a',
-    transparent: true,
-    opacity: 0.85,
-  });
+  const viewerHaloMat = new THREE.MeshBasicMaterial({ color: '#fde68a', transparent: true, opacity: 0.85 });
 
   const viewerLap = new THREE.Mesh(viewerLapGeo, viewerTrouserMat);
   viewerLap.position.set(0, 0.34, -0.09);
@@ -382,100 +260,189 @@ export function createCinema3dController(container) {
   const sightlinePositions = new Float32Array(8 * 3);
   const sightlineGeo = new THREE.BufferGeometry();
   sightlineGeo.setAttribute('position', new THREE.BufferAttribute(sightlinePositions, 3));
-  const sightlineMat = new THREE.LineBasicMaterial({
-    color: '#fbbf24',
-    transparent: true,
-    opacity: 0.44,
-  });
+  const sightlineMat = new THREE.LineBasicMaterial({ color: '#fbbf24', transparent: true, opacity: 0.44 });
   const viewerSightlines = new THREE.LineSegments(sightlineGeo, sightlineMat);
   viewerSightlines.visible = false;
   scene.add(viewerSightlines);
 
-  let lastSceneState = {
-    mode: 'seat',
-    occupiedSeats: [],
-    selectedSeats: [],
-    previewSeat: 'E6',
-  };
-
-  function updateViewerFigureGeometry(previewSeatId) {
-    const activeParsed = parseSeatId(previewSeatId) || parseSeatId('E6');
-    const pos = getSeatWorldPos(activeParsed.rowIndex, activeParsed.colNumber);
-    viewerPersonGroup.position.set(pos.x, pos.y, pos.z);
-
-    const eyeX = pos.x;
-    const eyeY = pos.y + 1.06;
-    const eyeZ = pos.z - 0.14;
-    const corners = [
-      [-5.6, 7.1, 0.35],
-      [5.6, 7.1, 0.35],
-      [5.6, 1.8, 0.35],
-      [-5.6, 1.8, 0.35],
-    ];
-    const attr = sightlineGeo.getAttribute('position');
-    for (let i = 0; i < corners.length; i++) {
-      attr.setXYZ(i * 2, eyeX, eyeY, eyeZ);
-      attr.setXYZ(i * 2 + 1, corners[i][0], corners[i][1], corners[i][2]);
+  function clearLayoutMeshes() {
+    while (hallGroup.children.length > 0) {
+      hallGroup.remove(hallGroup.children[0]);
     }
-    attr.needsUpdate = true;
+    while (seatsGroup.children.length > 0) {
+      seatsGroup.remove(seatsGroup.children[0]);
+    }
+    if (screenMesh) {
+      scene.remove(screenMesh);
+      screenMesh = null;
+    }
+    layoutDisposableGeos.forEach((g) => g.dispose?.());
+    layoutDisposableMats.forEach((m) => m.dispose?.());
+    layoutDisposableTextures.forEach((t) => t.dispose?.());
+    layoutDisposableGeos = [];
+    layoutDisposableMats = [];
+    layoutDisposableTextures = [];
+    rowLabelMeshes = [];
   }
 
-  function syncSeatAndViewerVisibility(isPulledBack = false, eyeZ = null) {
-    const { mode, occupiedSeats, selectedSeats, previewSeat } = lastSceneState;
-    const isSeatPov = mode === 'seat';
-    const showSeatedViewer = mode === 'hall' || (isSeatPov && isPulledBack);
-    const occSet = new Set(occupiedSeats);
-    const selSet = new Set(selectedSeats);
-    const activeParsed = parseSeatId(previewSeat);
+  function rebuildHallAndSeats(layout) {
+    clearLayoutMeshes();
+    activeLayout = layout?.seats?.length ? layout : DEFAULT_SEAT_LAYOUT;
+    activeHallDims = getHallDimensionsForLayout(activeLayout);
+    const d = activeHallDims;
 
-    ambientLight.intensity = !isSeatPov ? 0.7 : isPulledBack ? 0.38 : 0.14;
-    hallTopLight.intensity = !isSeatPov ? 1.15 : isPulledBack ? 0.52 : 0.12;
-    screenBounceLight.intensity = isSeatPov ? 4.2 : 1.8;
-    screenSpotLight.intensity = isSeatPov ? 6.5 : 2.2;
-    sconceMat.color.set(!isSeatPov ? '#f59e0b' : isPulledBack ? '#92400e' : '#2b1b09');
-    riserMat.color.set(!isSeatPov ? '#11131d' : isPulledBack ? '#0b0d15' : '#06070a');
-    rowLabelMeshes.forEach((m) => {
-      m.visible = !isSeatPov || isPulledBack;
+    const wallW = d.hallHalfW * 2 + 0.4;
+    const floorGeo = new THREE.BoxGeometry(wallW, 0.3, d.hallDepth + 2);
+    const wallGeo = new THREE.BoxGeometry(0.3, d.ceilingY + 0.6, d.hallDepth + 2);
+    const ceilGeo = new THREE.BoxGeometry(wallW, 0.25, d.hallDepth + 2);
+    layoutDisposableGeos.push(floorGeo, wallGeo, ceilGeo);
+
+    const stageFloor = new THREE.Mesh(floorGeo, floorMat);
+    stageFloor.position.set(0, -0.15, d.hallDepth * 0.5);
+    hallGroup.add(stageFloor);
+
+    const leftWall = new THREE.Mesh(wallGeo, wallMat);
+    leftWall.position.set(-d.hallHalfW - 0.15, d.ceilingY * 0.5, d.hallDepth * 0.5);
+    hallGroup.add(leftWall);
+
+    const rightWall = new THREE.Mesh(wallGeo, wallMat);
+    rightWall.position.set(d.hallHalfW + 0.15, d.ceilingY * 0.5, d.hallDepth * 0.5);
+    hallGroup.add(rightWall);
+
+    const ceilingMesh = new THREE.Mesh(ceilGeo, darkFloorMat);
+    ceilingMesh.position.set(0, d.ceilingY + 0.12, d.hallDepth * 0.5);
+    hallGroup.add(ceilingMesh);
+
+    const sconceGeo = new THREE.BoxGeometry(0.08, 2.2, 0.14);
+    layoutDisposableGeos.push(sconceGeo);
+    const ribStep = Math.max(3.6, d.hallDepth / 5);
+    for (let rz = 3.8; rz < d.hallDepth - 1.5; rz += ribStep) {
+      for (const side of [-1, 1]) {
+        const strip = new THREE.Mesh(sconceGeo, sconceMat);
+        const floorY = Math.max(0, (rz - 3.0) * 0.2);
+        strip.position.set(side * (d.hallHalfW - 0.04), floorY + 2.6, rz);
+        hallGroup.add(strip);
+      }
+    }
+
+    const deckW = d.hallHalfW - 0.45;
+    const deckGeo = new THREE.BoxGeometry(deckW * 2, 0.36, d.rowPitchZ * 0.94);
+    const stepBarGeo = new THREE.BoxGeometry(1.1, 0.025, 0.05);
+    const letterGeo = new THREE.PlaneGeometry(0.5, 0.5);
+    layoutDisposableGeos.push(deckGeo, stepBarGeo, letterGeo);
+
+    for (let rIdx = 0; rIdx < activeLayout.rows.length; rIdx++) {
+      const rowMeta = activeLayout.rows[rIdx];
+      const rowPos = getSeatWorldPosForLayout(rIdx, rowMeta.cols[0] || 1, activeLayout);
+      const deck = new THREE.Mesh(deckGeo, riserMat);
+      deck.position.set(0, rowPos.y - 0.18, rowPos.z);
+      hallGroup.add(deck);
+
+      const stepBar = new THREE.Mesh(stepBarGeo, riserStepStripMat);
+      stepBar.position.set(0, rowPos.y + 0.015, rowPos.z - d.rowPitchZ * 0.44);
+      hallGroup.add(stepBar);
+
+      const letterTex = createRowLetterTexture(rowMeta.row);
+      layoutDisposableTextures.push(letterTex);
+      const letterMat = new THREE.MeshBasicMaterial({ map: letterTex, transparent: true, depthWrite: false });
+      layoutDisposableMats.push(letterMat);
+
+      for (const sideX of [-(deckW - 0.38), deckW - 0.38]) {
+        const m = new THREE.Mesh(letterGeo, letterMat);
+        m.rotation.x = -Math.PI * 0.5;
+        m.position.set(sideX, rowPos.y + 0.02, rowPos.z);
+        hallGroup.add(m);
+        rowLabelMeshes.push(m);
+      }
+    }
+
+    const curtainGeo = new THREE.BoxGeometry(0.65, d.screenH + 1.8, 0.35);
+    layoutDisposableGeos.push(curtainGeo);
+    const curtainX = d.screenW * 0.5 + 0.42;
+    const leftCurtain = new THREE.Mesh(curtainGeo, curtainMat);
+    leftCurtain.position.set(-curtainX, d.screenCenterY - 0.4, 0.95);
+    hallGroup.add(leftCurtain);
+
+    const rightCurtain = new THREE.Mesh(curtainGeo, curtainMat);
+    rightCurtain.position.set(curtainX, d.screenCenterY - 0.4, 0.95);
+    hallGroup.add(rightCurtain);
+
+    const screenSegments = 24;
+    const screenGeo = new THREE.PlaneGeometry(d.screenW, d.screenH, screenSegments, 1);
+    const posAttr = screenGeo.attributes.position;
+    for (let i = 0; i < posAttr.count; i++) {
+      const x = posAttr.getX(i);
+      const normX = x / (d.screenW * 0.5);
+      posAttr.setZ(i, 0.58 * normX * normX);
+    }
+    screenGeo.computeVertexNormals();
+    layoutDisposableGeos.push(screenGeo);
+
+    screenMesh = new THREE.Mesh(screenGeo, screenMat);
+    screenMesh.position.set(0, d.screenCenterY, 0.35);
+    scene.add(screenMesh);
+
+    // Build high-performance InstancedMeshes for all chairs in the auditorium
+    const count = activeLayout.seats.length;
+    cushionInst = new THREE.InstancedMesh(cushionGeo, chairInstMat, count);
+    backInst = new THREE.InstancedMesh(backGeo, chairInstMat, count);
+    headrestInst = new THREE.InstancedMesh(headrestGeo, chairInstMat, count);
+    armLeftInst = new THREE.InstancedMesh(armGeo, armInstMat, count);
+    armRightInst = new THREE.InstancedMesh(armGeo, armInstMat, count);
+
+    [cushionInst, backInst, headrestInst, armLeftInst, armRightInst].forEach((inst) => {
+      inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      seatsGroup.add(inst);
     });
 
-    viewerPersonGroup.visible = showSeatedViewer;
-    viewerSightlines.visible = showSeatedViewer;
+    const scaleX = d.seatPitchX < 0.72 ? 0.84 : d.seatPitchX < 0.8 ? 0.92 : 1.0;
+    const defaultCol = new THREE.Color('#eef2f6');
+    const tempMatrix = new THREE.Matrix4();
+    const backRot = new THREE.Euler(0.1, 0, 0);
+    const zeroQuat = new THREE.Quaternion();
+    const backQuat = new THREE.Quaternion().setFromEuler(backRot);
 
-    for (const item of seatMeshes) {
-      const { seatId, rIdx, col, group, cushion, back, headrest } = item;
-      const isOwn = isSeatPov && activeParsed && rIdx === activeParsed.rowIndex && col === activeParsed.colNumber;
-      const behindCamera = isSeatPov && (
-        isPulledBack
-          ? eyeZ !== null && group.position.z > eyeZ - 0.35
-          : Boolean(activeParsed && rIdx > activeParsed.rowIndex)
-      );
-      group.visible = (!isOwn || isPulledBack) && !behindCamera;
-      if (!group.visible) continue;
+    seatEntries = activeLayout.seats.map((s, idx) => {
+      const pos = getSeatWorldPosForLayout(s.rowIndex, s.colNumber, activeLayout);
+      const seatScale = new THREE.Vector3(scaleX, 1, 1);
 
-      const isSelected = selSet.has(seatId);
-      const isPreview = seatId === previewSeat;
-      const isOccupied = occSet.has(seatId);
-      const inZone = isBestViewZoneSeat(seatId);
+      tempMatrix.compose(new THREE.Vector3(pos.x, pos.y + 0.24, pos.z - 0.06), zeroQuat, seatScale);
+      cushionInst.setMatrixAt(idx, tempMatrix);
+      cushionInst.setColorAt(idx, defaultCol);
 
-      let mat;
-      if (isSeatPov && !isPulledBack) {
-        mat = isSelected ? seatMaterialMap.seatPovFrontSelected : seatMaterialMap.seatPovFront;
-      } else if (isPreview) {
-        mat = seatMaterialMap.previewHall;
-      } else if (isSelected) {
-        mat = seatMaterialMap.selectedHall;
-      } else if (isOccupied) {
-        mat = seatMaterialMap.occupiedHall;
-      } else if (inZone) {
-        mat = seatMaterialMap.bestHall;
-      } else {
-        mat = seatMaterialMap.availableHall;
-      }
+      tempMatrix.compose(new THREE.Vector3(pos.x, pos.y + 0.58, pos.z + 0.15), backQuat, seatScale);
+      backInst.setMatrixAt(idx, tempMatrix);
+      backInst.setColorAt(idx, defaultCol);
 
-      cushion.material = mat;
-      back.material = mat;
-      headrest.material = mat;
-    }
+      tempMatrix.compose(new THREE.Vector3(pos.x, pos.y + 0.91, pos.z + 0.13), zeroQuat, seatScale);
+      headrestInst.setMatrixAt(idx, tempMatrix);
+      headrestInst.setColorAt(idx, defaultCol);
+
+      tempMatrix.compose(new THREE.Vector3(pos.x - 0.29 * scaleX, pos.y + 0.42, pos.z - 0.02), zeroQuat, seatScale);
+      armLeftInst.setMatrixAt(idx, tempMatrix);
+
+      tempMatrix.compose(new THREE.Vector3(pos.x + 0.29 * scaleX, pos.y + 0.42, pos.z - 0.02), zeroQuat, seatScale);
+      armRightInst.setMatrixAt(idx, tempMatrix);
+
+      return {
+        idx,
+        seatId: s.seatId,
+        rIdx: s.rowIndex,
+        col: s.colNumber,
+        pos,
+        scaleX,
+      };
+    });
+    seatVisible = new Array(count).fill(true);
+
+    cushionInst.instanceMatrix.needsUpdate = true;
+    backInst.instanceMatrix.needsUpdate = true;
+    headrestInst.instanceMatrix.needsUpdate = true;
+    armLeftInst.instanceMatrix.needsUpdate = true;
+    armRightInst.instanceMatrix.needsUpdate = true;
+    if (cushionInst.instanceColor) cushionInst.instanceColor.needsUpdate = true;
+    if (backInst.instanceColor) backInst.instanceColor.needsUpdate = true;
+    if (headrestInst.instanceColor) headrestInst.instanceColor.needsUpdate = true;
   }
 
   let lastImageUrl = null;
@@ -521,8 +488,175 @@ export function createCinema3dController(container) {
     }
   }
 
+  let lastSceneState = {
+    mode: 'seat',
+    lightingMode: 'dark',
+    layout: DEFAULT_SEAT_LAYOUT,
+    occupiedSeats: [],
+    selectedSeats: [],
+    previewSeat: 'E6',
+  };
+
+  function updateViewerFigureGeometry(previewSeatId) {
+    const fallbackSeat = activeLayout.seats[Math.floor(activeLayout.seats.length / 2)]?.seatId || 'E6';
+    const activeParsed = parseSeatId(previewSeatId, activeLayout) || parseSeatId(fallbackSeat, activeLayout);
+    if (!activeParsed) return;
+
+    const pos = getSeatWorldPosForLayout(activeParsed.rowIndex, activeParsed.colNumber, activeLayout);
+    viewerPersonGroup.position.set(pos.x, pos.y, pos.z);
+
+    const d = activeHallDims;
+    const hw = d.screenW * 0.45;
+    const yTop = d.screenCenterY + d.screenH * 0.46;
+    const yBot = d.screenCenterY - d.screenH * 0.46;
+    const eyeX = pos.x;
+    const eyeY = pos.y + 1.06;
+    const eyeZ = pos.z - 0.14;
+    const corners = [
+      [-hw, yTop, 0.35],
+      [hw, yTop, 0.35],
+      [hw, yBot, 0.35],
+      [-hw, yBot, 0.35],
+    ];
+    const attr = sightlineGeo.getAttribute('position');
+    for (let i = 0; i < corners.length; i++) {
+      attr.setXYZ(i * 2, eyeX, eyeY, eyeZ);
+      attr.setXYZ(i * 2 + 1, corners[i][0], corners[i][1], corners[i][2]);
+    }
+    attr.needsUpdate = true;
+  }
+
+  const colSelected = new THREE.Color('#ef4444');
+  const colPreview = new THREE.Color('#22c55e');
+  const colOccupiedDark = new THREE.Color('#1b1d26');
+  const colOccupiedLight = new THREE.Color('#334155');
+  const colBest = new THREE.Color('#f59e0b');
+  const colAvailable = new THREE.Color('#eef2f6');
+  const colSeatPovFront = new THREE.Color('#291015');
+  const colSeatPovFrontSel = new THREE.Color('#164e32');
+
+  const tmpM = new THREE.Matrix4();
+  const hideScale = new THREE.Vector3(0, 0, 0);
+  const zeroQuat = new THREE.Quaternion();
+  const backQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.1, 0, 0));
+
+  function syncSeatAndViewerVisibility(isPulledBack = false, eyeZ = null) {
+    if (!cushionInst || !backInst || !headrestInst || !armLeftInst || !armRightInst) return;
+    const { mode, lightingMode, occupiedSeats, selectedSeats, previewSeat } = lastSceneState;
+    const isSeatPov = mode === 'seat';
+    const isLight = lightingMode === 'light';
+    const showSeatedViewer = mode === 'hall' || (isSeatPov && isPulledBack);
+    const occSet = new Set(occupiedSeats);
+    const selSet = new Set(selectedSeats);
+    const activeParsed = parseSeatId(previewSeat, activeLayout);
+
+    // Distinct Light (House Lights ON) vs Dark (Showtime Lights OFF) auditorium ambiance
+    if (isLight) {
+      scene.background.set('#0b0e17');
+      scene.fog.color.set('#0d111b');
+      ambientLight.intensity = 1.15;
+      hallTopLight.intensity = 1.65;
+      screenBounceLight.intensity = 1.4;
+      screenSpotLight.intensity = 2.0;
+      wallMat.color.set('#1a1f2e');
+      floorMat.color.set('#131722');
+      riserMat.color.set('#1d2232');
+      darkFloorMat.color.set('#12151f');
+      sconceMat.color.set('#fbbf24');
+      riserStepStripMat.color.set('#f59e0b');
+    } else {
+      scene.background.set('#020204');
+      scene.fog.color.set('#030306');
+      ambientLight.intensity = !isSeatPov ? 0.68 : isPulledBack ? 0.42 : 0.14;
+      hallTopLight.intensity = !isSeatPov ? 1.12 : isPulledBack ? 0.52 : 0.12;
+      screenBounceLight.intensity = isSeatPov ? 4.2 : 1.8;
+      screenSpotLight.intensity = isSeatPov ? 6.5 : 2.2;
+      wallMat.color.set('#0c0d14');
+      floorMat.color.set('#08090e');
+      riserMat.color.set(!isSeatPov ? '#11131d' : isPulledBack ? '#0b0d15' : '#06070a');
+      darkFloorMat.color.set('#050508');
+      sconceMat.color.set(!isSeatPov ? '#f59e0b' : isPulledBack ? '#92400e' : '#2b1b09');
+      riserStepStripMat.color.set('#d97706');
+    }
+
+    rowLabelMeshes.forEach((m) => {
+      m.visible = !isSeatPov || isPulledBack || isLight;
+    });
+
+    viewerPersonGroup.visible = showSeatedViewer;
+    viewerSightlines.visible = showSeatedViewer;
+
+    for (let i = 0; i < seatEntries.length; i++) {
+      const item = seatEntries[i];
+      const { seatId, rIdx, col, pos, scaleX } = item;
+      const isOwn = isSeatPov && activeParsed && rIdx === activeParsed.rowIndex && col === activeParsed.colNumber;
+      const behindCamera = isSeatPov && (
+        isPulledBack
+          ? eyeZ !== null && pos.z > eyeZ - 0.35
+          : Boolean(activeParsed && rIdx > activeParsed.rowIndex)
+      );
+      const vis = (!isOwn || isPulledBack) && !behindCamera;
+      seatVisible[i] = vis;
+
+      const sVec = vis ? new THREE.Vector3(scaleX, 1, 1) : hideScale;
+      const pVec = (yOff, zOff) => new THREE.Vector3(pos.x, pos.y + yOff, pos.z + zOff);
+
+      tmpM.compose(pVec(0.24, -0.06), zeroQuat, sVec);
+      cushionInst.setMatrixAt(i, tmpM);
+
+      tmpM.compose(pVec(0.58, 0.15), backQuat, sVec);
+      backInst.setMatrixAt(i, tmpM);
+
+      tmpM.compose(pVec(0.91, 0.13), zeroQuat, sVec);
+      headrestInst.setMatrixAt(i, tmpM);
+
+      tmpM.compose(new THREE.Vector3(pos.x - 0.29 * scaleX, pos.y + 0.42, pos.z - 0.02), zeroQuat, sVec);
+      armLeftInst.setMatrixAt(i, tmpM);
+
+      tmpM.compose(new THREE.Vector3(pos.x + 0.29 * scaleX, pos.y + 0.42, pos.z - 0.02), zeroQuat, sVec);
+      armRightInst.setMatrixAt(i, tmpM);
+
+      if (!vis) continue;
+
+      const isSelected = selSet.has(seatId);
+      const isPreview = seatId === previewSeat;
+      const isOccupied = occSet.has(seatId);
+      const inZone = isBestViewZoneSeat(seatId, activeLayout);
+
+      let colObj;
+      if (isSeatPov && !isPulledBack && !isLight) {
+        colObj = isSelected ? colSeatPovFrontSel : colSeatPovFront;
+      } else if (isPreview) {
+        colObj = colPreview;
+      } else if (isSelected) {
+        colObj = colSelected;
+      } else if (isOccupied) {
+        colObj = isLight ? colOccupiedLight : colOccupiedDark;
+      } else if (inZone) {
+        colObj = colBest;
+      } else {
+        colObj = colAvailable;
+      }
+
+      cushionInst.setColorAt(i, colObj);
+      backInst.setColorAt(i, colObj);
+      headrestInst.setColorAt(i, colObj);
+    }
+
+    cushionInst.instanceMatrix.needsUpdate = true;
+    backInst.instanceMatrix.needsUpdate = true;
+    headrestInst.instanceMatrix.needsUpdate = true;
+    armLeftInst.instanceMatrix.needsUpdate = true;
+    armRightInst.instanceMatrix.needsUpdate = true;
+    if (cushionInst.instanceColor) cushionInst.instanceColor.needsUpdate = true;
+    if (backInst.instanceColor) backInst.instanceColor.needsUpdate = true;
+    if (headrestInst.instanceColor) headrestInst.instanceColor.needsUpdate = true;
+  }
+
   function applySceneState({
     mode = 'seat',
+    lightingMode = 'dark',
+    layout = DEFAULT_SEAT_LAYOUT,
     movieTitle = '',
     movieDimension = '2D',
     screenImageUrl = null,
@@ -531,8 +665,22 @@ export function createCinema3dController(container) {
     previewSeat = 'E6',
     onReady,
   }) {
+    const nextLayout = layout?.seats?.length ? layout : DEFAULT_SEAT_LAYOUT;
+    const nextKey = `${nextLayout.id || 'default'}_${nextLayout.totalSeats}`;
+    if (nextKey !== activeLayoutKey) {
+      activeLayoutKey = nextKey;
+      rebuildHallAndSeats(nextLayout);
+    }
+
     syncScreenTexture({ movieTitle, movieDimension, screenImageUrl, onReady });
-    lastSceneState = { mode, occupiedSeats, selectedSeats, previewSeat };
+    lastSceneState = {
+      mode,
+      lightingMode,
+      layout: nextLayout,
+      occupiedSeats,
+      selectedSeats,
+      previewSeat,
+    };
     updateViewerFigureGeometry(previewSeat);
     syncSeatAndViewerVisibility(false, null);
   }
@@ -552,29 +700,32 @@ export function createCinema3dController(container) {
     camera.updateProjectionMatrix();
     camera.position.set(camPose.eye.x, camPose.eye.y, camPose.eye.z);
 
-    // Look vector pointing along -Z tilted by yaw & pitch
-    const lookDir = new THREE.Vector3(
-      Math.sin(camPose.yaw) * Math.cos(camPose.pitch),
-      Math.sin(camPose.pitch),
-      -Math.cos(camPose.yaw) * Math.cos(camPose.pitch)
-    );
+    const lookDist = 14;
+    const cosP = Math.cos(camPose.pitch);
+    const dirX = Math.sin(camPose.yaw) * cosP;
+    const dirY = Math.sin(camPose.pitch);
+    const dirZ = -Math.cos(camPose.yaw) * cosP;
     camera.lookAt(
-      camPose.eye.x + lookDir.x * 8,
-      camPose.eye.y + lookDir.y * 8,
-      camPose.eye.z + lookDir.z * 8
+      camPose.eye.x + dirX * lookDist,
+      camPose.eye.y + dirY * lookDist,
+      camPose.eye.z + dirZ * lookDist
     );
 
     renderer.render(scene, camera);
 
+    const d = activeHallDims;
+    const hw = d.screenW * 0.5;
+    const yBot = d.screenCenterY - d.screenH * 0.5;
+    const yTop = d.screenCenterY + d.screenH * 0.5;
     const corners = [
-      new THREE.Vector3(-7.0, 7.45, 0.93),
-      new THREE.Vector3(7.0, 7.45, 0.93),
-      new THREE.Vector3(-7.0, 1.65, 0.93),
-      new THREE.Vector3(7.0, 1.65, 0.93),
+      new THREE.Vector3(-hw, yTop, 0.93),
+      new THREE.Vector3(hw, yTop, 0.93),
+      new THREE.Vector3(hw, yBot, 0.93),
+      new THREE.Vector3(-hw, yBot, 0.93),
     ];
     let minX = Infinity;
-    let minY = Infinity;
     let maxX = -Infinity;
+    let minY = Infinity;
     let maxY = -Infinity;
     for (const c of corners) {
       c.project(camera);
@@ -594,16 +745,18 @@ export function createCinema3dController(container) {
     return { screenRect };
   }
 
-  function renderFrame({ mode, seatId, orbitYaw, orbitPitch, orbitZoom, lookYaw, lookPitch, lookZoom }) {
+  function renderFrame({ mode, seatId, orbitYaw, orbitPitch, orbitZoom, lookYaw, lookPitch, lookZoom, layout }) {
+    const useLayout = layout?.seats?.length ? layout : activeLayout;
     const pose =
       mode === 'hall'
-        ? getHallCameraPose(orbitYaw, orbitPitch, orbitZoom)
-        : getSeatCameraPose(seatId, lookYaw, lookPitch, lookZoom);
+        ? getHallCameraPose(orbitYaw, orbitPitch, orbitZoom, useLayout)
+        : getSeatCameraPose(seatId, lookYaw, lookPitch, lookZoom, useLayout);
     return renderPose(pose);
   }
 
   const raycaster = new THREE.Raycaster();
   function pickSeatAtClientPoint(clientX, clientY) {
+    if (!backInst || !headrestInst) return null;
     const rect = renderer.domElement.getBoundingClientRect();
     if (!rect.width || !rect.height) return null;
     const ndc = new THREE.Vector2(
@@ -611,22 +764,22 @@ export function createCinema3dController(container) {
       -((clientY - rect.top) / rect.height) * 2 + 1
     );
     raycaster.setFromCamera(ndc, camera);
-    const hits = raycaster.intersectObjects(clickableTargets, false);
+    const hits = raycaster.intersectObjects([backInst, headrestInst], false);
     for (const hit of hits) {
-      if (hit.object?.visible && hit.object?.parent?.visible && hit.object?.userData?.seatId) {
-        return hit.object.userData.seatId;
+      const idx = hit.instanceId;
+      if (typeof idx === 'number' && seatVisible[idx] && seatEntries[idx]?.seatId) {
+        return seatEntries[idx].seatId;
       }
     }
     return null;
   }
 
   function dispose() {
+    clearLayoutMeshes();
     backGeo.dispose();
     cushionGeo.dispose();
     headrestGeo.dispose();
     armGeo.dispose();
-    screenGeo.dispose();
-    curtainGeo.dispose();
     viewerLapGeo.dispose();
     viewerTorsoGeo.dispose();
     viewerShouldersGeo.dispose();
@@ -635,7 +788,8 @@ export function createCinema3dController(container) {
     viewerArmGeo.dispose();
     viewerHaloGeo.dispose();
     sightlineGeo.dispose();
-    Object.values(seatMaterialMap).forEach((m) => m.dispose());
+    chairInstMat.dispose();
+    armInstMat.dispose();
     viewerTrouserMat.dispose();
     viewerJacketMat.dispose();
     viewerHeadMat.dispose();
@@ -650,7 +804,6 @@ export function createCinema3dController(container) {
     curtainMat.dispose();
     screenMat.dispose();
     if (currentScreenTex) currentScreenTex.dispose();
-    disposableTextures.forEach((t) => t.dispose());
     renderer.dispose();
     if (renderer.domElement.parentNode === container) {
       container.removeChild(renderer.domElement);

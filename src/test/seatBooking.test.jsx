@@ -39,6 +39,8 @@ import {
   parseSlotMinutes,
   isShowSlotAvailable,
   getAvailableShowSlots,
+  getTheaterScreens,
+  getTheaterSeatLayout,
 } from '../utils/seatLayout.js';
 import ShowtimesModal from '../components/ShowtimesModal.jsx';
 import {
@@ -934,6 +936,77 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
       expect(screen.getByText(/Seated viewer in E6/i)).toBeDefined();
       fireEvent.click(screen.getByRole('button', { name: /Zoom in stage/i }));
       expect(screen.getByText(/Your view from E6 — drag to look around/i)).toBeDefined();
+    });
+
+    it('provides Light and Dark lighting modes in 3D view and keeps Seat switcher clickable from Hall mode', async () => {
+      const eqSeats = vi.fn().mockResolvedValue({ data: [], error: null });
+      mockFrom.mockReturnValue({ select: vi.fn().mockReturnValue({ eq: eqSeats }) });
+
+      const onReqSeat = vi.fn();
+      const onReqHall = vi.fn();
+
+      const { unmount } = render(
+        <ScreenSeatPreview
+          seatId="E6"
+          movie={{ id: 1003596, title: 'Avengers: Doomsday' }}
+          cameraMode="hall"
+          onRequestSeatView={onReqSeat}
+          onRequestHallView={onReqHall}
+        />
+      );
+
+      const darkBtn = screen.getByRole('button', { name: /^Dark$/i });
+      const lightBtn = screen.getByRole('button', { name: /^Light$/i });
+      expect(darkBtn.getAttribute('aria-pressed')).toBe('true');
+      expect(lightBtn.getAttribute('aria-pressed')).toBe('false');
+
+      fireEvent.click(lightBtn);
+      expect(lightBtn.getAttribute('aria-pressed')).toBe('true');
+      expect(darkBtn.getAttribute('aria-pressed')).toBe('false');
+
+      // Clicking Seat from Hall mode invokes onRequestSeatView even after pointerdown
+      const seatBtn = screen.getByRole('button', { name: /^Seat$/i });
+      fireEvent.pointerDown(seatBtn);
+      fireEvent.click(seatBtn);
+      expect(onReqSeat).toHaveBeenCalledTimes(1);
+      unmount();
+    });
+
+    it('uses verified real theater seat capacities & multi-screen layouts (Raja Talkies 488, Sathyam 948, Rohini 624)', async () => {
+      const raja = getTheaterSeatLayout({ id: 'kallakurichi-th-3', name: 'Raja Talkies' });
+      expect(raja.totalSeats).toBe(488);
+      expect(raja.isVerifiedVenueSpec).toBe(true);
+      expect(raja.seatById.has('S28')).toBe(true);
+
+      const sathyamScreens = getTheaterScreens({ id: 'chennai-th-11', name: 'PVR Sathyam Cinemas, Royapettah' });
+      expect(sathyamScreens[0].totalSeats).toBe(948);
+      expect(sathyamScreens[1].totalSeats).toBe(566);
+
+      const rohini = getTheaterSeatLayout({ id: 'chennai-th-2', name: 'Rohini Silver Screens' });
+      expect(rohini.totalSeats).toBe(624);
+
+      expect(sanitizeSeatIds(['s28', 'v8', 'Z99'])).toEqual(['S28', 'V8']);
+
+      const eqSeats = vi.fn().mockResolvedValue({ data: [], error: null });
+      mockFrom.mockReturnValue({ select: vi.fn().mockReturnValue({ eq: eqSeats }) });
+
+      render(
+        <SeatSelectorView
+          movie={{ id: 1003596, title: 'Avengers: Doomsday' }}
+          theater={{ id: 'kallakurichi-th-3', name: 'Raja Talkies', format: '4K Laser • Dolby Atmos' }}
+          cityDetails={{ id: 'kallakurichi', name: 'Kallakurichi' }}
+          showSlot={{ id: '1845', time: '06:45 PM', format: 'Dolby Atmos' }}
+          showDate="2026-12-25"
+          currentUser={{ id: 'viewer-uuid-1' }}
+          onBack={vi.fn()}
+          onClose={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText(/488 Seats \(19 rows\)/i)).toBeDefined();
+      });
+      expect(screen.getByLabelText(/Seat S28 Royal Sofa Box/i)).toBeDefined();
     });
   });
 });

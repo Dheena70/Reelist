@@ -11238,6 +11238,16 @@ body {
   gap: 6px;
 }
 
+.seat-canvas-stage.is-stage-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-height: none !important;
+  z-index: 9999 !important;
+  border-radius: 0 !important;
+}
+
 .reelist-reminder-toast__close {
   background: transparent;
   border: none;

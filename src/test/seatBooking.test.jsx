@@ -260,13 +260,22 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
       fireEvent.click(screen.getByText(/Best Seats/i));
       expect(screen.getByText(/\(2 seats\)/i)).toBeDefined();
 
-      // Switch to 3D Hall tab (single clean switcher, no duplicate inner toggle)
+      // Switch to 3D Hall tab (with in-stage Seat | Hall toggle + fullscreen control)
       fireEvent.click(screen.getByRole('tab', { name: /3D Hall/i }));
       expect(screen.getByText(/3D Theatre • Drag to turn view/i)).toBeDefined();
       expect(screen.queryByRole('group', { name: /3D Camera View/i })).toBeNull();
+      expect(screen.getByRole('group', { name: /Stage POV toggle/i })).toBeDefined();
+      expect(screen.getByRole('button', { name: /Expand stage fullscreen/i })).toBeDefined();
 
-      // Switch to Seat View tab
-      fireEvent.click(screen.getByRole('tab', { name: /Seat View/i }));
+      // Switch to Seat View via in-stage Seat toggle
+      fireEvent.click(screen.getByRole('button', { name: /^Seat$/i }));
+      expect(screen.getByText(/Your view from/i)).toBeDefined();
+
+      // Quick 2D Map <-> 3D button in bottom bar
+      const back2dBtn = screen.getByRole('button', { name: /Quick switch to 2D Seat Map/i });
+      fireEvent.click(back2dBtn);
+      const quick3dBtn = screen.getByRole('button', { name: /Quick switch to 3D Seat View/i });
+      fireEvent.click(quick3dBtn);
       expect(screen.getByText(/Your view from/i)).toBeDefined();
     });
 
@@ -761,14 +770,14 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
         />
       );
 
-      expect(screen.getByText(/3D Hall View/i)).toBeDefined();
+      expect(screen.getByText(/Your view from E6 — drag to look around/i)).toBeDefined();
       fireEvent.click(screen.getByRole('button', { name: /2D View/i }));
       expect(screen.getByText(/2D Screen View From Seat/i)).toBeDefined();
       expect(screen.getByText(/2D Simple View/i)).toBeDefined();
       expect(screen.getByRole('img', { name: /2D top-down sightline map for seat E6/i })).toBeDefined();
 
       fireEvent.click(screen.getByRole('button', { name: /3D View/i }));
-      expect(screen.getByText(/3D Hall View/i)).toBeDefined();
+      expect(screen.getByText(/Your view from E6 — drag to look around/i)).toBeDefined();
     });
 
     it('allows switching movie 2D/3D and Language in ShowtimesModal and SeatSelectorView', async () => {

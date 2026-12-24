@@ -1382,6 +1382,7 @@ export default function SeatSelectorView({
           seatViewDimension={seatViewDim}
           onSeatViewDimensionChange={setSeatViewDim}
           onRequestSeatView={() => setViewMode('seat')}
+          onRequestHallView={() => setViewMode('hall')}
         />
       ) : (
         <div className="seat-booking-split">
@@ -1605,7 +1606,18 @@ export default function SeatSelectorView({
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <button
+            type="button"
+            className="btn-outline"
+            onClick={() => setViewMode((prev) => (prev === '2d' ? 'seat' : '2d'))}
+            aria-label={viewMode === '2d' ? 'Quick switch to 3D Seat View' : 'Quick switch to 2D Seat Map'}
+            title={viewMode === '2d' ? 'Jump to 3D Seat View' : 'Return to 2D Seat Map'}
+            style={{ padding: '10px 14px', fontSize: '13px', fontWeight: 800, borderRadius: '9px' }}
+          >
+            <Eye size={15} />
+            <span>{viewMode === '2d' ? '3D' : '2D Map'}</span>
+          </button>
           <button
             type="button"
             className="btn-primary"

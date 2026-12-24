@@ -150,6 +150,44 @@ function drawPolygon(ctx, pts, fillStyle, strokeStyle, lineWidth = 1) {
 }
 
 /**
+ * Draws a cinema chair back/headrest polygon with smoothly rounded top shoulders
+ * so seats resemble curved theatre recliners instead of flat boxes.
+ */
+function drawRoundedChairPolygon(ctx, pts, fillStyle, strokeStyle, lineWidth = 1, topRimHighlight = null) {
+  if (!pts || pts.length < 4 || pts.some((p) => !p)) return;
+  const [tl, tr, br, bl] = pts;
+  const midTopX = (tl.x + tr.x) * 0.5;
+  const midTopY = (tl.y + tr.y) * 0.5 - Math.max(1.2, Math.abs(tr.x - tl.x) * 0.08);
+  ctx.beginPath();
+  ctx.moveTo(bl.x, bl.y);
+  ctx.lineTo(tl.x, tl.y + (bl.y - tl.y) * 0.16);
+  ctx.quadraticCurveTo(tl.x, tl.y, tl.x + (tr.x - tl.x) * 0.18, tl.y);
+  ctx.quadraticCurveTo(midTopX, midTopY, tr.x - (tr.x - tl.x) * 0.18, tr.y);
+  ctx.quadraticCurveTo(tr.x, tr.y, tr.x, tr.y + (br.y - tr.y) * 0.16);
+  ctx.lineTo(br.x, br.y);
+  ctx.closePath();
+  if (fillStyle) {
+    ctx.fillStyle = fillStyle;
+    ctx.fill();
+  }
+  if (strokeStyle) {
+    ctx.strokeStyle = strokeStyle;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+  }
+  if (topRimHighlight) {
+    ctx.save();
+    ctx.strokeStyle = topRimHighlight;
+    ctx.lineWidth = Math.max(1.2, lineWidth);
+    ctx.beginPath();
+    ctx.moveTo(tl.x + (tr.x - tl.x) * 0.16, tl.y + 0.5);
+    ctx.quadraticCurveTo(midTopX, midTopY + 0.5, tr.x - (tr.x - tl.x) * 0.16, tr.y + 0.5);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/**
  * Draws realistic cinema side walls (acoustic rib columns + warm wall sconces + EXIT signs),
  * sloped acoustic ceiling beams, and front stage plinth.
  */
@@ -438,32 +476,58 @@ function drawCurvedScreen(ctx, cam, width, height, movieTitle, screenImageEl, mo
   return null;
 }
 
-function getSeatColors(seatId, { isOccupied, isSelected, isPreview, inBestZone }) {
+function getSeatColors(seatId, { isOccupied, isSelected, isPreview, inBestZone, mode = 'hall' }) {
+  // In first-person Seat POV, render surrounding front seats in dark cinema leather silhouette
+  // catching soft screen light along their headrests (matching realistic darkened auditorium POV)
+  if (mode === 'seat') {
+    if (isSelected) {
+      return {
+        back: '#143322',
+        top: '#1d4d32',
+        base: '#0a1911',
+        arm: '#0e2418',
+        stroke: 'rgba(74, 222, 128, 0.35)',
+        rim: 'rgba(134, 239, 172, 0.45)',
+      };
+    }
+    return {
+      back: '#14090c',
+      top: '#241016',
+      base: '#080507',
+      arm: '#0d0709',
+      stroke: 'rgba(255, 255, 255, 0.05)',
+      rim: 'rgba(248, 113, 113, 0.18)',
+    };
+  }
+
   if (isSelected) {
+    return {
+      back: '#ef4444',
+      top: '#f87171',
+      base: '#991b1b',
+      arm: '#7f1d1d',
+      stroke: '#fee2e2',
+      rim: 'rgba(254, 202, 202, 0.55)',
+    };
+  }
+  if (isPreview) {
     return {
       back: '#22c55e',
       top: '#4ade80',
       base: '#15803d',
       arm: '#166534',
-      stroke: '#dcfce7',
-    };
-  }
-  if (isPreview) {
-    return {
-      back: '#f59e0b',
-      top: '#fde047',
-      base: '#b45309',
-      arm: '#92400e',
       stroke: '#ffffff',
+      rim: 'rgba(220, 252, 231, 0.65)',
     };
   }
   if (isOccupied) {
     return {
-      back: '#27272e',
-      top: '#32323c',
-      base: '#18181d',
-      arm: '#1f2029',
-      stroke: 'rgba(255,255,255,0.06)',
+      back: '#1c1d24',
+      top: '#272933',
+      base: '#111217',
+      arm: '#15161d',
+      stroke: 'rgba(255,255,255,0.05)',
+      rim: null,
     };
   }
   if (inBestZone) {
@@ -473,19 +537,22 @@ function getSeatColors(seatId, { isOccupied, isSelected, isPreview, inBestZone }
       base: '#92400e',
       arm: '#78350f',
       stroke: 'rgba(254, 240, 138, 0.45)',
+      rim: 'rgba(254, 240, 138, 0.45)',
     };
   }
   return {
-    back: '#cbd5e1',
-    top: '#f8fafc',
+    back: '#e2e8f0',
+    top: '#ffffff',
     base: '#64748b',
     arm: '#475569',
     stroke: 'rgba(15, 23, 42, 0.45)',
+    rim: 'rgba(255, 255, 255, 0.4)',
   };
 }
 
 /**
- * Draws stadium tier concrete risers, glowing step LED strips, and balcony divider rail.
+ * Draws stadium tier concrete risers, glowing step LED strips, balcony divider rail,
+ * and bold row letters along both sides of the center aisle.
  */
 function drawTierRisers(ctx, cam, width, height, mode) {
   for (let rIdx = 0; rIdx < SEAT_ROWS.length; rIdx++) {
@@ -495,14 +562,14 @@ function drawTierRisers(ctx, cam, width, height, mode) {
     const zFrontEdge = rowCenter.z - 0.64;
     const zBackEdge = rowCenter.z + 0.68;
 
-    // Stepped deck floor for this row
+    // Stepped deck floor for this row (darker in Seat POV)
     const deckQuad = [
       projectPoint({ x: -7.5, y: rowCenter.y, z: zFrontEdge }, cam, width, height),
       projectPoint({ x: 7.5, y: rowCenter.y, z: zFrontEdge }, cam, width, height),
       projectPoint({ x: 7.5, y: rowCenter.y, z: zBackEdge }, cam, width, height),
       projectPoint({ x: -7.5, y: rowCenter.y, z: zBackEdge }, cam, width, height),
     ];
-    drawPolygon(ctx, deckQuad, '#11121c', 'rgba(255,255,255,0.03)', 0.6);
+    drawPolygon(ctx, deckQuad, mode === 'seat' ? '#060609' : '#11121c', 'rgba(255,255,255,0.025)', 0.6);
 
     // Vertical riser face
     const riserFace = [
@@ -511,26 +578,35 @@ function drawTierRisers(ctx, cam, width, height, mode) {
       projectPoint({ x: 7.5, y: prevY, z: zFrontEdge }, cam, width, height),
       projectPoint({ x: -7.5, y: prevY, z: zFrontEdge }, cam, width, height),
     ];
-    drawPolygon(ctx, riserFace, '#090a10', null);
+    drawPolygon(ctx, riserFace, mode === 'seat' ? '#040406' : '#090a10', null);
 
     // Glowing amber aisle step strip
     const leftEdge = projectPoint({ x: -0.58, y: rowCenter.y + 0.03, z: zFrontEdge + 0.05 }, cam, width, height);
     const rightEdge = projectPoint({ x: 0.58, y: rowCenter.y + 0.03, z: zFrontEdge + 0.05 }, cam, width, height);
     if (leftEdge && rightEdge) {
-      ctx.strokeStyle = 'rgba(232, 181, 77, 0.45)';
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = mode === 'seat' ? 'rgba(232, 181, 77, 0.2)' : 'rgba(232, 181, 77, 0.45)';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(leftEdge.x, leftEdge.y);
       ctx.lineTo(rightEdge.x, rightEdge.y);
       ctx.stroke();
+    }
 
-      if (mode === 'hall') {
-        ctx.fillStyle = 'rgba(248, 250, 252, 0.9)';
-        ctx.font = '700 10px "IBM Plex Mono", monospace';
+    // Bold aisle row letters on BOTH sides of center aisle when orbiting in Hall view
+    if (mode === 'hall') {
+      const leftAisleMarker = projectPoint({ x: -0.62, y: rowCenter.y + 0.06, z: rowCenter.z - 0.1 }, cam, width, height);
+      const rightAisleMarker = projectPoint({ x: 0.62, y: rowCenter.y + 0.06, z: rowCenter.z - 0.1 }, cam, width, height);
+      [leftAisleMarker, rightAisleMarker].forEach((pt) => {
+        if (!pt || pt.depth > 22) return;
+        const fontPx = Math.max(9, Math.min(14, Math.round(135 / pt.depth)));
+        ctx.save();
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.94)';
+        ctx.font = `800 ${fontPx}px "IBM Plex Mono", monospace`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(rowMeta.row, (leftEdge.x + rightEdge.x) * 0.5, leftEdge.y - 5);
-      }
+        ctx.fillText(rowMeta.row, pt.x, pt.y);
+        ctx.restore();
+      });
     }
 
     // Balcony glass parapet railing in front of Row G (idx 6)
@@ -701,11 +777,17 @@ export function renderAuditoriumScene({
 }) {
   if (!ctx || width <= 0 || height <= 0) return { screenRect: null, seatHitboxes: [] };
 
-  // Background atmosphere
+  // Background atmosphere (Seat POV stays deep pitch-dark like a real darkened theatre)
   const bg = ctx.createLinearGradient(0, 0, 0, height);
-  bg.addColorStop(0, '#040407');
-  bg.addColorStop(0.5, '#090a11');
-  bg.addColorStop(1, '#040406');
+  if (mode === 'seat') {
+    bg.addColorStop(0, '#010102');
+    bg.addColorStop(0.55, '#040407');
+    bg.addColorStop(1, '#020203');
+  } else {
+    bg.addColorStop(0, '#040407');
+    bg.addColorStop(0.5, '#090a11');
+    bg.addColorStop(1, '#040406');
+  }
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
 
@@ -765,6 +847,7 @@ export function renderAuditoriumScene({
       isSelected: selectedSet.has(seatId),
       isPreview: seatId === previewSeat,
       inBestZone: isBestViewZoneSeat(seatId),
+      mode,
     });
 
     // Seat cushion base
@@ -774,19 +857,19 @@ export function renderAuditoriumScene({
       projectPoint({ x: pos.x + seatW, y: pos.y + 0.2, z: pos.z + 0.14 }, cam, width, height),
       projectPoint({ x: pos.x - seatW, y: pos.y + 0.2, z: pos.z + 0.14 }, cam, width, height),
     ];
-    // High backrest facing screen (-Z)
+    // High rounded backrest facing screen (-Z)
     const backPts = [
-      projectPoint({ x: pos.x - seatW, y: pos.y + 0.9, z: pos.z + 0.15 }, cam, width, height),
-      projectPoint({ x: pos.x + seatW, y: pos.y + 0.9, z: pos.z + 0.15 }, cam, width, height),
+      projectPoint({ x: pos.x - seatW, y: pos.y + 0.92, z: pos.z + 0.15 }, cam, width, height),
+      projectPoint({ x: pos.x + seatW, y: pos.y + 0.92, z: pos.z + 0.15 }, cam, width, height),
       projectPoint({ x: pos.x + seatW, y: pos.y + 0.18, z: pos.z + 0.14 }, cam, width, height),
       projectPoint({ x: pos.x - seatW, y: pos.y + 0.18, z: pos.z + 0.14 }, cam, width, height),
     ];
-    // Headrest pad
+    // Rounded headrest pillow pad
     const headPts = [
-      projectPoint({ x: pos.x - seatW * 0.86, y: pos.y + 0.9, z: pos.z + 0.14 }, cam, width, height),
-      projectPoint({ x: pos.x + seatW * 0.86, y: pos.y + 0.9, z: pos.z + 0.14 }, cam, width, height),
-      projectPoint({ x: pos.x + seatW * 0.86, y: pos.y + 0.72, z: pos.z + 0.14 }, cam, width, height),
-      projectPoint({ x: pos.x - seatW * 0.86, y: pos.y + 0.72, z: pos.z + 0.14 }, cam, width, height),
+      projectPoint({ x: pos.x - seatW * 0.84, y: pos.y + 0.94, z: pos.z + 0.13 }, cam, width, height),
+      projectPoint({ x: pos.x + seatW * 0.84, y: pos.y + 0.94, z: pos.z + 0.13 }, cam, width, height),
+      projectPoint({ x: pos.x + seatW * 0.84, y: pos.y + 0.72, z: pos.z + 0.14 }, cam, width, height),
+      projectPoint({ x: pos.x - seatW * 0.84, y: pos.y + 0.72, z: pos.z + 0.14 }, cam, width, height),
     ];
     // Left & right padded armrests
     const leftArm = [
@@ -808,8 +891,8 @@ export function renderAuditoriumScene({
     if (!cameraInFrontOfSeat && (isOccupied || isViewerSeat)) {
       drawSeatedPerson(ctx, pos, cam, width, height, { isViewer: isViewerSeat, seatId });
     }
-    drawPolygon(ctx, backPts, colors.back, colors.stroke, seatId === previewSeat ? 2 : 0.8);
-    drawPolygon(ctx, headPts, colors.top, null);
+    drawRoundedChairPolygon(ctx, backPts, colors.back, colors.stroke, seatId === previewSeat && mode === 'hall' ? 2 : 0.8);
+    drawRoundedChairPolygon(ctx, headPts, colors.top, null, 0.8, colors.rim);
     drawPolygon(ctx, leftArm, colors.arm, null);
     drawPolygon(ctx, rightArm, colors.arm, null);
     if (cameraInFrontOfSeat && (isOccupied || isViewerSeat)) {

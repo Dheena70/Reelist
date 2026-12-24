@@ -3,6 +3,7 @@ import {
   Eye,
   Compass,
   Maximize2,
+  Minimize2,
   Sparkles,
   Play,
   RotateCcw,
@@ -108,6 +109,7 @@ export default function ScreenSeatPreview({
   seatViewDimension,
   onSeatViewDimensionChange,
   onRequestSeatView,
+  onRequestHallView,
 }) {
   const metrics = computeSeatViewMetrics(seatId);
   const badgeStyle = COMFORT_COLORS[metrics.comfortLevel] || COMFORT_COLORS.good;
@@ -130,6 +132,11 @@ export default function ScreenSeatPreview({
   const [trailerLoaded, setTrailerLoaded] = useState(false);
   const [trailerSlowFallback, setTrailerSlowFallback] = useState(false);
 
+  const [dragRefState] = [null];
+  void dragRefState;
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const stageRef = useRef(null);
   const canvasRef = useRef(null);
   const imageRef = useRef(null);
   const currentCamRef = useRef(
@@ -259,6 +266,34 @@ export default function ScreenSeatPreview({
       if (frameId !== null) window.cancelAnimationFrame(frameId);
     };
   }, [cameraMode, hallOrbit, lookOffset, metrics.seatId, imageVersion, is2DSeatView, paintFrame]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement === stageRef.current));
+      if (!is2DSeatView) paintFrame(currentCamRef.current);
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, [is2DSeatView, paintFrame]);
+
+  const handleToggleFullscreen = async () => {
+    const el = stageRef.current;
+    if (!el) return;
+    try {
+      if (document.fullscreenElement === el && document.exitFullscreen) {
+        await document.exitFullscreen();
+        return;
+      }
+      if (!document.fullscreenElement && typeof el.requestFullscreen === 'function') {
+        await el.requestFullscreen();
+        return;
+      }
+    } catch {
+      // Fallback to CSS expanded stage below
+    }
+    setIsFullscreen((prev) => !prev);
+  };
 
   // Repaint on container resize
   useEffect(() => {
@@ -509,12 +544,13 @@ export default function ScreenSeatPreview({
 
       {/* Interactive 2D / 3D Seat View Stage */}
       <div
-        className={`seat-canvas-stage ${fullStage ? 'seat-canvas-stage--full' : ''}`}
+        ref={stageRef}
+        className={`seat-canvas-stage ${fullStage ? 'seat-canvas-stage--full' : ''} ${isFullscreen ? 'is-stage-fullscreen' : ''}`}
         style={{
           position: 'relative',
-          borderRadius: '10px',
+          borderRadius: isFullscreen ? '0' : '10px',
           overflow: 'hidden',
-          background: '#050508',
+          background: '#030305',
           border: movieDimension === '3D' ? '1px solid rgba(56, 189, 248, 0.35)' : '1px solid rgba(255, 255, 255, 0.09)',
           touchAction: is2DSeatView ? 'auto' : 'none',
           cursor: is2DSeatView || playingTrailer ? 'default' : cameraMode === 'hall' ? 'grab' : 'move',
@@ -859,62 +895,110 @@ export default function ScreenSeatPreview({
           </div>
         )}
 
-        {/* Top-Right Quick Controls: Sit in Seat POV + Trailer + Reset View */}
-        <div
-          style={{
-            position: 'absolute',
-            top: '8px',
-            right: '8px',
-            display: 'flex',
-            gap: '6px',
-            zIndex: 9,
-          }}
-        >
-          {cameraMode === 'hall' && onRequestSeatView && (
+        {/* Top-Left In-Stage Seat | Hall Switcher Pill (seats.movies style) */}
+        {(onRequestSeatView || onRequestHallView) && (
+          <div
+            role="group"
+            aria-label="Stage POV toggle"
+            style={{
+              position: 'absolute',
+              top: '10px',
+              left: '10px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '2px',
+              padding: '3px',
+              borderRadius: '999px',
+              background: 'rgba(11, 11, 16, 0.85)',
+              border: '1px solid rgba(255, 255, 255, 0.14)',
+              backdropFilter: 'blur(8px)',
+              zIndex: 10,
+            }}
+          >
             <button
               type="button"
-              onClick={onRequestSeatView}
+              aria-pressed={cameraMode === 'seat'}
+              onClick={() => onRequestSeatView?.()}
               style={{
+                border: 'none',
                 borderRadius: '999px',
-                padding: '5px 11px',
+                padding: '4px 10px',
                 fontSize: '11px',
                 fontWeight: 800,
-                background: 'rgba(232, 181, 77, 0.92)',
-                border: '1px solid rgba(254, 240, 138, 0.7)',
-                color: '#090a0f',
                 cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '5px',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.35)',
+                gap: '4px',
+                background: cameraMode === 'seat' ? '#f8fafc' : 'transparent',
+                color: cameraMode === 'seat' ? '#090a0f' : '#cbd5e1',
               }}
             >
               <Eye size={11} />
-              <span>Sit in {metrics.seatId}</span>
+              <span>Seat</span>
             </button>
-          )}
-          <button
-            type="button"
-            onClick={handlePlayTrailer}
-            disabled={loadingTrailer}
-            style={{
-              background: playingTrailer ? '#e8b54d' : 'rgba(11,11,15,0.78)',
-              color: playingTrailer ? '#0b0b0f' : '#f3f1ea',
-              border: '1px solid rgba(232,181,77,0.45)',
-              borderRadius: '999px',
-              padding: '4px 10px',
-              fontSize: '11px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
-              backdropFilter: 'blur(6px)',
-            }}
-          >
-            <Play size={11} fill="currentColor" />
-            <span>{loadingTrailer ? 'Loading...' : playingTrailer ? 'Stop Trailer' : 'Trailer'}</span>
-          </button>
+            <button
+              type="button"
+              aria-pressed={cameraMode === 'hall'}
+              onClick={() => onRequestHallView?.()}
+              style={{
+                border: 'none',
+                borderRadius: '999px',
+                padding: '4px 10px',
+                fontSize: '11px',
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                background: cameraMode === 'hall' ? '#f8fafc' : 'transparent',
+                color: cameraMode === 'hall' ? '#090a0f' : '#cbd5e1',
+              }}
+            >
+              <Building2 size={11} />
+              <span>Hall</span>
+            </button>
+          </div>
+        )}
+
+        {/* Top-Right In-Stage Selected Seat Chips + Reset Camera */}
+        <div
+          style={{
+            position: 'absolute',
+            top: '10px',
+            right: '10px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '5px',
+            zIndex: 10,
+          }}
+        >
+          {(selectedSeats.length > 0 ? selectedSeats.slice(0, 4) : [metrics.seatId]).map((sid) => {
+            const isAct = sid === metrics.seatId;
+            return (
+              <button
+                key={`hud_${sid}`}
+                type="button"
+                onClick={() => {
+                  onSelectSeat?.(sid);
+                  onRequestSeatView?.();
+                }}
+                title={`View from seat ${sid}`}
+                style={{
+                  borderRadius: '999px',
+                  padding: '4px 9px',
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  border: isAct ? '1px solid #4ade80' : '1px solid rgba(255,255,255,0.18)',
+                  background: isAct ? '#22c55e' : 'rgba(11,11,16,0.82)',
+                  color: isAct ? '#052e16' : '#e2e8f0',
+                  backdropFilter: 'blur(6px)',
+                }}
+              >
+                {sid}
+              </button>
+            );
+          })}
 
           <button
             type="button"
@@ -925,7 +1009,7 @@ export default function ScreenSeatPreview({
             title="Reset 3D camera angle"
             aria-label="Reset 3D camera"
             style={{
-              background: 'rgba(11,11,15,0.78)',
+              background: 'rgba(11,11,16,0.82)',
               color: '#cbd5e1',
               border: '1px solid rgba(255,255,255,0.16)',
               borderRadius: '999px',
@@ -941,24 +1025,80 @@ export default function ScreenSeatPreview({
           </button>
         </div>
 
+        {/* Bottom-Right In-Stage Trailer & Fullscreen Controls (seats.movies style) */}
+        <div
+          style={{
+            position: 'absolute',
+            bottom: '10px',
+            right: '10px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            zIndex: 10,
+          }}
+        >
+          <button
+            type="button"
+            onClick={handlePlayTrailer}
+            disabled={loadingTrailer}
+            style={{
+              background: playingTrailer ? '#e8b54d' : 'rgba(11,11,16,0.85)',
+              color: playingTrailer ? '#0b0b0f' : '#f3f1ea',
+              border: '1px solid rgba(232,181,77,0.45)',
+              borderRadius: '999px',
+              padding: '5px 11px',
+              fontSize: '11px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              backdropFilter: 'blur(6px)',
+            }}
+          >
+            <Play size={11} fill="currentColor" />
+            <span>{loadingTrailer ? 'Loading...' : playingTrailer ? 'Stop Trailer' : 'Trailer'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleToggleFullscreen}
+            title={isFullscreen ? 'Exit fullscreen' : 'Expand stage fullscreen'}
+            aria-label={isFullscreen ? 'Exit fullscreen' : 'Expand stage fullscreen'}
+            style={{
+              background: 'rgba(11,11,16,0.85)',
+              color: '#f3f1ea',
+              border: '1px solid rgba(255,255,255,0.18)',
+              borderRadius: '999px',
+              width: '28px',
+              height: '28px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              backdropFilter: 'blur(6px)',
+            }}
+          >
+            {isFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+          </button>
+        </div>
+
         {/* Bottom Caption inside 2D / 3D stage */}
         <div
           style={{
             position: 'absolute',
-            bottom: '8px',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            maxWidth: 'calc(100% - 16px)',
+            bottom: '10px',
+            left: '10px',
+            maxWidth: 'calc(100% - 160px)',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             background: 'rgba(11,11,15,0.78)',
             border: '1px solid rgba(255,255,255,0.1)',
             borderRadius: '999px',
-            padding: '3px 10px',
+            padding: '4px 10px',
             fontSize: '10.5px',
             color: '#cbd5e1',
-            whiteSpace: 'normal',
-            textAlign: 'center',
+            whiteSpace: 'nowrap',
             pointerEvents: 'none',
             zIndex: 5,
             backdropFilter: 'blur(6px)',
@@ -968,7 +1108,7 @@ export default function ScreenSeatPreview({
             ? '3D Theatre • Drag to turn view, tap any seat to pick'
             : is2DSeatView
             ? `Your view from ${metrics.seatId} (2D Simple View)`
-            : `Your view from ${metrics.seatId} (3D Hall View) — drag to look`}
+            : `Your view from ${metrics.seatId} — drag to look around`}
         </div>
       </div>
 

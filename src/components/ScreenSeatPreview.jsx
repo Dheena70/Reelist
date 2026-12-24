@@ -132,11 +132,12 @@ export default function ScreenSeatPreview({
   const [trailerLoaded, setTrailerLoaded] = useState(false);
   const [trailerSlowFallback, setTrailerSlowFallback] = useState(false);
 
-  const [dragRefState] = [null];
-  void dragRefState;
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [webglReady, setWebglReady] = useState(false);
 
   const stageRef = useRef(null);
+  const webglHostRef = useRef(null);
+  const webglCtrlRef = useRef(null);
   const canvasRef = useRef(null);
   const imageRef = useRef(null);
   const currentCamRef = useRef(
@@ -191,6 +192,12 @@ export default function ScreenSeatPreview({
 
   const paintFrame = useCallback(
     (camPose) => {
+      if (webglCtrlRef.current && typeof webglCtrlRef.current.renderPose === 'function') {
+        const result = webglCtrlRef.current.renderPose(camPose);
+        if (result?.screenRect) setScreenRect(result.screenRect);
+        return;
+      }
+
       const canvas = canvasRef.current;
       if (!canvas || typeof canvas.getContext !== 'function') return;
       const ctx = canvas.getContext('2d');
@@ -198,7 +205,7 @@ export default function ScreenSeatPreview({
 
       const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
       const cssW = canvas.clientWidth || (fullStage ? 720 : 380);
-      const cssH = canvas.clientHeight || (fullStage ? 360 : 210);
+      const cssH = canvas.clientHeight || (fullStage ? 430 : 210);
       if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
         canvas.width = Math.round(cssW * dpr);
         canvas.height = Math.round(cssH * dpr);
@@ -227,6 +234,82 @@ export default function ScreenSeatPreview({
     },
     [cameraMode, fullStage, metrics.seatId, movie?.name, movie?.title, movieDimension, occupiedSeats, selectedSeats]
   );
+
+  // Lazy-mount Three.js WebGL 3D cinema engine when stage is in 3D mode
+  useEffect(() => {
+    if (is2DSeatView || !webglHostRef.current) {
+      if (webglCtrlRef.current) {
+        webglCtrlRef.current.dispose();
+        webglCtrlRef.current = null;
+        setWebglReady(false);
+      }
+      return undefined;
+    }
+
+    let disposed = false;
+    import('../utils/cinema3dWebgl.js')
+      .then(({ createCinema3dController }) => {
+        if (disposed || !webglHostRef.current) return;
+        const ctrl = createCinema3dController(webglHostRef.current);
+        if (!ctrl) {
+          setWebglReady(false);
+          return;
+        }
+        webglCtrlRef.current = ctrl;
+        setWebglReady(true);
+        ctrl.applySceneState({
+          mode: cameraMode,
+          movieTitle: movie?.title || movie?.name || '4K LASER PROJECTION',
+          movieDimension,
+          screenImageUrl: screenImage,
+          occupiedSeats,
+          selectedSeats,
+          previewSeat: metrics.seatId,
+          onReady: () => {
+            if (!disposed && webglCtrlRef.current) {
+              const res = webglCtrlRef.current.renderPose(currentCamRef.current);
+              if (res?.screenRect) setScreenRect(res.screenRect);
+            }
+          },
+        });
+        paintFrame(currentCamRef.current);
+      })
+      .catch(() => {
+        if (!disposed) setWebglReady(false);
+      });
+
+    return () => {
+      disposed = true;
+      if (webglCtrlRef.current) {
+        webglCtrlRef.current.dispose();
+        webglCtrlRef.current = null;
+      }
+      setWebglReady(false);
+    };
+    // Mount once per 2D/3D stage toggle; state updates sync below
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [is2DSeatView]);
+
+  // Keep WebGL scene materials, lighting & screen synced with active seat/mode/movie
+  useEffect(() => {
+    if (is2DSeatView || !webglCtrlRef.current) return;
+    webglCtrlRef.current.applySceneState({
+      mode: cameraMode,
+      movieTitle: movie?.title || movie?.name || '4K LASER PROJECTION',
+      movieDimension,
+      screenImageUrl: screenImage,
+      occupiedSeats,
+      selectedSeats,
+      previewSeat: metrics.seatId,
+      onReady: () => {
+        if (webglCtrlRef.current) {
+          const res = webglCtrlRef.current.renderPose(currentCamRef.current);
+          if (res?.screenRect) setScreenRect(res.screenRect);
+        }
+      },
+    });
+    paintFrame(currentCamRef.current);
+  }, [is2DSeatView, webglReady, cameraMode, movie?.title, movie?.name, movieDimension, screenImage, occupiedSeats, selectedSeats, metrics.seatId, paintFrame]);
 
   // Smooth fly-in animation when switching mode, seat, or orbit angles
   useEffect(() => {
@@ -347,12 +430,17 @@ export default function ScreenSeatPreview({
     dragRef.current.active = false;
     e.currentTarget.releasePointerCapture?.(e.pointerId);
 
-    // Click in 3D Hall mode picks the clicked seat
-    if (!wasMoved && cameraMode === 'hall' && canvasRef.current) {
-      const rect = canvasRef.current.getBoundingClientRect();
-      const px = e.clientX - rect.left;
-      const py = e.clientY - rect.top;
-      const hitSeatId = hitTestAuditoriumSeat(hitboxesRef.current, px, py);
+    // Click in 3D Hall mode picks the clicked seat (WebGL raycast first, 2D hitbox fallback)
+    if (!wasMoved && cameraMode === 'hall') {
+      let hitSeatId = null;
+      if (webglCtrlRef.current && typeof webglCtrlRef.current.pickSeatAtClientPoint === 'function') {
+        hitSeatId = webglCtrlRef.current.pickSeatAtClientPoint(e.clientX, e.clientY);
+      } else if (canvasRef.current) {
+        const rect = canvasRef.current.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        hitSeatId = hitTestAuditoriumSeat(hitboxesRef.current, px, py);
+      }
       if (hitSeatId) {
         if (onToggleSeat && !occupiedSeats.includes(hitSeatId)) {
           onToggleSeat(hitSeatId);
@@ -508,39 +596,6 @@ export default function ScreenSeatPreview({
           </span>
         </div>
       </div>
-
-      {/* Selected seats switcher chips (if multiple seats chosen) */}
-      {selectedSeats.length > 0 && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '11px', color: '#94a3b8' }}>Jump to seat:</span>
-          {selectedSeats.map((sid) => {
-            const isActive = sid === metrics.seatId;
-            return (
-              <button
-                key={sid}
-                type="button"
-                onClick={() => {
-                  onSelectSeat?.(sid);
-                  onRequestSeatView?.();
-                }}
-                title={`Sit in seat ${sid} for first-person POV`}
-                style={{
-                  borderRadius: '999px',
-                  padding: '2px 9px',
-                  fontSize: '11px',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                  border: isActive ? '1px solid #4ade80' : '1px solid rgba(34,197,94,0.35)',
-                  background: isActive ? '#22c55e' : 'rgba(34,197,94,0.14)',
-                  color: isActive ? '#052e16' : '#86efac',
-                }}
-              >
-                {sid}
-              </button>
-            );
-          })}
-        </div>
-      )}
 
       {/* Interactive 2D / 3D Seat View Stage */}
       <div
@@ -786,14 +841,26 @@ export default function ScreenSeatPreview({
             </div>
           </div>
         ) : (
-          <canvas
-            ref={canvasRef}
-            style={{
-              width: '100%',
-              height: '100%',
-              display: 'block',
-            }}
-          />
+          <>
+            <div
+              ref={webglHostRef}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                display: webglReady ? 'block' : 'none',
+              }}
+            />
+            <canvas
+              ref={canvasRef}
+              style={{
+                width: '100%',
+                height: '100%',
+                display: webglReady ? 'none' : 'block',
+              }}
+            />
+          </>
         )}
 
         {/* In-screen Trailer Player overlay in 3D Seat POV */}
@@ -1112,7 +1179,7 @@ export default function ScreenSeatPreview({
         </div>
       </div>
 
-      {/* Score Ring + Comfort Verdict Strip */}
+      {/* Score Ring + Comfort Verdict Strip (with quick seat switcher pills) */}
       <div
         style={{
           padding: '8px 12px',
@@ -1126,6 +1193,7 @@ export default function ScreenSeatPreview({
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: '10px',
+          flexWrap: 'wrap',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -1140,9 +1208,39 @@ export default function ScreenSeatPreview({
             </div>
           </div>
         </div>
-        <span style={{ fontSize: '11px', color: '#cbd5e1', fontWeight: 700 }}>
-          {metrics.viewScore}/100 View Score
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+          {selectedSeats.length > 0 ? (
+            selectedSeats.map((sid) => {
+              const isAct = sid === metrics.seatId;
+              return (
+                <button
+                  key={`score_${sid}`}
+                  type="button"
+                  onClick={() => {
+                    onSelectSeat?.(sid);
+                    onRequestSeatView?.();
+                  }}
+                  style={{
+                    borderRadius: '7px',
+                    padding: '4px 10px',
+                    fontSize: '11.5px',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    border: isAct ? '1px solid #4ade80' : '1px solid rgba(255,255,255,0.16)',
+                    background: isAct ? '#22c55e' : 'rgba(255,255,255,0.06)',
+                    color: isAct ? '#052e16' : '#e2e8f0',
+                  }}
+                >
+                  {sid}
+                </button>
+              );
+            })
+          ) : (
+            <span style={{ fontSize: '11px', color: '#cbd5e1', fontWeight: 700 }}>
+              {metrics.viewScore}/100 View Score
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Simple Seat Comfort Info */}

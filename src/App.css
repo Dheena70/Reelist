@@ -9615,11 +9615,11 @@ body {
 }
 
 .seat-canvas-stage {
-  height: 228px;
+  height: 240px;
 }
 
 .seat-canvas-stage--full {
-  height: 360px;
+  height: 430px;
 }
 
 .seat-telemetry-grid {
@@ -9892,11 +9892,11 @@ body {
   }
 
   .seat-canvas-stage {
-    height: 195px;
+    height: 205px;
   }
 
   .seat-canvas-stage--full {
-    height: 255px;
+    height: 335px;
   }
 
   .snack-combo-card {

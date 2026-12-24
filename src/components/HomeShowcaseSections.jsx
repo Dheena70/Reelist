@@ -14,16 +14,23 @@ import {
 import { tmdb, posterUrl, getLanguageLabel } from '../api/tmdb.js';
 import { LIVE_EVENTS } from '../data/events.js';
 import { resolveCityRunningMovies } from '../data/cityRunningMovies.js';
+import { filterMoviesBySelections } from '../data/movieFilters.js';
 import MovieCard from './MovieCard.jsx';
 
-function pickRecommendedMovies(theaterMovies, trendingMovies, cityDetails, stateDetails) {
+function pickRecommendedMovies(theaterMovies, trendingMovies, cityDetails, stateDetails, filters = {}) {
   const pool = [...(theaterMovies || []), ...(trendingMovies || [])];
-  if (!cityDetails?.id) {
-    // When no city is picked yet, show current top Indian theatrical releases instead of older general feed items
-    return resolveCityRunningMovies({ id: 'chennai', name: 'Chennai' }, stateDetails, pool).slice(0, 5);
-  }
-  const resolved = resolveCityRunningMovies(cityDetails, stateDetails, pool);
-  return resolved.slice(0, 6);
+  const base = !cityDetails?.id
+    ? resolveCityRunningMovies({ id: 'chennai', name: 'Chennai' }, stateDetails, pool)
+    : resolveCityRunningMovies(cityDetails, stateDetails, pool);
+
+  const hasFilters = (filters.languages?.length || 0) > 0 || (filters.genreIds?.length || 0) > 0;
+  const filtered = hasFilters
+    ? filterMoviesBySelections(base, {
+        languages: filters.languages || [],
+        genreIds: filters.genreIds || [],
+      })
+    : base;
+  return filtered.slice(0, cityDetails?.id ? 6 : 5);
 }
 
 export default function HomeShowcaseSections({
@@ -31,6 +38,9 @@ export default function HomeShowcaseSections({
   loadingTrending = false,
   cityDetails,
   stateDetails,
+  selectedLanguages = [],
+  selectedGenreIds = [],
+  onClearFilters,
   currentUser,
   onSelectMovie,
   onOpenShowtimes,
@@ -63,9 +73,15 @@ export default function HomeShowcaseSections({
     };
   }, [cityDetails?.id]);
 
+  const hasActiveFilters = selectedLanguages.length > 0 || selectedGenreIds.length > 0;
+
   const recommendedMovies = useMemo(
-    () => pickRecommendedMovies(theaterPicks, trendingMovies, cityDetails, stateDetails),
-    [theaterPicks, trendingMovies, cityDetails, stateDetails]
+    () =>
+      pickRecommendedMovies(theaterPicks, trendingMovies, cityDetails, stateDetails, {
+        languages: selectedLanguages,
+        genreIds: selectedGenreIds,
+      }),
+    [theaterPicks, trendingMovies, cityDetails, stateDetails, selectedLanguages, selectedGenreIds]
   );
 
   const musicEvents = useMemo(
@@ -143,6 +159,15 @@ export default function HomeShowcaseSections({
         <div className="home-recommended-grid">
           {loadingTrending && recommendedMovies.length === 0 ? (
             <p style={{ color: '#94a3b8', fontSize: '13px' }}>Loading recommended movies...</p>
+          ) : recommendedMovies.length === 0 && hasActiveFilters ? (
+            <div style={{ gridColumn: '1 / -1', padding: '1rem', borderRadius: '10px', background: 'rgba(255,255,255,0.03)', border: '1px dashed rgba(255,255,255,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+              <span style={{ color: '#cbd5e1', fontSize: '13px' }}>No recommended movies match those selected filters.</span>
+              {onClearFilters && (
+                <button type="button" className="btn-outline" onClick={onClearFilters} style={{ padding: '5px 12px', fontSize: '12px' }}>
+                  Clear Filters
+                </button>
+              )}
+            </div>
           ) : (
             recommendedMovies.map((movie, idx) => (
               <MovieCard

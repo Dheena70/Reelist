@@ -1454,48 +1454,29 @@ export default function App() {
                       />
                     </Suspense>
                   ) : activeSection === 'trending' && currentUser && mediaType === 'movie' ? (
-                    <HomeShowcaseSections
-                      trendingMovies={displayedCatalogMovies}
-                      loadingTrending={loading}
-                      cityDetails={selectedCityDetails}
-                      stateDetails={activeState}
-                      currentUser={currentUser}
-                      onSelectMovie={handleSelectMovie}
-                      onOpenShowtimes={handleOpenShowtimes}
-                      onSeeAllMovies={() => {
-                        setBoardInitialMode('movies_grid');
-                        setActiveSection('now_playing');
-                        setMediaType('movie');
-                        pushPathRoute(selectedCityId ? `/movies/${selectedCityId}` : '/in-theatres');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      onOpenStream={() => {
-                        setActiveSection('stream');
-                        setMediaType('movie');
-                        pushPathRoute('/stream');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      onOpenEventsCategory={(catId) => {
-                        setEventsFilterCategory(catId || 'all');
-                        setEventsPreselectId(null);
-                        setActiveSection('events');
-                        setMediaType('movie');
-                        pushPathRoute('/events');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      onOpenEventBooking={(evt) => {
-                        setEventsFilterCategory(evt?.category || 'all');
-                        setEventsPreselectId(evt?.id || null);
-                        setActiveSection('events');
-                        setMediaType('movie');
-                        pushPathRoute('/events');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                    />
-                  ) : currentUser && mediaType === 'movie' ? (
                     <div>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '0.65rem', flexWrap: 'wrap' }}>
-                        <div className="bms-lang-strip" role="group" aria-label="Quick language filter">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          className={`bms-mobile-filter-toggle ${mobileHomeFiltersOpen ? 'is-open' : ''}`}
+                          onClick={() => setMobileHomeFiltersOpen((v) => !v)}
+                          aria-expanded={mobileHomeFiltersOpen}
+                        >
+                          <SlidersHorizontal size={13} />
+                          <span>
+                            Filters{selectedLanguagesList.length + catalogGenreIds.length + catalogFormats.length > 0
+                              ? ` (${selectedLanguagesList.length + catalogGenreIds.length + catalogFormats.length})`
+                              : ''}
+                          </span>
+                          <ChevronDown
+                            size={13}
+                            style={{
+                              transform: mobileHomeFiltersOpen ? 'rotate(180deg)' : 'none',
+                              transition: 'transform 0.15s ease',
+                            }}
+                          />
+                        </button>
+                        <div className="bms-lang-strip" role="group" aria-label="Quick language filter" style={{ flex: '1 1 auto' }}>
                           {MOVIE_LANGUAGE_CHIPS.map((lang) => {
                             const isActive = selectedLanguagesList.includes(lang.code);
                             return (
@@ -1511,9 +1492,87 @@ export default function App() {
                             );
                           })}
                         </div>
+                      </div>
+
+                      <div className={`bms-catalog-layout ${mobileHomeFiltersOpen ? 'is-filters-open' : ''}`}>
+                        {mobileHomeFiltersOpen && (
+                          <MovieFiltersSidebar
+                            selectedLanguages={selectedLanguagesList}
+                            onToggleLanguage={toggleCatalogLangChip}
+                            onClearLanguages={() => setCatalogLanguage('all')}
+                            selectedGenreIds={catalogGenreIds}
+                            onToggleGenre={toggleCatalogGenreChip}
+                            onClearGenres={() => setCatalogGenreIds([])}
+                            selectedFormats={catalogFormats}
+                            onToggleFormat={toggleCatalogFormatChip}
+                            onClearFormats={() => setCatalogFormats([])}
+                            onClearAll={resetCatalogFilters}
+                            mobileOpen={mobileHomeFiltersOpen}
+                            browseCinemasLabel={selectedCityShort ? `Browse Cinemas (${selectedCityShort})` : 'Browse by Cinemas'}
+                            onBrowseByCinemas={() => {
+                              if (!selectedCityId) {
+                                setShowCityPickerModal(true);
+                                return;
+                              }
+                              setBoardInitialMode('by_theaters');
+                              setActiveSection('now_playing');
+                              setMediaType('movie');
+                              pushPathRoute(`/movies/${selectedCityId}`);
+                            }}
+                          />
+                        )}
+
+                        <div className="bms-movies-main">
+                          <HomeShowcaseSections
+                            trendingMovies={displayedCatalogMovies}
+                            loadingTrending={loading}
+                            cityDetails={selectedCityDetails}
+                            stateDetails={activeState}
+                            selectedLanguages={selectedLanguagesList}
+                            selectedGenreIds={catalogGenreIds}
+                            onClearFilters={resetCatalogFilters}
+                            currentUser={currentUser}
+                            onSelectMovie={handleSelectMovie}
+                            onOpenShowtimes={handleOpenShowtimes}
+                            onSeeAllMovies={() => {
+                              setBoardInitialMode('movies_grid');
+                              setActiveSection('now_playing');
+                              setMediaType('movie');
+                              pushPathRoute(selectedCityId ? `/movies/${selectedCityId}` : '/in-theatres');
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }}
+                            onOpenStream={() => {
+                              setActiveSection('stream');
+                              setMediaType('movie');
+                              pushPathRoute('/stream');
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }}
+                            onOpenEventsCategory={(catId) => {
+                              setEventsFilterCategory(catId || 'all');
+                              setEventsPreselectId(null);
+                              setActiveSection('events');
+                              setMediaType('movie');
+                              pushPathRoute('/events');
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }}
+                            onOpenEventBooking={(evt) => {
+                              setEventsFilterCategory(evt?.category || 'all');
+                              setEventsPreselectId(evt?.id || null);
+                              setActiveSection('events');
+                              setMediaType('movie');
+                              pushPathRoute('/events');
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ) : currentUser && mediaType === 'movie' ? (
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.65rem', flexWrap: 'wrap' }}>
                         <button
                           type="button"
-                          className="bms-mobile-filter-toggle"
+                          className={`bms-mobile-filter-toggle ${mobileHomeFiltersOpen ? 'is-open' : ''}`}
                           onClick={() => setMobileHomeFiltersOpen((v) => !v)}
                           aria-expanded={mobileHomeFiltersOpen}
                         >
@@ -1523,7 +1582,30 @@ export default function App() {
                               ? ` (${selectedLanguagesList.length + catalogGenreIds.length + catalogFormats.length})`
                               : ''}
                           </span>
+                          <ChevronDown
+                            size={13}
+                            style={{
+                              transform: mobileHomeFiltersOpen ? 'rotate(180deg)' : 'none',
+                              transition: 'transform 0.15s ease',
+                            }}
+                          />
                         </button>
+                        <div className="bms-lang-strip" role="group" aria-label="Quick language filter" style={{ flex: '1 1 auto' }}>
+                          {MOVIE_LANGUAGE_CHIPS.map((lang) => {
+                            const isActive = selectedLanguagesList.includes(lang.code);
+                            return (
+                              <button
+                                key={lang.code}
+                                type="button"
+                                aria-pressed={isActive}
+                                className={`bms-lang-pill ${isActive ? 'is-active' : ''}`}
+                                onClick={() => toggleCatalogLangChip(lang.code)}
+                              >
+                                {lang.label}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
 
                       <div className={`bms-catalog-layout ${mobileHomeFiltersOpen ? 'is-filters-open' : ''}`}>

@@ -74,4 +74,28 @@ describe('HomeShowcaseSections Ordered Home Experience', () => {
     fireEvent.click(screen.getByRole('button', { name: /MUSIC SHOWS/i }));
     expect(onOpenEventsCategory).toHaveBeenCalledWith('concert');
   });
+
+  it('filters Recommended Movies when language filter is passed from Home Filters', async () => {
+    render(
+      <HomeShowcaseSections
+        trendingMovies={[]}
+        cityDetails={{ id: 'kallakurichi', name: 'Kallakurichi' }}
+        stateDetails={{ id: 'tn', name: 'Tamil Nadu', preferredLanguages: ['ta', 'en', 'hi'] }}
+        selectedLanguages={['en']}
+        selectedGenreIds={[]}
+        currentUser={{ id: 'u1' }}
+        onSelectMovie={vi.fn()}
+        onOpenShowtimes={vi.fn()}
+        onSeeAllMovies={vi.fn()}
+        onOpenStream={vi.fn()}
+        onOpenEventsCategory={vi.fn()}
+        onOpenEventBooking={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Avengers: Doomsday')).toBeDefined();
+    });
+    expect(screen.queryByText('Love Bite')).toBeNull();
+  });
 });

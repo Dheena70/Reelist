@@ -55,10 +55,18 @@ export function getHallCameraPose(orbitYaw = -0.44, orbitPitch = 0.42, zoom = 1)
 export function getSeatCameraPose(seatId = 'E6', headYaw = 0, headPitch = 0, zoom = 1) {
   const parsed = parseSeatId(seatId) || parseSeatId('E6');
   const seatPos = getSeatWorldPos(parsed.rowIndex, parsed.colNumber);
+  const clampedHeadYaw = Math.max(-0.95, Math.min(0.95, headYaw));
+  const clampedHeadPitch = Math.max(-0.45, Math.min(0.55, headPitch));
+  const clampedZoom = Math.max(0.45, Math.min(1.8, zoom));
+
+  // Below zoom 0.9, smoothly pull back & slightly above the selected seat to reveal
+  // the seated person ("YOU") and surrounding rows from over their shoulder.
+  const pullBackT = clampedZoom < 0.9 ? Math.min(1, (0.9 - clampedZoom) / 0.45) : 0;
+
   const eye = {
-    x: seatPos.x,
-    y: seatPos.y + 1.18,
-    z: seatPos.z - 0.1,
+    x: seatPos.x * (1 - pullBackT * 0.12),
+    y: seatPos.y + 1.18 + pullBackT * 1.15,
+    z: seatPos.z - 0.1 + pullBackT * 2.85,
   };
 
   // Screen center sits at (0, 4.45, 0.35)
@@ -69,20 +77,16 @@ export function getSeatCameraPose(seatId = 'E6', headYaw = 0, headPitch = 0, zoo
   const flatDist = Math.hypot(dx, dz) || 0.001;
   const screenPitch = Math.atan2(dy, flatDist);
 
-  // Relaxed seated head posture: partial natural turn rather than 100% locked aim,
-  // preserving true lateral & vertical perspective across front/side/balcony seats.
-  const naturalYaw = screenYaw * 0.56;
-  const naturalPitch = 0.06 + screenPitch * 0.55;
-
-  const clampedHeadYaw = Math.max(-0.95, Math.min(0.95, headYaw));
-  const clampedHeadPitch = Math.max(-0.45, Math.min(0.55, headPitch));
-  const clampedZoom = Math.max(0.75, Math.min(1.8, zoom));
+  // Natural seated head aim toward screen so each row & column has realistic screen size.
+  const naturalYaw = screenYaw * 0.78;
+  const naturalPitch = 0.04 + screenPitch * 0.72 - pullBackT * 0.12;
 
   return {
     eye,
     yaw: naturalYaw + clampedHeadYaw,
     pitch: naturalPitch + clampedHeadPitch,
-    fovScale: 0.78 * clampedZoom,
+    fovScale: (pullBackT > 0 ? 0.92 : 1.06) * Math.max(0.84, clampedZoom),
+    isPulledBack: pullBackT > 0.06,
     seatRowIndex: parsed.rowIndex,
     seatColNumber: parsed.colNumber,
   };
@@ -99,6 +103,12 @@ export function lerpCameraPose(fromPose, toPose, t) {
     yaw: fromPose.yaw + (toPose.yaw - fromPose.yaw) * k,
     pitch: fromPose.pitch + (toPose.pitch - fromPose.pitch) * k,
     fovScale: fromPose.fovScale + (toPose.fovScale - fromPose.fovScale) * k,
+    isPulledBack:
+      k >= 0.85
+        ? Boolean(toPose.isPulledBack)
+        : k <= 0.15
+        ? Boolean(fromPose.isPulledBack)
+        : Boolean(fromPose.isPulledBack || toPose.isPulledBack),
   };
 }
 
@@ -839,7 +849,7 @@ export function renderAuditoriumScene({
     const item = seatQueue[i];
     const { seatId, pos } = item;
     const isOccupied = occupiedSet.has(seatId);
-    const isViewerSeat = mode === 'hall' && seatId === previewSeat;
+    const isViewerSeat = (mode === 'hall' || !hideOwnSeat) && seatId === previewSeat;
     const cameraInFrontOfSeat = cam.eye.z < pos.z + 0.14;
 
     const colors = getSeatColors(seatId, {
@@ -911,8 +921,8 @@ export function renderAuditoriumScene({
     });
   }
 
-  // Draw person sightlines in 3D Hall mode, or foreground chair armrests in 1st-person Seat View
-  if (mode === 'hall' && activeParsed) {
+  // Draw person sightlines in 3D Hall mode or pulled-back Seat View, or armrests in 1st-person POV
+  if ((mode === 'hall' || !hideOwnSeat) && activeParsed) {
     const viewerPos = getSeatWorldPos(activeParsed.rowIndex, activeParsed.colNumber);
     drawViewerSightlines(ctx, viewerPos, cam, width, height);
   } else if (hideOwnSeat) {

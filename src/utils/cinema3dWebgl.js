@@ -305,6 +305,179 @@ export function createCinema3dController(container) {
     }
   }
 
+  // Seated 3D viewer silhouette ("YOU") + golden sightlines to cinema screen
+  const viewerPersonGroup = new THREE.Group();
+  viewerPersonGroup.visible = false;
+  scene.add(viewerPersonGroup);
+
+  const viewerLapGeo = new THREE.BoxGeometry(0.32, 0.14, 0.34);
+  const viewerTorsoGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.42, 16);
+  const viewerShouldersGeo = new THREE.CapsuleGeometry(0.085, 0.24, 6, 12);
+  const viewerNeckGeo = new THREE.CylinderGeometry(0.055, 0.065, 0.1, 12);
+  const viewerHeadGeo = new THREE.SphereGeometry(0.125, 20, 16);
+  const viewerArmGeo = new THREE.CylinderGeometry(0.045, 0.042, 0.28, 10);
+  const viewerHaloGeo = new THREE.TorusGeometry(0.19, 0.016, 8, 28);
+
+  const viewerTrouserMat = new THREE.MeshStandardMaterial({
+    color: '#1e293b',
+    roughness: 0.75,
+    metalness: 0.08,
+  });
+  const viewerJacketMat = new THREE.MeshStandardMaterial({
+    color: '#f59e0b',
+    emissive: '#78350f',
+    emissiveIntensity: 0.55,
+    roughness: 0.48,
+    metalness: 0.12,
+  });
+  const viewerHeadMat = new THREE.MeshStandardMaterial({
+    color: '#cbd5e1',
+    emissive: '#334155',
+    emissiveIntensity: 0.35,
+    roughness: 0.55,
+    metalness: 0.05,
+  });
+  const viewerHaloMat = new THREE.MeshBasicMaterial({
+    color: '#fde68a',
+    transparent: true,
+    opacity: 0.85,
+  });
+
+  const viewerLap = new THREE.Mesh(viewerLapGeo, viewerTrouserMat);
+  viewerLap.position.set(0, 0.34, -0.09);
+  viewerPersonGroup.add(viewerLap);
+
+  const viewerTorso = new THREE.Mesh(viewerTorsoGeo, viewerJacketMat);
+  viewerTorso.position.set(0, 0.62, 0.01);
+  viewerPersonGroup.add(viewerTorso);
+
+  const viewerShoulders = new THREE.Mesh(viewerShouldersGeo, viewerJacketMat);
+  viewerShoulders.rotation.z = Math.PI / 2;
+  viewerShoulders.position.set(0, 0.79, 0.01);
+  viewerPersonGroup.add(viewerShoulders);
+
+  const viewerLeftArm = new THREE.Mesh(viewerArmGeo, viewerJacketMat);
+  viewerLeftArm.rotation.x = Math.PI / 2;
+  viewerLeftArm.position.set(-0.22, 0.5, -0.09);
+  viewerPersonGroup.add(viewerLeftArm);
+
+  const viewerRightArm = new THREE.Mesh(viewerArmGeo, viewerJacketMat);
+  viewerRightArm.rotation.x = Math.PI / 2;
+  viewerRightArm.position.set(0.22, 0.5, -0.09);
+  viewerPersonGroup.add(viewerRightArm);
+
+  const viewerNeck = new THREE.Mesh(viewerNeckGeo, viewerHeadMat);
+  viewerNeck.position.set(0, 0.89, -0.01);
+  viewerPersonGroup.add(viewerNeck);
+
+  const viewerHead = new THREE.Mesh(viewerHeadGeo, viewerHeadMat);
+  viewerHead.position.set(0, 1.04, -0.03);
+  viewerPersonGroup.add(viewerHead);
+
+  const viewerHalo = new THREE.Mesh(viewerHaloGeo, viewerHaloMat);
+  viewerHalo.rotation.x = Math.PI / 2;
+  viewerHalo.position.set(0, 1.24, -0.03);
+  viewerPersonGroup.add(viewerHalo);
+
+  const sightlinePositions = new Float32Array(8 * 3);
+  const sightlineGeo = new THREE.BufferGeometry();
+  sightlineGeo.setAttribute('position', new THREE.BufferAttribute(sightlinePositions, 3));
+  const sightlineMat = new THREE.LineBasicMaterial({
+    color: '#fbbf24',
+    transparent: true,
+    opacity: 0.44,
+  });
+  const viewerSightlines = new THREE.LineSegments(sightlineGeo, sightlineMat);
+  viewerSightlines.visible = false;
+  scene.add(viewerSightlines);
+
+  let lastSceneState = {
+    mode: 'seat',
+    occupiedSeats: [],
+    selectedSeats: [],
+    previewSeat: 'E6',
+  };
+
+  function updateViewerFigureGeometry(previewSeatId) {
+    const activeParsed = parseSeatId(previewSeatId) || parseSeatId('E6');
+    const pos = getSeatWorldPos(activeParsed.rowIndex, activeParsed.colNumber);
+    viewerPersonGroup.position.set(pos.x, pos.y, pos.z);
+
+    const eyeX = pos.x;
+    const eyeY = pos.y + 1.06;
+    const eyeZ = pos.z - 0.14;
+    const corners = [
+      [-5.6, 7.1, 0.35],
+      [5.6, 7.1, 0.35],
+      [5.6, 1.8, 0.35],
+      [-5.6, 1.8, 0.35],
+    ];
+    const attr = sightlineGeo.getAttribute('position');
+    for (let i = 0; i < corners.length; i++) {
+      attr.setXYZ(i * 2, eyeX, eyeY, eyeZ);
+      attr.setXYZ(i * 2 + 1, corners[i][0], corners[i][1], corners[i][2]);
+    }
+    attr.needsUpdate = true;
+  }
+
+  function syncSeatAndViewerVisibility(isPulledBack = false, eyeZ = null) {
+    const { mode, occupiedSeats, selectedSeats, previewSeat } = lastSceneState;
+    const isSeatPov = mode === 'seat';
+    const showSeatedViewer = mode === 'hall' || (isSeatPov && isPulledBack);
+    const occSet = new Set(occupiedSeats);
+    const selSet = new Set(selectedSeats);
+    const activeParsed = parseSeatId(previewSeat);
+
+    ambientLight.intensity = !isSeatPov ? 0.7 : isPulledBack ? 0.38 : 0.14;
+    hallTopLight.intensity = !isSeatPov ? 1.15 : isPulledBack ? 0.52 : 0.12;
+    screenBounceLight.intensity = isSeatPov ? 4.2 : 1.8;
+    screenSpotLight.intensity = isSeatPov ? 6.5 : 2.2;
+    sconceMat.color.set(!isSeatPov ? '#f59e0b' : isPulledBack ? '#92400e' : '#2b1b09');
+    riserMat.color.set(!isSeatPov ? '#11131d' : isPulledBack ? '#0b0d15' : '#06070a');
+    rowLabelMeshes.forEach((m) => {
+      m.visible = !isSeatPov || isPulledBack;
+    });
+
+    viewerPersonGroup.visible = showSeatedViewer;
+    viewerSightlines.visible = showSeatedViewer;
+
+    for (const item of seatMeshes) {
+      const { seatId, rIdx, col, group, cushion, back, headrest } = item;
+      const isOwn = isSeatPov && activeParsed && rIdx === activeParsed.rowIndex && col === activeParsed.colNumber;
+      const behindCamera = isSeatPov && (
+        isPulledBack
+          ? eyeZ !== null && group.position.z > eyeZ - 0.35
+          : Boolean(activeParsed && rIdx > activeParsed.rowIndex)
+      );
+      group.visible = (!isOwn || isPulledBack) && !behindCamera;
+      if (!group.visible) continue;
+
+      const isSelected = selSet.has(seatId);
+      const isPreview = seatId === previewSeat;
+      const isOccupied = occSet.has(seatId);
+      const inZone = isBestViewZoneSeat(seatId);
+
+      let mat;
+      if (isSeatPov && !isPulledBack) {
+        mat = isSelected ? seatMaterialMap.seatPovFrontSelected : seatMaterialMap.seatPovFront;
+      } else if (isPreview) {
+        mat = seatMaterialMap.previewHall;
+      } else if (isSelected) {
+        mat = seatMaterialMap.selectedHall;
+      } else if (isOccupied) {
+        mat = seatMaterialMap.occupiedHall;
+      } else if (inZone) {
+        mat = seatMaterialMap.bestHall;
+      } else {
+        mat = seatMaterialMap.availableHall;
+      }
+
+      cushion.material = mat;
+      back.material = mat;
+      headrest.material = mat;
+    }
+  }
+
   let lastImageUrl = null;
   let lastFallbackKey = '';
 
@@ -359,54 +532,9 @@ export function createCinema3dController(container) {
     onReady,
   }) {
     syncScreenTexture({ movieTitle, movieDimension, screenImageUrl, onReady });
-
-    const isSeatPov = mode === 'seat';
-    const occSet = new Set(occupiedSeats);
-    const selSet = new Set(selectedSeats);
-    const activeParsed = parseSeatId(previewSeat);
-
-    // Adjust theatre house lighting vs darkened Seat POV cinema lighting
-    ambientLight.intensity = isSeatPov ? 0.14 : 0.7;
-    hallTopLight.intensity = isSeatPov ? 0.12 : 1.15;
-    screenBounceLight.intensity = isSeatPov ? 4.2 : 1.8;
-    screenSpotLight.intensity = isSeatPov ? 6.5 : 2.2;
-    sconceMat.color.set(isSeatPov ? '#2b1b09' : '#f59e0b');
-    riserMat.color.set(isSeatPov ? '#06070a' : '#11131d');
-    rowLabelMeshes.forEach((m) => {
-      m.visible = !isSeatPov;
-    });
-
-    for (const item of seatMeshes) {
-      const { seatId, rIdx, col, group, cushion, back, headrest } = item;
-      const isOwn = isSeatPov && activeParsed && rIdx === activeParsed.rowIndex && col === activeParsed.colNumber;
-      const behindCamera = isSeatPov && activeParsed && rIdx > activeParsed.rowIndex;
-      group.visible = !isOwn && !behindCamera;
-      if (!group.visible) continue;
-
-      const isSelected = selSet.has(seatId);
-      const isPreview = seatId === previewSeat;
-      const isOccupied = occSet.has(seatId);
-      const inZone = isBestViewZoneSeat(seatId);
-
-      let mat;
-      if (isSeatPov) {
-        mat = isSelected ? seatMaterialMap.seatPovFrontSelected : seatMaterialMap.seatPovFront;
-      } else if (isPreview) {
-        mat = seatMaterialMap.previewHall;
-      } else if (isSelected) {
-        mat = seatMaterialMap.selectedHall;
-      } else if (isOccupied) {
-        mat = seatMaterialMap.occupiedHall;
-      } else if (inZone) {
-        mat = seatMaterialMap.bestHall;
-      } else {
-        mat = seatMaterialMap.availableHall;
-      }
-
-      cushion.material = mat;
-      back.material = mat;
-      headrest.material = mat;
-    }
+    lastSceneState = { mode, occupiedSeats, selectedSeats, previewSeat };
+    updateViewerFigureGeometry(previewSeat);
+    syncSeatAndViewerVisibility(false, null);
   }
 
   function renderPose(camPose) {
@@ -414,6 +542,8 @@ export function createCinema3dController(container) {
     const width = container.clientWidth || 720;
     const height = container.clientHeight || 430;
     if (width <= 0 || height <= 0) return { screenRect: null };
+
+    syncSeatAndViewerVisibility(Boolean(camPose.isPulledBack), camPose.eye.z);
 
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
@@ -497,7 +627,20 @@ export function createCinema3dController(container) {
     armGeo.dispose();
     screenGeo.dispose();
     curtainGeo.dispose();
+    viewerLapGeo.dispose();
+    viewerTorsoGeo.dispose();
+    viewerShouldersGeo.dispose();
+    viewerNeckGeo.dispose();
+    viewerHeadGeo.dispose();
+    viewerArmGeo.dispose();
+    viewerHaloGeo.dispose();
+    sightlineGeo.dispose();
     Object.values(seatMaterialMap).forEach((m) => m.dispose());
+    viewerTrouserMat.dispose();
+    viewerJacketMat.dispose();
+    viewerHeadMat.dispose();
+    viewerHaloMat.dispose();
+    sightlineMat.dispose();
     wallMat.dispose();
     floorMat.dispose();
     riserMat.dispose();

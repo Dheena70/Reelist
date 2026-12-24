@@ -908,5 +908,32 @@ describe('Phase 2 Seat Layout, Screen Preview & Reservations', () => {
       fireEvent.click(screen.getByRole('button', { name: '10:30 AM' }));
       expect(onSelectSlot).toHaveBeenCalledWith(expect.objectContaining({ id: '1030', time: '10:30 AM' }));
     });
+
+    it('pulls camera behind selected seat on zoom out to reveal seated person and tightens eye-level FOV', () => {
+      const eyePose = getSeatCameraPose('E6', 0, 0, 1);
+      const pulledPose = getSeatCameraPose('E6', 0, 0, 0.55);
+
+      expect(eyePose.isPulledBack).toBe(false);
+      expect(eyePose.fovScale).toBeGreaterThan(1);
+      expect(pulledPose.isPulledBack).toBe(true);
+      expect(pulledPose.eye.z).toBeGreaterThan(eyePose.eye.z + 1.5);
+      expect(pulledPose.eye.y).toBeGreaterThan(eyePose.eye.y + 0.5);
+
+      render(
+        <ScreenSeatPreview
+          movie={{ id: 1003596, title: 'Avengers: Doomsday' }}
+          theaterName="Mahalakshmi Cinemas"
+          selectedSeats={['E6']}
+          previewSeat="E6"
+          initialViewMode="seat"
+        />
+      );
+
+      expect(screen.getByText(/Your view from E6 — drag to look around/i)).toBeDefined();
+      fireEvent.click(screen.getByRole('button', { name: /Zoom out stage/i }));
+      expect(screen.getByText(/Seated viewer in E6/i)).toBeDefined();
+      fireEvent.click(screen.getByRole('button', { name: /Zoom in stage/i }));
+      expect(screen.getByText(/Your view from E6 — drag to look around/i)).toBeDefined();
+    });
   });
 });

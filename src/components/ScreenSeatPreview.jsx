@@ -8,6 +8,8 @@ import {
   Play,
   RotateCcw,
   Building2,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import {
   SEAT_ROWS,
@@ -225,7 +227,7 @@ export default function ScreenSeatPreview({
         occupiedSeats,
         selectedSeats,
         previewSeat: metrics.seatId,
-        hideOwnSeat: cameraMode === 'seat',
+        hideOwnSeat: cameraMode === 'seat' && !camPose?.isPulledBack,
       });
       ctx.restore();
 
@@ -457,7 +459,22 @@ export default function ScreenSeatPreview({
     if (cameraMode === 'hall') {
       setHallOrbit((prev) => ({ ...prev, zoom: Math.max(0.7, Math.min(1.9, prev.zoom + delta)) }));
     } else {
-      setLookOffset((prev) => ({ ...prev, zoom: Math.max(0.75, Math.min(1.6, prev.zoom + delta)) }));
+      setLookOffset((prev) => ({ ...prev, zoom: Math.max(0.45, Math.min(1.6, prev.zoom + delta)) }));
+    }
+  };
+
+  const adjustStageZoom = (delta) => {
+    if (playingTrailer) return;
+    if (cameraMode === 'hall') {
+      setHallOrbit((prev) => ({
+        ...prev,
+        zoom: Math.max(0.7, Math.min(1.9, Number((prev.zoom + delta).toFixed(2)))),
+      }));
+    } else {
+      setLookOffset((prev) => ({
+        ...prev,
+        zoom: Math.max(0.45, Math.min(1.6, Number((prev.zoom + delta).toFixed(2)))),
+      }));
     }
   };
 
@@ -1067,6 +1084,67 @@ export default function ScreenSeatPreview({
             );
           })}
 
+          {!is2DSeatView && (
+            <>
+              <button
+                type="button"
+                onClick={() => adjustStageZoom(-0.18)}
+                title={
+                  cameraMode === 'hall'
+                    ? 'Zoom out hall view'
+                    : `Zoom out to see seated viewer at ${metrics.seatId}`
+                }
+                aria-label="Zoom out stage"
+                style={{
+                  background:
+                    cameraMode === 'seat' && lookOffset.zoom < 0.9
+                      ? 'rgba(232,181,77,0.22)'
+                      : 'rgba(11,11,16,0.82)',
+                  color:
+                    cameraMode === 'seat' && lookOffset.zoom < 0.9 ? '#fde68a' : '#cbd5e1',
+                  border:
+                    cameraMode === 'seat' && lookOffset.zoom < 0.9
+                      ? '1px solid rgba(232,181,77,0.55)'
+                      : '1px solid rgba(255,255,255,0.16)',
+                  borderRadius: '999px',
+                  width: '26px',
+                  height: '26px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                }}
+              >
+                <ZoomOut size={12} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => adjustStageZoom(0.18)}
+                title={
+                  cameraMode === 'hall'
+                    ? 'Zoom in hall view'
+                    : `Zoom in to eye view at ${metrics.seatId}`
+                }
+                aria-label="Zoom in stage"
+                style={{
+                  background: 'rgba(11,11,16,0.82)',
+                  color: '#cbd5e1',
+                  border: '1px solid rgba(255,255,255,0.16)',
+                  borderRadius: '999px',
+                  width: '26px',
+                  height: '26px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                }}
+              >
+                <ZoomIn size={12} />
+              </button>
+            </>
+          )}
+
           <button
             type="button"
             onClick={() => {
@@ -1175,6 +1253,8 @@ export default function ScreenSeatPreview({
             ? '3D Theatre • Drag to turn view, tap any seat to pick'
             : is2DSeatView
             ? `Your view from ${metrics.seatId} (2D Simple View)`
+            : lookOffset.zoom < 0.9
+            ? `Seated viewer in ${metrics.seatId} — scroll or tap + for eye view`
             : `Your view from ${metrics.seatId} — drag to look around`}
         </div>
       </div>
